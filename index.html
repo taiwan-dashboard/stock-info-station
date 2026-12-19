@@ -22,15 +22,15 @@
   html,body{margin:0; padding:0; background:var(--bg); color:var(--text);
     font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
   header{position:sticky; top:0; z-index:20; background:var(--bg);
-    border-bottom:1px solid var(--border); padding:10px 12px 0}
+    border-bottom:1px solid var(--border); padding:10px 8px 0}
   h1{font-size:19px; margin:0 0 8px; letter-spacing:.5px}
   h1 .dot{color:var(--red)}
-  nav.tabs{display:flex; gap:4px; overflow-x:auto; scrollbar-width:none}
+  nav.tabs{display:flex; gap:0; overflow:hidden}
   nav.tabs::-webkit-scrollbar{display:none}
-  nav.tabs button{flex:1 0 auto; background:none; border:none; color:var(--muted);
-    font-size:15px; padding:9px 10px; cursor:pointer; border-bottom:2px solid transparent}
+  nav.tabs button{flex:1 1 0; min-width:0; background:none; border:none; color:var(--muted);
+    font-size:14px; letter-spacing:-.5px; white-space:nowrap; padding:9px 1px; cursor:pointer; border-bottom:2px solid transparent}
   nav.tabs button.active{color:var(--text); border-bottom-color:var(--red); font-weight:700}
-  main{padding:12px; max-width:860px; margin:0 auto}
+  main{padding:12px 8px; max-width:860px; margin:0 auto}
   .meta{color:var(--muted); font-size:12.5px; margin:2px 0 10px}
   .controls{display:flex; flex-direction:column; gap:8px; margin-bottom:10px}
   .seg{display:flex; gap:6px}
@@ -40,16 +40,20 @@
   input[type=search]{width:100%; background:var(--card); color:var(--text);
     border:1px solid var(--border); border-radius:9px; padding:10px 12px; font-size:15px}
   input[type=search]::placeholder{color:var(--muted)}
-  table{width:100%; border-collapse:collapse; background:var(--card);
+  table{width:100%; table-layout:fixed; border-collapse:collapse; background:var(--card);
     border:1px solid var(--border); border-radius:12px; overflow:hidden}
-  th,td{padding:9px 8px; font-size:13.5px; text-align:right; white-space:nowrap}
+  th,td{padding:9px 4px; font-size:13px; text-align:right; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis}
+  th:first-child,td:first-child{width:33%; padding-left:8px}
+  th:last-child,td:last-child{padding-right:8px}
+  th{white-space:normal; line-height:1.25; vertical-align:bottom}
   th{color:var(--muted); font-weight:600; border-bottom:1px solid var(--border); font-size:12.5px}
   td{border-bottom:1px solid #1a1f2b}
   tr.row{cursor:pointer}
   tr.row:active{background:#1a2030}
   th:first-child,td:first-child{text-align:left}
-  .name{font-weight:700; font-size:14.5px}
-  .sub{color:var(--muted); font-size:11.5px}
+  .name{font-weight:700; font-size:14px}
+  .sub{color:var(--muted); font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .up{color:var(--red)} .down{color:var(--green)} .flat{color:var(--muted)}
   .badge{display:inline-block; border:1px solid var(--border); border-radius:6px;
     padding:0 5px; font-size:11px; color:var(--muted); margin-left:4px; vertical-align:1px}
@@ -198,7 +202,7 @@ function renderContract(){
       <input type="search" id="search" placeholder="輸入代號或公司名稱，如 6196 或 帆宣" value="${esc(keyword)}">
     </div>
     ${list.length ? `<table>
-      <thead><tr><th>公司</th><th>合約負債（億）</th><th>季增率</th><th>佔股本比</th></tr></thead>
+      <thead><tr><th>公司</th><th>合約負債<br>（億）</th><th>季增率</th><th>佔股本比</th></tr></thead>
       <tbody>${rows}</tbody></table>
       ${list.length > showCount ? `<button class="more" id="moreBtn">顯示更多（${showCount} / ${list.length}）</button>` : ""}`
       : `<div class="empty">查無符合的公司</div>`}`;
@@ -223,7 +227,7 @@ function renderWatch(){
   const items = watch.map(c => byCode[c]).filter(Boolean);
   $("#main").innerHTML = items.length ? `
     <div class="meta">自選股 ${items.length} 檔（點公司看合約負債圖）</div>
-    <table><thead><tr><th>公司</th><th>股價</th><th>漲跌</th><th>合約負債（億）</th><th>季增率</th></tr></thead>
+    <table><thead><tr><th>公司</th><th>股價</th><th>漲跌</th><th>合約負債<br>（億）</th><th>季增率</th></tr></thead>
     <tbody>${items.map(s => `<tr class="row" data-code="${esc(s.code)}">
       <td><span class="name">${esc(s.name)}</span><div class="sub">${esc(s.code)} · ${esc(s.market)}</div></td>
       <td>${fmt(s.price)}</td><td class="${cls(s.change_pct)}">${fmtPct(s.change_pct)}</td>
