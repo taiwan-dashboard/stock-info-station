@@ -59,7 +59,8 @@
   th{color:var(--muted); font-weight:600; border-bottom:1px solid var(--border); font-size:12.5px}
   td{border-bottom:1px solid #1a1f2b}
   tr.row{cursor:pointer}
-  tr.row:active{background:#1a2030}
+  tr.row td{cursor:pointer}
+  tr.row:active,tr.row:active td{background:#1a2030}
   th:first-child,td:first-child{text-align:left}
   .name{font-weight:700; font-size:14px}
   .sub{color:var(--muted); font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -163,6 +164,13 @@ $("#tabs").addEventListener("click", e => {
   render();
 });
 
+/* 列表點擊：事件委派綁在不重繪的 #main 上，
+   動態渲染／市場篩選／搜尋重繪後都不會遺失（合約負債與自選股共用） */
+$("#main").addEventListener("click", e => {
+  const tr = e.target.closest("tr.row[data-code]");
+  if(tr) openSheet(tr.dataset.code);
+});
+
 function render(){
   if(!DATA) return;
   if(currentTab === "contract") return renderContract();
@@ -195,7 +203,7 @@ function renderContract(){
   const rows = list.slice(0, showCount).map(s => `
     <tr class="row" data-code="${esc(s.code)}">
       <td><span class="name">${esc(s.name)}</span><span class="badge">${esc(s.market)}</span>
-          <div class="sub">${esc(s.code)}${s.industry ? " · " + esc(s.industry) : ""} · ${esc(s.latest?.quarter || "--")}</div></td>
+          <div class="sub">${esc(s.code)}${s.industry ? " · " + esc(s.industry) : ""}</div></td>
       <td>${fmt(s.latest?.cl)}</td>
       <td class="${cls(s.latest?.cl_qoq)}">${fmtPct(s.latest?.cl_qoq)}</td>
       <td>${fmt(s.latest?.cl_to_capital, 1)}${s.latest?.cl_to_capital == null ? "" : "%"}</td>
@@ -224,8 +232,6 @@ function renderContract(){
     const pos = search.selectionStart; renderContract();
     const s2 = $("#search"); s2.focus(); s2.setSelectionRange(pos, pos); });
   $("#moreBtn")?.addEventListener("click", () => { showCount += 200; renderContract(); });
-  document.querySelectorAll("tr.row").forEach(tr =>
-    tr.addEventListener("click", () => openSheet(tr.dataset.code)));
 }
 
 /* ---------- 自選股（localStorage，無假資料） ---------- */
@@ -243,8 +249,6 @@ function renderWatch(){
       <td>${fmt(s.latest?.cl)}</td><td class="${cls(s.latest?.cl_qoq)}">${fmtPct(s.latest?.cl_qoq)}</td></tr>`).join("")}
     </tbody></table>`
     : `<div class="empty">尚未加入自選股。<br>在「合約負債」點開公司後，可按「加入自選」。</div>`;
-  document.querySelectorAll("tr.row").forEach(tr =>
-    tr.addEventListener("click", () => openSheet(tr.dataset.code)));
 }
 
 /* ---------- 個股彈窗：只顯示合約負債雙軸複合圖 ---------- */
@@ -287,8 +291,13 @@ function openSheet(code){
     openSheet(code);
     if(currentTab === "watch") renderWatch();
   });
-  drawChart(sheetSeries.length - 1);
+  // 先開彈窗再畫圖：圖表就算出錯，點擊也要有反應、不能看起來像沒點到
   $("#overlay").classList.add("open");
+  try{ drawChart(Math.max(sheetSeries.length - 1, 0)); }
+  catch(err){
+    $("#chartBox").innerHTML = `<div class="empty">圖表載入失敗，請關閉後再試。</div>`;
+    $("#summary").innerHTML = "";
+  }
 }
 $("#sheetClose").addEventListener("click", () => $("#overlay").classList.remove("open"));
 $("#overlay").addEventListener("click", e => { if(e.target.id === "overlay") e.currentTarget.classList.remove("open"); });
