@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1218">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="股市資訊站">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>股市資訊站</title>
+<style>
+  :root{
+    --bg:#0f1218; --card:#121620; --border:#232836;
+    --text:#e8ecf3; --muted:#8b94a7; --red:#e5484d; --green:#2fbf71;
+    --blue:#3b82f6; --orange:#f59e0b; --yellow:#eab308;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--text);
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
+  header{position:sticky; top:0; z-index:20; background:var(--bg);
+    border-bottom:1px solid var(--border); padding:10px 12px 0}
+  h1{font-size:19px; margin:0 0 8px; letter-spacing:.5px}
+  h1 .dot{color:var(--red)}
+  nav.tabs{display:flex; gap:4px; overflow-x:auto; scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{flex:1 0 auto; background:none; border:none; color:var(--muted);
+    font-size:15px; padding:9px 10px; cursor:pointer; border-bottom:2px solid transparent}
+  nav.tabs button.active{color:var(--text); border-bottom-color:var(--red); font-weight:700}
+  main{padding:12px; max-width:860px; margin:0 auto}
+  .meta{color:var(--muted); font-size:12.5px; margin:2px 0 10px}
+  .controls{display:flex; flex-direction:column; gap:8px; margin-bottom:10px}
+  .seg{display:flex; gap:6px}
+  .seg button{flex:1; background:var(--card); color:var(--muted); border:1px solid var(--border);
+    border-radius:9px; padding:8px 0; font-size:14px; cursor:pointer}
+  .seg button.active{color:#fff; background:#7f1d22; border-color:var(--red); font-weight:700}
+  input[type=search]{width:100%; background:var(--card); color:var(--text);
+    border:1px solid var(--border); border-radius:9px; padding:10px 12px; font-size:15px}
+  input[type=search]::placeholder{color:var(--muted)}
+  table{width:100%; border-collapse:collapse; background:var(--card);
+    border:1px solid var(--border); border-radius:12px; overflow:hidden}
+  th,td{padding:9px 8px; font-size:13.5px; text-align:right; white-space:nowrap}
+  th{color:var(--muted); font-weight:600; border-bottom:1px solid var(--border); font-size:12.5px}
+  td{border-bottom:1px solid #1a1f2b}
+  tr.row{cursor:pointer}
+  tr.row:active{background:#1a2030}
+  th:first-child,td:first-child{text-align:left}
+  .name{font-weight:700; font-size:14.5px}
+  .sub{color:var(--muted); font-size:11.5px}
+  .up{color:var(--red)} .down{color:var(--green)} .flat{color:var(--muted)}
+  .badge{display:inline-block; border:1px solid var(--border); border-radius:6px;
+    padding:0 5px; font-size:11px; color:var(--muted); margin-left:4px; vertical-align:1px}
+  .empty,.error{color:var(--muted); text-align:center; padding:42px 16px; line-height:1.7}
+  .error{color:#ff8a8e}
+  .more{width:100%; margin-top:10px; background:var(--card); color:var(--text);
+    border:1px solid var(--border); border-radius:9px; padding:11px; font-size:14px; cursor:pointer}
+  /* 彈窗 */
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:50;
+    display:none; align-items:flex-end; justify-content:center}
+  .overlay.open{display:flex}
+  .sheet{background:var(--card); border:1px solid var(--border); border-bottom:none;
+    border-radius:16px 16px 0 0; width:100%; max-width:860px; max-height:92vh;
+    overflow-y:auto; padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+  @media(min-width:640px){.overlay{align-items:center}.sheet{border-radius:16px;border-bottom:1px solid var(--border)}}
+  .sheet-head{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
+  .sheet-title{font-size:18px; font-weight:800}
+  .close{background:#1c2231; color:var(--text); border:1px solid var(--border);
+    border-radius:8px; width:34px; height:34px; font-size:16px; cursor:pointer; flex:0 0 auto}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); margin:8px 0 2px}
+  .legend i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px}
+  .summary{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0}
+  .summary .cell{flex:1 1 70px; background:#0d1017; border:1px solid var(--border);
+    border-radius:9px; padding:7px 9px}
+  .summary .k{color:var(--muted); font-size:11.5px}
+  .summary .v{font-size:16px; font-weight:800; margin-top:1px}
+  svg.chart{width:100%; height:auto; display:block; touch-action:pan-y}
+  .note{color:var(--muted); font-size:12px; line-height:1.6; margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>股市資訊站<span class="dot">.</span></h1>
+  <nav class="tabs" id="tabs">
+    <button data-tab="watch">自選股</button>
+    <button data-tab="contract" class="active">合約負債</button>
+    <button data-tab="filings">季報追蹤</button>
+    <button data-tab="news">重點資訊</button>
+    <button data-tab="pe">本益比河流</button>
+  </nav>
+</header>
+<main id="main"><div class="empty">資料載入中…</div></main>
+
+<div class="overlay" id="overlay">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title" id="sheetTitle"></div>
+        <div class="sub" id="sheetSub"></div>
+      </div>
+      <button class="close" id="sheetClose" aria-label="關閉">✕</button>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--blue)"></i>合約負債（億，左軸）</span>
+      <span><i style="background:var(--orange)"></i>年增率 YoY（%，右軸）</span>
+      <span><i style="background:var(--yellow)"></i>佔股本比（%，右軸）</span>
+    </div>
+    <div class="summary" id="summary"></div>
+    <div id="chartBox"></div>
+    <div class="note">點選或滑過圖表查看各季數值。合約負債＝合約負債－流動＋非流動；未單獨列示的季別不畫柱、折線跳過不連線。</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+let DATA = null;          // data/stocks.json
+let marketFilter = "全部";
+let keyword = "";
+let showCount = 100;
+let currentTab = "contract";
+
+const fmt = (v, d=2) => v === null || v === undefined ? "--" : Number(v).toFixed(d);
+const fmtPct = v => v === null || v === undefined ? "--" : (v > 0 ? "+" : "") + Number(v).toFixed(1) + "%";
+const cls = v => v === null || v === undefined || v === 0 ? "flat" : (v > 0 ? "up" : "down");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- 資料載入：讀 data/stocks.json，不寫死 ---------- */
+async function loadData(){
+  try{
+    const res = await fetch("data/stocks.json", {cache:"no-cache"});
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    DATA = await res.json();
+    render();
+  }catch(e){
+    $("#main").innerHTML = `<div class="error">資料載入失敗（${esc(e.message)}）<br>
+      請確認 data/stocks.json 存在，且以 http 伺服器開啟本頁（直接點開檔案會被瀏覽器擋下讀取）。<br>
+      本機測試：在專案資料夾執行 <code>python3 -m http.server</code> 後開 http://localhost:8000</div>`;
+  }
+}
+
+/* ---------- 分頁 ---------- */
+$("#tabs").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-tab]");
+  if(!btn) return;
+  currentTab = btn.dataset.tab;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b === btn));
+  render();
+});
+
+function render(){
+  if(!DATA) return;
+  if(currentTab === "contract") return renderContract();
+  if(currentTab === "watch") return renderWatch();
+  const names = {filings:"季報追蹤", news:"重點資訊", pe:"本益比河流"};
+  $("#main").innerHTML = `<div class="empty">「${names[currentTab]}」為第二階段功能，尚未接上資料。</div>`;
+}
+
+/* ---------- 合約負債清單 ---------- */
+function filteredStocks(){
+  let list = DATA.stocks.slice();
+  if(marketFilter !== "全部") list = list.filter(s => s.market === marketFilter);
+  if(keyword){
+    const k = keyword.trim().toLowerCase();
+    list = list.filter(s => s.code.toLowerCase().includes(k) || (s.name || "").toLowerCase().includes(k));
+  }
+  // 預設依季增率 QoQ 由高到低；無資料（null）排最後
+  list.sort((a,b) => {
+    const x = a.latest?.cl_qoq, y = b.latest?.cl_qoq;
+    if(x === null || x === undefined) return 1;
+    if(y === null || y === undefined) return -1;
+    return y - x;
+  });
+  return list;
+}
+
+function renderContract(){
+  const m = DATA.meta || {};
+  const list = filteredStocks();
+  const rows = list.slice(0, showCount).map(s => `
+    <tr class="row" data-code="${esc(s.code)}">
+      <td><span class="name">${esc(s.name)}</span><span class="badge">${esc(s.market)}</span>
+          <div class="sub">${esc(s.code)}${s.industry ? " · " + esc(s.industry) : ""} · ${esc(s.latest?.quarter || "--")}</div></td>
+      <td>${fmt(s.latest?.cl)}</td>
+      <td class="${cls(s.latest?.cl_qoq)}">${fmtPct(s.latest?.cl_qoq)}</td>
+      <td>${fmt(s.latest?.cl_to_capital, 1)}${s.latest?.cl_to_capital == null ? "" : "%"}</td>
+    </tr>`).join("");
+  $("#main").innerHTML = `
+    <div class="meta">最新一季 ${esc(m.latest_quarter || "")} · 共 ${m.total_count ?? DATA.stocks.length} 家
+      · 更新 ${esc((m.updated_at || "").replace("T"," ").slice(0,16))} · 來源 ${esc(m.source || "")}</div>
+    <div class="controls">
+      <div class="seg" id="marketSeg">
+        ${["全部","上市","上櫃","興櫃"].map(x =>
+          `<button data-market="${x}" class="${x===marketFilter?"active":""}">${x}</button>`).join("")}
+      </div>
+      <input type="search" id="search" placeholder="輸入代號或公司名稱，如 6196 或 帆宣" value="${esc(keyword)}">
+    </div>
+    ${list.length ? `<table>
+      <thead><tr><th>公司</th><th>合約負債（億）</th><th>季增率</th><th>佔股本比</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      ${list.length > showCount ? `<button class="more" id="moreBtn">顯示更多（${showCount} / ${list.length}）</button>` : ""}`
+      : `<div class="empty">查無符合的公司</div>`}`;
+  $("#marketSeg").addEventListener("click", e => {
+    const b = e.target.closest("button[data-market]"); if(!b) return;
+    marketFilter = b.dataset.market; showCount = 100; renderContract();
+  });
+  const search = $("#search");
+  search.addEventListener("input", () => { keyword = search.value; showCount = 100;
+    const pos = search.selectionStart; renderContract();
+    const s2 = $("#search"); s2.focus(); s2.setSelectionRange(pos, pos); });
+  $("#moreBtn")?.addEventListener("click", () => { showCount += 200; renderContract(); });
+  document.querySelectorAll("tr.row").forEach(tr =>
+    tr.addEventListener("click", () => openSheet(tr.dataset.code)));
+}
+
+/* ---------- 自選股（localStorage，無假資料） ---------- */
+function renderWatch(){
+  let watch = [];
+  try{ watch = JSON.parse(localStorage.getItem("watchlist") || "[]"); }catch(e){}
+  const byCode = Object.fromEntries(DATA.stocks.map(s => [s.code, s]));
+  const items = watch.map(c => byCode[c]).filter(Boolean);
+  $("#main").innerHTML = items.length ? `
+    <div class="meta">自選股 ${items.length} 檔（點公司看合約負債圖）</div>
+    <table><thead><tr><th>公司</th><th>股價</th><th>漲跌</th><th>合約負債（億）</th><th>季增率</th></tr></thead>
+    <tbody>${items.map(s => `<tr class="row" data-code="${esc(s.code)}">
+      <td><span class="name">${esc(s.name)}</span><div class="sub">${esc(s.code)} · ${esc(s.market)}</div></td>
+      <td>${fmt(s.price)}</td><td class="${cls(s.change_pct)}">${fmtPct(s.change_pct)}</td>
+      <td>${fmt(s.latest?.cl)}</td><td class="${cls(s.latest?.cl_qoq)}">${fmtPct(s.latest?.cl_qoq)}</td></tr>`).join("")}
+    </tbody></table>`
+    : `<div class="empty">尚未加入自選股。<br>在「合約負債」點開公司後，可按「加入自選」。</div>`;
+  document.querySelectorAll("tr.row").forEach(tr =>
+    tr.addEventListener("click", () => openSheet(tr.dataset.code)));
+}
+
+/* ---------- 個股彈窗：只顯示合約負債雙軸複合圖 ---------- */
+function quarterSeries(stock){
+  // history 由舊到新最多 14 季；圖表畫近 10 季，YoY 用 4 季前對比
+  const h = stock.history || [];
+  const byQuarter = Object.fromEntries(h.map(p => [p.quarter, p.cl]));
+  return h.map(p => {
+    // 依季別找去年同季（歷史有缺季時不能用陣列位置往前 4 筆）
+    const m = /^([1-4])Q(\d{2})$/.exec(p.quarter || "");
+    const yoyBase = m ? byQuarter[`${m[1]}Q${String(+m[2] - 1).padStart(2, "0")}`] : null;
+    return {
+      quarter: p.quarter,
+      cl: p.cl,
+      yoy: (p.cl != null && yoyBase) ? (p.cl - yoyBase) / Math.abs(yoyBase) * 100 : null,
+      toCap: (p.cl != null && p.capital) ? p.cl / p.capital * 100 : null,
+    };
+  }).slice(-10);
+}
+
+let sheetStock = null, sheetSeries = [];
+function openSheet(code){
+  sheetStock = DATA.stocks.find(s => s.code === code);
+  if(!sheetStock) return;
+  sheetSeries = quarterSeries(sheetStock);
+  $("#sheetTitle").textContent = `${sheetStock.name} ${sheetStock.code}`;
+  let watch = [];
+  try{ watch = JSON.parse(localStorage.getItem("watchlist") || "[]"); }catch(e){}
+  const inWatch = watch.includes(code);
+  $("#sheetSub").innerHTML =
+    `${esc(sheetStock.market)}${sheetStock.industry ? " · " + esc(sheetStock.industry) : ""}` +
+    (sheetStock.price != null ? ` · 股價 ${fmt(sheetStock.price)} <span class="${cls(sheetStock.change_pct)}">${fmtPct(sheetStock.change_pct)}</span>` : "") +
+    ` · <a href="#" id="watchToggle" style="color:var(--red)">${inWatch ? "移出自選" : "加入自選"}</a>`;
+  $("#watchToggle").addEventListener("click", e => {
+    e.preventDefault();
+    let w = [];
+    try{ w = JSON.parse(localStorage.getItem("watchlist") || "[]"); }catch(err){}
+    w = w.includes(code) ? w.filter(c => c !== code) : [...w, code];
+    localStorage.setItem("watchlist", JSON.stringify(w));
+    openSheet(code);
+    if(currentTab === "watch") renderWatch();
+  });
+  drawChart(sheetSeries.length - 1);
+  $("#overlay").classList.add("open");
+}
+$("#sheetClose").addEventListener("click", () => $("#overlay").classList.remove("open"));
+$("#overlay").addEventListener("click", e => { if(e.target.id === "overlay") e.currentTarget.classList.remove("open"); });
+
+function drawChart(activeIdx){
+  const data = sheetSeries;
+  const box = $("#chartBox");
+  if(!data.length || data.every(d => d.cl == null)){
+    box.innerHTML = `<div class="empty">此公司財報未單獨列示合約負債，或尚未抓到資料。</div>`;
+    $("#summary").innerHTML = "";
+    return;
+  }
+  const W = 720, H = 380, L = 62, R = 62, T = 18, B = 38;
+  const iw = W - L - R, ih = H - T - B;
+  const maxCl = Math.max(...data.map(d => d.cl ?? 0), 0.01) * 1.15;
+  const pctVals = data.flatMap(d => [d.yoy, d.toCap]).filter(v => v != null);
+  let pMin = Math.min(0, ...pctVals), pMax = Math.max(0, ...pctVals);
+  const pad = (pMax - pMin || 10) * 0.12; pMin -= pad; pMax += pad;
+  const x = i => L + iw * (i + 0.5) / data.length;
+  const yCl = v => T + ih - (v / maxCl) * ih;
+  const yPct = v => T + ih - ((v - pMin) / (pMax - pMin)) * ih;
+  const bw = Math.min(42, iw / data.length * 0.58);
+
+  let g = "";
+  // 格線 + 左右軸刻度（大字體高對比）
+  for(let i = 0; i <= 4; i++){
+    const yy = T + ih * i / 4;
+    g += `<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#232836" stroke-width="1"/>`;
+    g += `<text x="${L-7}" y="${yy+5}" fill="#c6cdd9" font-size="15" text-anchor="end">${fmt(maxCl*(1-i/4), maxCl<10?1:0)}</text>`;
+    g += `<text x="${W-R+7}" y="${yy+5}" fill="#c6cdd9" font-size="15">${fmt(pMax-(pMax-pMin)*i/4,0)}%</text>`;
+  }
+  // 0% 虛線基準
+  const y0 = yPct(0);
+  g += `<line x1="${L}" y1="${y0}" x2="${W-R}" y2="${y0}" stroke="#8b94a7" stroke-width="1.4" stroke-dasharray="6 5"/>`;
+  // 漸層藍柱
+  data.forEach((d,i) => {
+    if(d.cl == null) return;
+    const yy = yCl(Math.max(d.cl,0));
+    g += `<rect x="${x(i)-bw/2}" y="${yy}" width="${bw}" height="${T+ih-yy}" rx="3"
+      fill="url(#barGrad)" opacity="${i===activeIdx?1:0.82}"/>`;
+  });
+  // 折線（null 跳過不連線）
+  const line = (key, color) => {
+    let path = "", pen = false, dots = "";
+    data.forEach((d,i) => {
+      if(d[key] == null){ pen = false; return; }
+      path += `${pen ? "L" : "M"}${x(i).toFixed(1)},${yPct(d[key]).toFixed(1)} `;
+      pen = true;
+      dots += `<circle cx="${x(i)}" cy="${yPct(d[key])}" r="${i===activeIdx?5:3.4}" fill="${color}" stroke="#0f1218" stroke-width="1.4"/>`;
+    });
+    return `<path d="${path}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linejoin="round"/>${dots}`;
+  };
+  g += line("yoy", "#f59e0b") + line("toCap", "#eab308");
+  // 季別標籤 + 選取指示
+  data.forEach((d,i) => {
+    g += `<text x="${x(i)}" y="${H-12}" fill="${i===activeIdx?"#ffffff":"#8b94a7"}"
+      font-size="14.5" font-weight="${i===activeIdx?"700":"400"}" text-anchor="middle">${esc(d.quarter)}</text>`;
+    if(i === activeIdx)
+      g += `<line x1="${x(i)}" y1="${T}" x2="${x(i)}" y2="${T+ih}" stroke="#e5484d" stroke-width="1.2" stroke-dasharray="4 4"/>`;
+  });
+  // 透明熱區：點擊/滑鼠連動
+  data.forEach((d,i) => {
+    g += `<rect class="hot" data-i="${i}" x="${L+iw*i/data.length}" y="${T}"
+      width="${iw/data.length}" height="${ih}" fill="transparent"/>`;
+  });
+
+  box.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="合約負債圖表">
+    <defs><linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient></defs>${g}</svg>`;
+  box.querySelectorAll(".hot").forEach(r => {
+    const pick = () => drawChart(Number(r.dataset.i));
+    r.addEventListener("click", pick);
+    r.addEventListener("mousemove", pick);
+    r.addEventListener("touchstart", pick, {passive:true});
+  });
+
+  const d = data[activeIdx] || data[data.length-1];
+  $("#summary").innerHTML = `
+    <div class="cell"><div class="k">季別</div><div class="v">${esc(d.quarter)}</div></div>
+    <div class="cell"><div class="k">合約負債（億）</div><div class="v" style="color:#60a5fa">${fmt(d.cl)}</div></div>
+    <div class="cell"><div class="k">年增率 YoY</div><div class="v ${cls(d.yoy)}">${fmtPct(d.yoy)}</div></div>
+    <div class="cell"><div class="k">佔股本比</div><div class="v" style="color:var(--yellow)">${d.toCap==null?"--":fmt(d.toCap,1)+"%"}</div></div>`;
+}
+
+loadData();
+</script>
+<script>
+  // PWA：註冊 service worker（相對路徑，GitHub Pages 子路徑也可用）
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
