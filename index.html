@@ -19,18 +19,18 @@
     --blue:#3b82f6; --orange:#f59e0b; --yellow:#eab308;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-  html,body{margin:0; padding:0; background:var(--bg); color:var(--text);
+  html,body{margin:0; padding:0; max-width:100%; overflow-x:hidden; background:var(--bg); color:var(--text);
     font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
   header{position:sticky; top:0; z-index:20; background:var(--bg);
     border-bottom:1px solid var(--border); padding:10px 8px 0}
   h1{font-size:19px; margin:0 0 8px; letter-spacing:.5px}
   h1 .dot{color:var(--red)}
-  nav.tabs{display:flex; gap:0; overflow:hidden}
+  nav.tabs{display:grid; grid-template-columns:repeat(5,1fr); gap:0; width:100%; overflow:hidden}
   nav.tabs::-webkit-scrollbar{display:none}
-  nav.tabs button{flex:1 1 0; min-width:0; background:none; border:none; color:var(--muted);
-    font-size:14px; letter-spacing:-.5px; white-space:nowrap; padding:9px 1px; cursor:pointer; border-bottom:2px solid transparent}
+  nav.tabs button{min-width:0; background:none; border:none; color:var(--muted);
+    font-size:13px; letter-spacing:-.5px; white-space:nowrap; overflow:hidden; padding:10px 2px; cursor:pointer; border-bottom:2px solid transparent}
   nav.tabs button.active{color:var(--text); border-bottom-color:var(--red); font-weight:700}
-  main{padding:12px 8px; max-width:860px; margin:0 auto}
+  main{padding:12px 8px; width:100%; max-width:860px; margin:0 auto}
   .meta{color:var(--muted); font-size:12.5px; margin:2px 0 10px}
   .controls{display:flex; flex-direction:column; gap:8px; margin-bottom:10px}
   .seg{display:flex; gap:6px}
@@ -42,10 +42,19 @@
   input[type=search]::placeholder{color:var(--muted)}
   table{width:100%; table-layout:fixed; border-collapse:collapse; background:var(--card);
     border:1px solid var(--border); border-radius:12px; overflow:hidden}
-  th,td{padding:9px 4px; font-size:13px; text-align:right; white-space:nowrap;
+  th,td{padding:10px 4px; font-size:13px; text-align:right; white-space:nowrap;
     overflow:hidden; text-overflow:ellipsis}
-  th:first-child,td:first-child{width:33%; padding-left:8px}
+  th:first-child,td:first-child{padding-left:8px}
   th:last-child,td:last-child{padding-right:8px}
+  table.contract th:nth-child(1),table.contract td:nth-child(1){width:36%}
+  table.contract th:nth-child(2),table.contract td:nth-child(2){width:20%}
+  table.contract th:nth-child(3),table.contract td:nth-child(3){width:24%}
+  table.contract th:nth-child(4),table.contract td:nth-child(4){width:20%}
+  table.watch th:nth-child(1),table.watch td:nth-child(1){width:32%}
+  table.watch th:nth-child(2),table.watch td:nth-child(2){width:17%}
+  table.watch th:nth-child(3),table.watch td:nth-child(3){width:17%}
+  table.watch th:nth-child(4),table.watch td:nth-child(4){width:17%}
+  table.watch th:nth-child(5),table.watch td:nth-child(5){width:17%}
   th{white-space:normal; line-height:1.25; vertical-align:bottom}
   th{color:var(--muted); font-weight:600; border-bottom:1px solid var(--border); font-size:12.5px}
   td{border-bottom:1px solid #1a1f2b}
@@ -92,7 +101,7 @@
     <button data-tab="contract" class="active">合約負債</button>
     <button data-tab="filings">季報追蹤</button>
     <button data-tab="news">重點資訊</button>
-    <button data-tab="pe">本益比河流</button>
+    <button data-tab="pe">本益比</button>
   </nav>
 </header>
 <main id="main"><div class="empty">資料載入中…</div></main>
@@ -201,8 +210,8 @@ function renderContract(){
       </div>
       <input type="search" id="search" placeholder="輸入代號或公司名稱，如 6196 或 帆宣" value="${esc(keyword)}">
     </div>
-    ${list.length ? `<table>
-      <thead><tr><th>公司</th><th>合約負債<br>（億）</th><th>季增率</th><th>佔股本比</th></tr></thead>
+    ${list.length ? `<table class="contract">
+      <thead><tr><th>公司</th><th>負債(億)</th><th>季增率</th><th>佔股本</th></tr></thead>
       <tbody>${rows}</tbody></table>
       ${list.length > showCount ? `<button class="more" id="moreBtn">顯示更多（${showCount} / ${list.length}）</button>` : ""}`
       : `<div class="empty">查無符合的公司</div>`}`;
@@ -227,7 +236,7 @@ function renderWatch(){
   const items = watch.map(c => byCode[c]).filter(Boolean);
   $("#main").innerHTML = items.length ? `
     <div class="meta">自選股 ${items.length} 檔（點公司看合約負債圖）</div>
-    <table><thead><tr><th>公司</th><th>股價</th><th>漲跌</th><th>合約負債<br>（億）</th><th>季增率</th></tr></thead>
+    <table class="watch"><thead><tr><th>公司</th><th>股價</th><th>漲跌</th><th>負債(億)</th><th>季增率</th></tr></thead>
     <tbody>${items.map(s => `<tr class="row" data-code="${esc(s.code)}">
       <td><span class="name">${esc(s.name)}</span><div class="sub">${esc(s.code)} · ${esc(s.market)}</div></td>
       <td>${fmt(s.price)}</td><td class="${cls(s.change_pct)}">${fmtPct(s.change_pct)}</td>
@@ -371,7 +380,8 @@ loadData();
   // PWA：註冊 service worker（相對路徑，GitHub Pages 子路徑也可用）
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      navigator.serviceWorker.register("./service-worker.js", {updateViaCache:"none"})
+        .then(reg => reg.update()).catch(() => {});
     });
   }
 </script>
