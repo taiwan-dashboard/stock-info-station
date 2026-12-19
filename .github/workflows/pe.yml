@@ -1,0 +1,77 @@
+name: 本益比河流全部公司補抓與每天更新
+
+# 每天台北時間 22:30：
+# 1) 批量最新收盤更新全部已覆蓋公司當月月收盤（官方行情，各市場 1 次請求）
+# 2) 補已覆蓋公司最新一季 EPS（公開資訊觀測站，只抓缺的季）
+# 3) 逐家補抓未覆蓋公司河流資料 300 家（EPS 公開資訊觀測站＋Yahoo 月收盤＋機構共識，
+#    並行 4 家、邊抓邊寫入；全部上市／上櫃／興櫃 2,381 家補完後此步自動跳過）
+# 4) 機構共識每天更新：補查未查 500 家＋重查無覆蓋（滿 7 天）＋刷新有共識全部
+# 興櫃月收盤官方無歷史介面，用 Yahoo 月收盤並標明；無共識白色「無預估」不造假。
+# 也可手動觸發指定代號：Actions 分頁選本 workflow 按 Run workflow 輸入 codes。
+# GitHub cron 用 UTC：14:30 UTC = 22:30 台北（排程可能延遲數分鐘）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      codes:
+        description: "指定補抓代號（逗號分隔，留空＝自動補抓＋每天更新）"
+        required: false
+        default: ""
+  schedule:
+    - cron: "30 14 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  pe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: 取出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 每天批量股價更新（官方最新收盤校正當月月收盤）
+        if: ${{ !inputs.codes }}
+        run: python3 fetch_pe.py --price-daily
+
+      - name: 每天補最新一季 EPS（只抓缺的公司）
+        if: ${{ !inputs.codes }}
+        run: python3 fetch_pe.py --eps-refresh 600 --interval 0.1
+
+      - name: 逐家補抓全部公司河流資料（邊抓邊寫入）
+        env:
+          CODES: ${{ inputs.codes }}
+        run: |
+          if [ -n "$CODES" ]; then
+            python3 fetch_pe.py --codes "$CODES" --interval 0.1 --workers 4
+          else
+            python3 fetch_pe.py --limit 300 --interval 0.1 --workers 4
+          fi
+
+      - name: 每天更新機構共識預估 EPS（補查＋重查＋刷新）
+        if: ${{ !inputs.codes }}
+        run: python3 fetch_pe.py --consensus-daily --consensus-backfill 500 --interval 0.2
+
+      - name: 有變更才 commit data/pe.json
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/pe.json
+          if git diff --cached --quiet; then
+            echo "資料無變更，不 commit"
+          else
+            git commit -m "本益比河流補抓與每天更新 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
+            git pull --rebase
+            git push
+          fi

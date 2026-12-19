@@ -1,0 +1,52 @@
+name: 重點資訊台股資料每天更新
+
+# 每天收盤後更新「重點資訊」圖表資料（fetch_market.py -> data/market.json）：
+#   加權指數收盤/漲跌/成交金額：證交所 FMTQIK；開高低：Yahoo ^TWII（與官方收盤核對）
+#   Put/Call 未平倉比率、三大法人臺指選擇權 TXO、小台 MTX／微台 TMF 散戶多空比：期交所
+# 公開資訊觀測站（MOPS）是財報/公告來源，沒有指數與衍生性商品行情，
+# 故重點資訊以證交所/期交所官方資料為準；合約負債與季報仍由 MOPS 抓取（其他 workflow）。
+# 台北時間週一至週五 16:10（收盤後）跑一次，21:30 再補跑一次確保期交所資料齊全。
+# GitHub cron 用 UTC：08:10 UTC = 16:10 台北，13:30 UTC = 21:30 台北（排程可能延遲數分鐘）。
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "10 8 * * 1-5"
+    - cron: "30 13 * * 1-5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  market:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: 取出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 抓取證交所/期交所最新資料合併更新圖表數據
+        run: python3 fetch_market.py --days 40
+
+      - name: 有變更才 commit data/market.json
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/market.json
+          if git diff --cached --quiet; then
+            echo "資料無變更，不 commit"
+          else
+            git commit -m "重點資訊台股資料更新 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
+            git pull --rebase
+            git push
+          fi
