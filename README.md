@@ -1,7 +1,7 @@
 # 股市資訊站（第一階段）
 
 手機優先的台股財報 App 原型：深色介面、頂部 5 分頁（自選股／合約負債／季報追蹤／重點資訊／本益比河流）。
-第一階段完成「合約負債」分頁接上真實資料管線；季報追蹤／重點資訊／本益比河流為佔位，尚未接資料。
+「合約負債」「季報追蹤」已接真實資料；「本益比河流」照原來格式（搜尋最上、選中公司河流圖、圖下上市／上櫃／興櫃下拉分產業、點公司開新頁面），`fetch_pe.py` 逐家補抓 EPS＋月收盤＋近5年日K進 `data/pe.json`（河流圖股價改日K線紅漲綠跌，5年區間聚合週K）（目前台積電 2330、環球晶 6488），尚無資料公司明說並可加入補抓清單；預估 EPS 無真實共識來源，清單白色無預估、不造假；「重點資訊」已接台股資料圖表（報價卡、三大法人切換、區間、加權K線與六個副圖），`fetch_market.py` 抓證交所/期交所官方資料進 `data/market.json`，`market.yml` 週一至週五台北 16:10 與 21:30 每天收盤後更新（未上傳、排程未啟用新版）。
 
 > 原型檔 `stock_info_station.html` 不在工作區，本專案依規格重建前端為 `index.html`，
 > 保留深色配色（底 `#0f1218`、卡片 `#121620`、邊框 `#232836`）、5 分頁與 SVG 雙軸複合圖設計。
@@ -11,7 +11,11 @@
 ```
 stock-info-station/
 ├── index.html                  # 前端（原生 JS + 自訂 SVG 圖表，讀 data/stocks.json）
-├── fetch_mops.py               # 資料管線（只用 Python 標準函式庫）
+├── fetch_mops.py               # 合約負債資料管線（只用 Python 標準函式庫）
+├── fetch_pe.py                 # 本益比河流逐家補抓（EPS＋月收盤＋日K，--codes/--limit/--daily-codes/--daily-refresh，合併保存）
+├── fetch_filings.py            # 季報追蹤每日申報清單
+├── fetch_market.py             # 重點資訊台股資料（證交所加權＋期交所法人/Put-Call/散戶多空比，--full/--days，合併保存）
+├── fetch_global.py             # 全球市場技術分析（美國VIX/台灣VIX/美元指數/新台幣/黃金/原油/銅/二年期美債，--full，合併保存進 data/global.json；global.yml 每天更新，未上傳未啟用）
 ├── data/
 │   └── stocks.json             # 產出的全市場資料（前端讀這個）
 ├── manifest.json               # PWA 設定（深色主題 #0f1218）
@@ -33,6 +37,9 @@ stock-info-station/
 | 最新季別判定、股本備援 | TWSE/TPEx OpenAPI `t187ap07_*_ci`（資產負債表彙總） |
 | 合約負債－流動＋非流動、股本合計 | MOPS 公開資訊觀測站新站 `POST mops.twse.com.tw/mops/api/t164sb03` 逐公司明細 |
 | 股價 | TWSE `STOCK_DAY_ALL`、TPEx `tpex_mainboard_quotes`、`tpex_esb_latest_statistics` |
+| 本益比河流 EPS | MOPS `POST mops.twse.com.tw/mops/api/t164sb04` 綜合損益表基本每股盈餘（Q4＝全年－Q3累計） |
+| 本益比河流月收盤／日K | 上市 TWSE `STOCK_DAY`／上櫃 TPEx `tradingStock` 每日開高低收（月收盤取每月最後交易日；日K存近60個月，前端月／季／年畫日K、5年聚合週K）；興櫃無公開介面，記錄失敗不造假 |
+| 預估 EPS（機構共識） | 目前無真實來源，未寫入；清單白色「無預估」 |
 
 重要實測結論：**OpenAPI 的 `t187ap07` 資產負債表只有彙總**（流動負債、非流動負債、股本等總計），
 **沒有合約負債明細**，所以合約負債必須逐公司向 MOPS 抓明細。MOPS 一次回傳三欄

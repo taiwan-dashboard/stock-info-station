@@ -1,6 +1,6 @@
 // 股市資訊站 Service Worker
 // 改版時把 VERSION 加一，舊快取會自動清掉。
-const VERSION = "v4";
+const VERSION = "v47";
 const CACHE = "stock-info-station-" + VERSION;
 const APP_SHELL = [
   "./",
@@ -8,6 +8,7 @@ const APP_SHELL = [
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
+  "./icons/icon-maskable-512.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -28,8 +29,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET") return;
 
-  // 資料檔：network-first，確保拿到最新 data/stocks.json；離線才退回快取
-  if (url.pathname.endsWith("/data/stocks.json") || url.pathname.endsWith("data/stocks.json")) {
+  // 資料檔：network-first，確保拿到最新 data/stocks.json、data/filings.json 與 data/pe.json、data/market.json、data/global.json；離線才退回快取
+  if (url.pathname.endsWith("/data/stocks.json") || url.pathname.endsWith("data/stocks.json") || url.pathname.endsWith("/data/filings.json") || url.pathname.endsWith("data/filings.json") || url.pathname.endsWith("/data/pe.json") || url.pathname.endsWith("data/pe.json") || url.pathname.endsWith("/data/market.json") || url.pathname.endsWith("data/market.json") || url.pathname.endsWith("/data/global.json") || url.pathname.endsWith("data/global.json")) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
