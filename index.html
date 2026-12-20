@@ -1755,7 +1755,25 @@ function marketPeRiverSVG(){
     svg+=`<polyline points="${pts}" fill="none" stroke="${cols[b]}" stroke-width="1.2"/>`;
     svg+=`<text x="${L+plotW+6}" y="${Y(rows[rows.length-1][3]*m)+4}" fill="${cols[b]}" font-size="13" font-weight="700">${m}倍</text>`;
   });
-  const pts=rows.map((r,i)=>`${x(i)},${Y(r[1])}`).join(" ");
+  // 白線＝週收盤（MARKET 日資料聚合每週最後收盤）；無資料退回月收盤
+  let pts="";
+  const mrows=(MARKET_PE?.weekly||[]).map(w=>({date:w[0],close:w[1]}));
+  if(mrows.length){
+    const wk=new Map();
+    mrows.forEach(r=>{
+      if(!r.date||r.close==null) return;
+      const dt=new Date(r.date+"T00:00:00"); dt.setDate(dt.getDate()-((dt.getDay()+6)%7));
+      wk.set(dt.toISOString().slice(0,10),{d:r.date,close:r.close});
+    });
+    const t0=Date.parse(rows[0][0]+"-01T00:00:00Z"), t1=Date.parse(rows[rows.length-1][0]+"-28T00:00:00Z");
+    pts=[...wk.values()].filter(w=>{const ms=Date.parse(w.d+"T00:00:00Z");return ms>=t0&&ms<=t1;})
+      .map(w=>{
+        const ym=w.d.slice(0,7), idx=rows.findIndex(r=>r[0]===ym);
+        const frac=idx<0?0:idx+(Number(w.d.slice(8,10))-1)/30;
+        return `${(L+plotW*Math.min(1,frac/(rows.length-1))).toFixed(1)},${Y(w.close).toFixed(1)}`;
+      }).join(" ");
+  }
+  if(!pts) pts=rows.map((r,i)=>`${x(i)},${Y(r[1])}`).join(" ");
   svg+=`<polyline points="${pts}" fill="none" stroke="#ffffff" stroke-width="2.2"/>`;
   [0,Math.floor(rows.length/2),rows.length-1].forEach(i=>{
     svg+=`<text x="${x(i)-24}" y="${bot+18}" fill="#c9d4e8" font-size="12">${rows[i][0].replace("-","/")}</text>`;

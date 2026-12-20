@@ -112,6 +112,32 @@ def main():
         print(ym, date, "收盤", close, "大盤本益比", pe, f"({n}家)", "指數EPS", eps, flush=True)
 
     rows.sort(key=lambda r: r[0])
+    # 週收盤白線：FMTQIK 每月日資料聚合每週最後交易日收盤，近5年畫滿
+    weekly = {}
+    if OUT.exists():
+        try:
+            for d, c in json.loads(OUT.read_text()).get("weekly", []):
+                weekly[d] = c
+        except Exception:
+            pass
+    latest_ym = yms[-1]
+    for ym in yms:
+        if any(d.startswith(ym) for d in weekly) and ym != latest_ym:
+            continue
+        y, m = ym.split("-")
+        d = get_json(f"https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date={y}{m}01&response=json")
+        time.sleep(1)
+        for row in (d or {}).get("data") or []:
+            try:
+                roc = row[0].split("/")
+                date = datetime.date(int(roc[0]) + 1911, int(roc[1]), int(roc[2]))
+                close = float(str(row[4]).replace(",", ""))
+            except Exception:
+                continue
+            monday = date - datetime.timedelta(days=date.weekday())
+            weekly[monday.isoformat()] = [date.isoformat(), close]
+    weekly_rows = sorted([v for v in weekly.values() if isinstance(v, list)])
+    print("週收盤", len(weekly_rows), "筆", weekly_rows[0] if weekly_rows else None, "→", weekly_rows[-1] if weekly_rows else None)
     out = {
         "meta": {
             "updated": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -119,6 +145,7 @@ def main():
             "note": "每月最後交易日；指數EPS=指數/本益比；市值權重用現行股本近似；僅計本益比>0公司",
         },
         "rows": rows,
+        "weekly": weekly_rows,
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     print("完成", len(rows), "筆", rows[0] if rows else None, "→", rows[-1] if rows else None)
