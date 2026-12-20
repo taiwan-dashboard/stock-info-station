@@ -708,10 +708,10 @@
 <main id="main"><div class="empty">資料載入中…</div></main>
 
   <nav class="tabs" id="tabs">
-    <button data-tab="watch"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg><span>自選股</span></button>
+    <button data-tab="watch" class="active"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg><span>自選股</span></button>
     <button data-tab="radar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke-width="2"/><path d="M12 12L19 5" stroke-width="2.2" stroke-linecap="round"/></svg><span>飆股雷達</span></button>
     <button data-tab="news"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="15" height="14" rx="2"/><path d="M18 9h2a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2M7 9h7M7 13h7M7 17h4" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><span>重點資訊</span></button>
-    <button data-tab="contract" class="active"><svg viewBox="0 0 24 24"><path d="M4 20V10M9.3 20V4M14.6 20v-8M20 20V7" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg><span>合約負債</span></button>
+    <button data-tab="contract"><svg viewBox="0 0 24 24"><path d="M4 20V10M9.3 20V4M14.6 20v-8M20 20V7" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg><span>合約負債</span></button>
     <button data-tab="pe"><svg viewBox="0 0 24 24"><path d="M2 8c3-3 6-3 10 0s7 3 10 0M2 14c3-3 6-3 10 0s7 3 10 0" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span>本益比河流</span></button>
     <button data-tab="filings"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/></svg><span>季報追蹤</span></button>
   </nav>
@@ -780,7 +780,7 @@ let marketFilter = "全部";
 let industryFilter = "全部產業";
 let keyword = "";
 let showCount = 100;
-let currentTab = "contract";
+let currentTab = "watch";
 let PE = null;            // data/pe.json（本益比河流）
 let peRange = "five";     // 新頁面河流圖預設區間（月/季/年/5年）
 let peKeyword = "";
