@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""散戶持股（50張以下）週歷史回補：集保結算所 TDCC 集保戶股權分散表（官方，逐公司逐週）。
+來源：https://www.tdcc.com.tw/portal/zh/smWeb/qryStock（表單 POST，需 SYNCHRONIZER_TOKEN）
+官方只保存近一年（實測 2026-12-20 可查 51 週：2025-12-26..2026-12-18），
+故最多把散戶%從現有近15週補到近51週；更早的官方已刪、神秘金字塔無散戶 series、
+agdstock 只給15週，無法補（不要造假）。之後每週由 fetch_extras.py 累積。
+散戶% = 分級1-8股數合計 / 合計股數 * 100（用股數算，與 agdstock/TDCC 最新值一致；
+用各級%相加會因四捨五入差 0.03）。只填 extras.json h 第三欄為 None 的日期，不覆蓋。
+checkpoint 存 data/retail_history_state.json（done 為 "code:date"），可中斷續跑、分批跑。
+
+用法：
+  python3 fetch_retail_history.py --workers 3 --interval 0.5
+  python3 fetch_retail_history.py --codes 5258 --limit 5
+  python3 fetch_retail_history.py --limit 3000   # 排程分批
+注意：TDCC 站偶爾斷線/逾時，腳本會重試並換新 token；workers 不要開太大。
+"""
+import argparse, html, json, pathlib, re, threading, time
+from concurrent.futures import ThreadPoolExecutor
+import requests
+
+ROOT = pathlib.Path(__file__).resolve().parent
+URL = "https://www.tdcc.com.tw/portal/zh/smWeb/qryStock"
+H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Referer": URL}
+_local = threading.local()
+
+
+def session():
+    if not hasattr(_local, "s"):
+        _local.s = requests.Session()
+        _local.s.headers.update(H)
+        _local.token = None
+        _local.fir = None
+        _local.dates = None
+    return _local.s
+
+
+def refresh_form():
+    s = session()
+    r = s.get(URL, timeout=60)
+    r.raise_for_status()
+    _local.token = re.search(r'name="SYNCHRONIZER_TOKEN" value="([^"]+)"', r.text).group(1)
+    _local.fir = re.search(r'name="firDate" value="(\d+)"', r.text).group(1)
+    _local.dates = re.findall(r'<option[^>]*value="(\d{8})"', r.text)
+    return _local.dates
+
+
+def parse_retail(text):
+    lvl = {}
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", text, re.S | re.I):
+        cells = [html.unescape(re.sub(r"<[^>]+>", "", c)).strip()
+                 for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row, re.S | re.I)]
+        if len(cells) >= 5 and cells[0].isdigit() and 1 <= int(cells[0]) <= 16:
+            try:
+                lvl[int(cells[0])] = int(cells[3].replace(",", ""))
+            except ValueError:
+                pass
+    if 16 not in lvl or not lvl[16]:
+        return None
+    return round(sum(v for k, v in lvl.items() if k <= 8) / lvl[16] * 100, 2)
+
+
+def fetch_one(task):
+    code, date = task  # date: YYYY-MM-DD
+    sca = date.replace("-", "")
+    last = None
+    for i in range(3):
+        try:
+            s = session()
+            if not _local.token:
+                refresh_form()
+            data = {"SYNCHRONIZER_TOKEN": _local.token,
+                    "SYNCHRONIZER_URI": "/portal/zh/smWeb/qryStock",
+                    "method": "submit", "firDate": _local.fir, "scaDate": sca,
+                    "sqlMethod": "StockNo", "stockNo": code, "stockName": ""}
+            r = s.post(URL, data=data, timeout=60)
+            if r.status_code == 200:
+                pct = parse_retail(r.content.decode("utf-8", "ignore"))
+                if pct is not None:
+                    return code, date, pct
+                # 查無資料或 token 失效：換 token 重試一次，仍無則視為無資料
+                if i == 0:
+                    _local.token = None
+                    continue
+                return code, date, None
+            last = f"HTTP {r.status_code}"
+            _local.token = None
+        except Exception as e:  # noqa: BLE001 - TDCC 偶爾斷線
+            last = str(e)
+            _local.token = None
+        time.sleep(2 + i * 3)
+    return code, date, f"ERR:{last}"
+
+
+def atomic_write(path, obj):
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")))
+    tmp.replace(path)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--codes", help="逗號分隔代號；預設 extras 中 h 有缺散戶%者")
+    ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--interval", type=float, default=0.5)
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--extras", default=str(ROOT / "data/extras.json"))
+    ap.add_argument("--state", default=str(ROOT / "data/retail_history_state.json"))
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args()
+
+    extras_path, state_path = pathlib.Path(args.extras), pathlib.Path(args.state)
+    extras = json.loads(extras_path.read_text())
+    state = json.loads(state_path.read_text()) if state_path.exists() else {"done": []}
+    done = set(state["done"])
+
+    dates = refresh_form()  # TDCC 目前可查的週日期（近一年）
+    avail = {f"{d[:4]}-{d[4:6]}-{d[6:]}" for d in dates}
+    print(f"TDCC 可查 {len(dates)} 週：{min(avail)}..{max(avail)}", flush=True)
+
+    codes = args.codes.split(",") if args.codes else list(extras.keys())
+    tasks = []
+    for code in codes:
+        for row in extras.get(code, {}).get("h", []):
+            date = row[0]
+            if date not in avail:
+                continue  # 超出 TDCC 保存期間，補不到
+            if len(row) > 2 and row[2] is not None:
+                continue
+            if f"{code}:{date}" in done:
+                continue
+            tasks.append((code, date))
+    tasks.sort(key=lambda t: (t[1], t[0]))  # 最舊週先抓：TDCC 保存窗每週往後滑，舊週會先過期
+    if args.limit:
+        tasks = tasks[:args.limit]
+    print(f"待抓 {len(tasks)} 個任務（公司x週）", flush=True)
+
+    ok = nodata = err = 0
+    t0 = time.time()
+    with ThreadPoolExecutor(max_workers=args.workers) as ex:
+        for code, date, pct in ex.map(fetch_one, tasks):
+            if isinstance(pct, str):
+                err += 1
+                print("ERR", code, date, pct, flush=True)
+                continue
+            done.add(f"{code}:{date}")
+            if pct is None:
+                nodata += 1
+            else:
+                for row in extras[code]["h"]:
+                    if row[0] == date and (len(row) <= 2 or row[2] is None):
+                        while len(row) < 3:
+                            row.append(None)
+                        row[2] = pct
+                ok += 1
+            n = ok + nodata + err
+            if n % 200 == 0:
+                print(f"progress {n}/{len(tasks)} ok={ok} nodata={nodata} err={err} "
+                      f"{time.time()-t0:.0f}s", flush=True)
+                if not args.dry_run:
+                    atomic_write(extras_path, extras)
+                    atomic_write(state_path, {"done": sorted(done)})
+            if args.interval:
+                time.sleep(args.interval / args.workers)
+    if not args.dry_run:
+        atomic_write(extras_path, extras)
+        atomic_write(state_path, {"done": sorted(done)})
+    print(f"完成 ok={ok} nodata={nodata} err={err} 耗時 {time.time()-t0:.0f}s")
+    for c in codes[:2]:
+        h = extras.get(c, {}).get("h", [])
+        print(c, "散戶非空週數", sum(1 for x in h if len(x) > 2 and x[2] is not None), "/", len(h))
+
+
+if __name__ == "__main__":
+    main()
