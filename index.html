@@ -225,7 +225,7 @@
   .sheet-title{display:flex; align-items:center; gap:8px; font-size:22px; font-weight:800; text-align:left; line-height:1.2}
   .sheet-title .bar{flex:0 0 auto; width:5px; height:22px; border-radius:3px; background:var(--red)}
   .sheet-title .code{font-size:15px; font-weight:600; color:var(--muted); white-space:nowrap}
-  .sheet-head .sub{text-align:left; white-space:normal; margin:5px 0 0 13px; font-size:13px}
+  .sheet-head .sub{text-align:left; white-space:normal; margin:5px 0 0 13px; font-size:18px}
   .close{position:absolute; right:0; top:-2px; background:none; color:#c6cdd9; border:none;
     width:36px; height:36px; font-size:20px; cursor:pointer}
   .legend{display:flex; gap:6px; flex-wrap:nowrap; justify-content:space-between; text-align:left;
@@ -2933,7 +2933,7 @@ function openSheet(code){
   $("#sheetSub").innerHTML =
     `${sheetStock.industry ? esc(sheetStock.industry) : ""}` +
     (sheetStock.price != null ? ` · 股價 ${fmt(sheetStock.price)} <span class="${cls(sheetStock.change_pct)}">${fmtPct(sheetStock.change_pct)}</span>` : "") +
-    ` · <a href="#" id="watchToggle" style="color:var(--red)">${inWatch ? "移出自選" : "加入自選"}</a>`;
+    ` · <a href="#" id="watchToggle" style="color:#f5c518;text-decoration:none;font-size:24px;vertical-align:-3px" aria-label="${inWatch ? "移出自選" : "加入自選"}">${inWatch ? "★" : "☆"}</a>`;
   $("#watchToggle").addEventListener("click", e => {
     e.preventDefault();
     let w = [];

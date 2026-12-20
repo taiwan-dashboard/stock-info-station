@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """飆股雷達：抓上市櫃全市場日K（證交所 MI_INDEX＋櫃買中心每日收盤行情），
-計算 HiStock 智慧選股技術面訊號，輸出 data/screen.json。
+以官方除權除息／減資參考價把開高低收還原權息（向後還原，最新日=原始價，
+成交量維持原量），計算 HiStock 智慧選股技術面訊號，輸出 data/screen.json。
+還原係數來源（全市場區間查詢，每天共 4 個請求，不需逐家抓）：
+  上市：證交所 TWT49U 除權除息計算結果表、TWTAUU 減資恢復買賣參考價格
+  上櫃：櫃買中心 bulletin/exDailyQ 除權除息計算結果表、bulletin/revivt 減資恢復交易參考價
+  係數 = 參考價 / 除權息（或停止買賣）前收盤價；事件日之前價格乘上其後所有係數連乘。
+漲跌%仍以交易所公告漲跌為準，不受還原影響。
 用法：python3 fetch_screen.py [--days 80]
 訊號以代號字串存於每檔 sig（近10個交易日，每日一組），前端依條件對應。
 """
@@ -183,6 +189,62 @@ def signals_for(rows):
     return out
 
 
+def roc_date(x):
+    """民國日期字串（115年12月10日／115/12/18／1151218）→ date，失敗回 None"""
+    x=str(x).strip()
+    m=re.fullmatch(r"(\d+)年(\d+)月(\d+)日",x) or re.fullmatch(r"(\d+)/(\d+)/(\d+)",x)
+    if m:
+        y,mo,d=(int(v) for v in m.groups())
+    elif re.fullmatch(r"\d{7}",x):
+        y,mo,d=int(x[:3]),int(x[3:5]),int(x[5:7])
+    else:
+        return None
+    try: return datetime.date(y+1911,mo,d)
+    except ValueError: return None
+
+def adjust_events(start,end):
+    """官方還原事件：{code:[(事件日, 係數=參考價/前收盤, 參考價),...]舊到新}
+    任一來源抓不到就中止（寧可保留昨日資料，不發布未還原或半還原的K線）。"""
+    ev={}
+    def add(date_s,code,prev,ref):
+        code=str(code).strip(); d=roc_date(date_s)
+        prev,ref=num(prev),num(ref)
+        if d and re.fullmatch(r"[1-9]\d{3}",code) and prev and ref and prev>0 and ref>0:
+            ev.setdefault(code,[]).append((d,ref/prev,ref))
+    j=get_json(f"https://www.twse.com.tw/exchangeReport/TWT49U?response=json"
+               f"&startDate={start:%Y%m%d}&endDate={end:%Y%m%d}")
+    if not j or j.get("stat")!="OK": raise SystemExit("證交所除權除息表抓取失敗，中止更新")
+    for r in j.get("data") or []: add(r[0],r[1],r[3],r[4])
+    j=get_json(f"https://www.twse.com.tw/exchangeReport/TWTAUU?response=json"
+               f"&startDate={start:%Y%m%d}&endDate={end:%Y%m%d}")
+    if not j or j.get("stat")!="OK": raise SystemExit("證交所減資參考價抓取失敗，中止更新")
+    for r in j.get("data") or []:
+        add(r[0],r[1],r[3],r[4])
+        if num(r[8]): add(r[0],r[1],r[4],r[8])  # 減資並現金增資：再乘除權段
+    for action in ("exDailyQ","revivt"):
+        j=get_json(f"https://www.tpex.org.tw/www/zh-tw/bulletin/{action}"
+                   f"?startDate={start:%Y/%m/%d}&endDate={end:%Y/%m/%d}&response=json")
+        rows=(j.get("tables") or [{}])[0].get("data") if j else None
+        if rows is None: raise SystemExit(f"櫃買中心 {action} 抓取失敗，中止更新")
+        for r in rows:
+            add(r[0],r[1],r[3],r[4])
+            if action=="revivt" and num(r[8]): add(r[0],r[1],r[4],r[8])
+    for v in ev.values(): v.sort()
+    return ev
+
+def adjusted_rows(filled,filled_days,events):
+    """向後還原：某日價格 × 其後所有事件係數連乘（事件日當天不乘該事件）。
+    成交量維持原量。價格四捨五入 2 位小數控制檔案大小。"""
+    if not events: return filled
+    out=[]; factor=1.0; ei=len(events)-1
+    for r,day in zip(reversed(filled),reversed(filled_days)):
+        while ei>=0 and events[ei][0]>day:
+            factor*=events[ei][1]; ei-=1
+        out.append([round(r[0]*factor,2),round(r[1]*factor,2),
+                    round(r[2]*factor,2),round(r[3]*factor,2),r[4]])
+    return out[::-1]
+
+
 def inst_latest(d):
     """三大法人買賣超（張）：{code:[總,外資,投信,自營]}"""
     out={}
@@ -309,6 +371,8 @@ def main():
                 if day==max(results) and len(rowv)>6: e["chg"]=rowv[6]
         print(day,"上市",len(tw),"上櫃",len(tp),flush=True)
     days=sorted(days)
+    events=adjust_events(days[0],days[-1])
+    print("還原事件",sum(len(v) for v in events.values()),"筆、",len(events),"家",flush=True)
     inst=inst_latest(days[-1]); margin=margin_latest(days[-1]); pe=pe_latest(days[-1])
     chart_days=days[-750:]
     def hist_day(day):
@@ -333,34 +397,37 @@ def main():
             else:
                 filled.append(r); last=r[3]
         first=next((i for i,r in enumerate(filled) if r),None)
-        filled=filled[first:]
+        filled=filled[first:]; filled_days=days[first:]
         if len(filled)<25: continue
         o,h,l,c,v=filled[-1]
+        adj=adjusted_rows(filled,filled_days,events.get(code))
         # 漲跌以交易所公告為準（減資恢復交易等參考價不同於前收盤）
         exchg=e.get("chg")
+        ev_today=[ref for d,f,ref in events.get(code,[]) if d==days[-1]]
         if exchg is not None: pc=round(c-exchg,2)
+        elif ev_today: pc=ev_today[-1]  # 減資恢復等：官方參考價為漲跌基準
         elif filled[-2][4]==0: pc=c   # 停牌後恢復，參考價未知，不用舊收盤算漲幅
         else: pc=filled[-2][3]
-        week_c=filled[-6][3] if len(filled)>=6 else filled[0][3]
+        week_c=adj[-6][3] if len(adj)>=6 else adj[0][3]  # 週漲幅用還原價（含股利）
         stocks.append({
             "code":code,"name":e["name"],"market":e["market"],
             "close":c,"chg":round(c-pc,2),"chgPct":round((c-pc)/pc*100,2) if pc else 0,
             "amp":round((h-l)/pc*100,2) if pc else 0,
             "vol":round(v/1000),"weekPct":round((c-week_c)/week_c*100,2) if week_c else 0,
             "open":o,"high":h,"low":l,"prev":pc,
-            "ma":{str(p):(round(sma([r[3] for r in filled],p,len(filled)-1),2) if sma([r[3] for r in filled],p,len(filled)-1) else None) for p in (5,10,20,60)},
+            "ma":{str(p):(round(sma([r[3] for r in adj],p,len(adj)-1),2) if sma([r[3] for r in adj],p,len(adj)-1) else None) for p in (5,10,20,60)},
             "vavg":{str(p):(round(sma([r[4] for r in filled],p,len(filled)-1)/1000) if sma([r[4] for r in filled],p,len(filled)-1) else None) for p in (5,10,20,60)},
             "inst":inst.get(code),"margin":margin.get(code),"pe":pe.get(code),
-            "k":[[r[0],r[1],r[2],r[3],round(r[4]/1000)] for r in filled[-750:]],
+            "k":[[r[0],r[1],r[2],r[3],round(r[4]/1000)] for r in adj[-750:]],
             "instHist":[(inst_hist[d].get(code) or [None])[0] for d in chart_days],
             "sbl":[sbl_hist[d].get(code) for d in chart_days],
-            "cost":cost_estimates(filled, chart_days, inst_hist, code),
-            "sig":signals_for(filled),
+            "cost":cost_estimates(adj, chart_days, inst_hist, code),
+            "sig":signals_for(adj),
         })
     stocks.sort(key=lambda x:x["code"])
     out={"meta":{"date":days[-1].isoformat(),"days":[x.isoformat() for x in days[-10:]],
                  "historyDays":len(days),"total":len(stocks),"chartDays":[x.isoformat() for x in chart_days],
-                 "source":"證交所 MI_INDEX／櫃買中心每日收盤行情"},
+                 "source":"證交所 MI_INDEX／櫃買中心每日收盤行情；開高低收以官方除權除息與減資參考價還原權息（量維持原量，漲跌%為交易所公告值）","adjusted":True},
          "stocks":stocks}
     p=ROOT/"data"/"screen.json"
     p.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
