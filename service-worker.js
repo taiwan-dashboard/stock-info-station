@@ -1,6 +1,6 @@
 // 股市資訊站 Service Worker
 // 改版時把 VERSION 加一，舊快取會自動清掉。
-const VERSION = "v127";
+const VERSION = "v128";
 const CACHE = "stock-info-station-" + VERSION;
 const APP_SHELL = [
   "./",
@@ -12,8 +12,17 @@ const APP_SHELL = [
 ];
 
 self.addEventListener("install", (event) => {
+  // 用 cache:"reload" 繞過 HTTP 快取，避免把舊版 index.html 存進新快取，
+  // 否則上傳新版後手機打開還是舊畫面（2026-12-20 預覽124上傳後實測）。
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then((cache) => Promise.all(APP_SHELL.map((path) =>
+        fetch(new Request(path, { cache: "reload" })).then((res) => {
+          if (!res.ok) throw new Error(path + " " + res.status);
+          return cache.put(path, res);
+        })
+      )))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -29,16 +38,20 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET") return;
 
-  // 資料檔：network-first，確保拿到最新 data/stocks.json、data/filings.json 與 data/pe.json、data/market.json、data/global.json；離線才退回快取
-  if (url.pathname.endsWith("/data/stocks.json") || url.pathname.endsWith("data/stocks.json") || url.pathname.endsWith("/data/filings.json") || url.pathname.endsWith("data/filings.json") || url.pathname.endsWith("/data/pe.json") || url.pathname.endsWith("data/pe.json") || url.pathname.endsWith("/data/market.json") || url.pathname.endsWith("data/market.json") || url.pathname.endsWith("/data/global.json") || url.pathname.endsWith("data/global.json")) {
+  // 資料檔（含 .json.gz）：network-first，確保拿到最新資料；離線才退回快取
+  // 頁面本身（navigation / index.html）也 network-first，上傳新版後第一次打開就是新版，
+  // 不用關兩次或清快取；離線才退回快取。
+  if (url.pathname.includes("/data/") || event.request.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/")) {
+    const isPage = event.request.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/");
     event.respondWith(
-      fetch(event.request)
+      // 頁面用 reload 繞過 GitHub Pages 的 HTTP 快取（約10分鐘），確保拿到剛上傳的新版
+      (isPage ? fetch(event.request.url, { cache: "reload" }) : fetch(event.request))
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put(event.request, copy));
           return res;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => caches.match(event.request).then((hit) => hit || (isPage ? caches.match("./index.html") : undefined)))
     );
     return;
   }
