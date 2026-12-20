@@ -794,7 +794,7 @@ let watchPageCode = null;   // 自選股新視窗顯示中的公司
 let watchPageRange = "five";
 let watchContractIdx = 0;   // 合約負債柱狀圖選取季別
 let watchListScrollY = 0, watchPageHistoryPushed = false;
-let MARKET = null;        // data/market.json（重點資訊台股資料）
+let MARKET = null; let MARKET_PE = null;        // data/market.json（重點資訊台股資料）
 let mktIdentity = "foreign";  // 三大法人：foreign 外資／trust 投信／dealer 自營商／total 總計
 let mktRange = "6m";          // 區間：1m／3m／6m／1y／3y（3y 週K）
 let GLOBAL = null;            // data/global.json（全球市場技術分析）
@@ -927,6 +927,13 @@ async function loadData(){
         MARKET = await mr.json();
       }
     }catch(e){ LOAD_ERRORS.market = e.message || "讀取失敗"; }
+    try{
+      if(window.EMBEDDED_MARKET_PE) MARKET_PE = window.EMBEDDED_MARKET_PE;
+      else{
+        const mpr = await fetch("data/market_pe.json", {cache:"no-cache"});
+        if(mpr.ok) MARKET_PE = await mpr.json();
+      }
+    }catch(e){}
     try{
       if(window.EMBEDDED_GLOBAL) GLOBAL = window.EMBEDDED_GLOBAL;
       else{
@@ -1322,6 +1329,25 @@ function radarChartSVG(st){
       let hi=Math.max(...k.map(r=>r[1])),lo=Math.min(...k.map(r=>r[2]));
       const pad=(hi-lo)*0.06||1; hi+=pad; lo-=pad; const Y=scale(lo,hi);
       axis(lo,hi,v=>Math.round(v*100)/100);
+      // 缺口：跳空未回補區間灰色橫帶（向右延伸到回補那根或圖右緣）
+      for(let j=1;j<allK.length;j++){
+        const prev=allK[j-1],cur=allK[j]; let gLo=null,gHi=null;
+        if(cur[2]>prev[1]){gLo=prev[1];gHi=cur[2];}
+        else if(cur[1]<prev[2]){gLo=cur[1];gHi=prev[2];}
+        if(gLo==null) continue;
+        let fill=allK.length;
+        for(let m=j;m<allK.length;m++){ if(allK[m][2]<=gLo||allK[m][1]>=gHi&&cur[2]>prev[1]?allK[m][2]<=gLo:allK[m][1]>=gHi){fill=m;break;} }
+        // 回補判定：向上缺口跌回 gLo、向下缺口漲回 gHi
+        fill=allK.length;
+        for(let m=j;m<allK.length;m++){
+          if(cur[2]>prev[1] ? allK[m][2]<=gLo : allK[m][1]>=gHi){fill=m;break;}
+        }
+        if(fill<allK.length) continue; // 已回補的缺口不顯示
+        const sIdx=Math.max(j,off), eIdx=Math.min(fill,off+n);
+        if(eIdx<=off||sIdx>=off+n) continue;
+        const x1=x(sIdx-off)-step/2, x2=fill>=off+n?L+plotW:x(eIdx-off)+step/2;
+        svg+=`<rect x="${x1}" y="${Y(gHi)}" width="${Math.max(2,x2-x1)}" height="${Math.max(2,Y(gLo)-Y(gHi))}" fill="rgba(170,170,170,.5)"/>`;
+      }
       k.forEach((r,i)=>{
         const col=r[3]>=r[0]?"#e5484d":"#1ea05a";
         svg+=`<line x1="${x(i)}" x2="${x(i)}" y1="${Y(r[1])}" y2="${Y(r[2])}" stroke="${col}" stroke-width="1.4"/>`;
@@ -1707,6 +1733,37 @@ function mktPanelSVG(bars, opts = {}){
   }
   return s + "</svg>";
 }
+
+function marketPeRiverSVG(){
+  const rows=(MARKET_PE?.rows||[]).filter(r=>r[1]&&r[3]);
+  if(rows.length<12) return "";
+  const W=680,H=300,L=2,R=54,plotW=W-L-R,top=8,bot=top+H;
+  const mults=[10,15,20,25,30];
+  const cols=["#3b82f6","#06b6d4","#22c55e","#eab308","#f97316","#ef4444"];
+  let hi=0,lo=1e18;
+  rows.forEach(r=>{hi=Math.max(hi,r[1],r[3]*30);lo=Math.min(lo,r[1],r[3]*10);});
+  const pad=(hi-lo)*0.05;hi+=pad;lo-=pad;
+  const x=i=>L+plotW*i/(rows.length-1), Y=v=>bot-(v-lo)/(hi-lo)*H;
+  let svg="";
+  for(let b=0;b<mults.length-1;b++){
+    const topPts=rows.map((r,i)=>`${x(i)},${Y(r[3]*mults[b+1])}`).join(" ");
+    const botPts=rows.map((r,i)=>`${x(i)},${Y(r[3]*mults[b])}`).reverse().join(" ");
+    svg+=`<polygon points="${topPts} ${botPts}" fill="${cols[b]}" fill-opacity="0.35"/>`;
+  }
+  mults.forEach((m,b)=>{
+    const pts=rows.map((r,i)=>`${x(i)},${Y(r[3]*m)}`).join(" ");
+    svg+=`<polyline points="${pts}" fill="none" stroke="${cols[b]}" stroke-width="1.2"/>`;
+    svg+=`<text x="${L+plotW+6}" y="${Y(rows[rows.length-1][3]*m)+4}" fill="${cols[b]}" font-size="13" font-weight="700">${m}倍</text>`;
+  });
+  const pts=rows.map((r,i)=>`${x(i)},${Y(r[1])}`).join(" ");
+  svg+=`<polyline points="${pts}" fill="none" stroke="#ffffff" stroke-width="2.2"/>`;
+  [0,Math.floor(rows.length/2),rows.length-1].forEach(i=>{
+    svg+=`<text x="${x(i)-24}" y="${bot+18}" fill="#c9d4e8" font-size="12">${rows[i][0].replace("-","/")}</text>`;
+  });
+  const last=rows[rows.length-1];
+  return `<div class="q-head" style="color:#fff;font-size:17px;font-weight:800">大盤本益比河流圖 <span style="color:#e3c88f;font-size:15px">目前 ${last[2]} 倍</span></div>
+  <svg viewBox="0 0 ${W} ${H+30}" style="width:100%;height:auto;display:block;margin:4px 0 10px">${svg}</svg>`;
+}
 function mktMainSVG(rows, ma5, ma10, ma20){
   const W = 720, H = 380, L = 6, R = 64, T = 10, B = 10;
   const pw = W - L - R, ph = H - T - B, n = rows.length;
@@ -1960,6 +2017,7 @@ function renderNews(){
   main.innerHTML = `
     ${updText ? `<div class="mkt-updated">${esc(updText)}</div>` : ""}
     <div class="mkt-quote">
+      ${marketPeRiverSVG()}
       <div class="q-head">加權指數 ・ ${esc(latest.date.replace(/-/g,"/"))}（${weekday}）</div>
       <div class="q-close ${upDown}">${latest.close.toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2})}</div>
       <div class="q-grid">
@@ -2281,7 +2339,7 @@ function peQuarterForMonth(year, month){
 }
 /* 河流圖區間（實際＋預估兩張共用同一區間；河流帶與股價皆逐月）：
    月＝近6個月、季＝近8季（24個月）、年＝近3年（36個月）、5年＝近5年（60個月）。
-   股價為白色月收盤曲線。資料不足該區間時顯示現有月數，不補假資料。 */
+   股價為白色週收盤曲線。資料不足該區間時顯示現有月數，不補假資料。 */
 const PE_RANGES = [
   {key:"month",   label:"月",   months:6,  desc:"近6個月"},
   {key:"quarter", label:"季",   months:24, desc:"近8季（2年）"},
@@ -2298,13 +2356,13 @@ function peSeries(company, months){
   }).filter(p => p.ttm != null && p.ttm > 0);
 }
 function peLegendHTML(){
-  return `<div class="pe-legend"><span><i style="background:#ffffff"></i>股價（月收盤）</span>
+  return `<div class="pe-legend"><span><i style="background:#ffffff"></i>股價（週收盤）</span>
     ${PE_MULTIPLES.slice(0,-1).map((m,i) =>
       `<span><i style="background:${PE_BAND_COLORS[i]}"></i>${m}–${PE_MULTIPLES[i+1]} 倍</span>`).join("")}
   </div>`;
 }
 function peChartSVG(series, opts = {}){
-  const W = 640, H = 500, L = 76, R = 18, T = 26, B = 58;
+  const W = 640, H = 500, L = 76, R = 62, T = 26, B = 58;
   const iw = W - L - R, ih = H - T - B;
   const vals = series.flatMap(p => [p.close, p.ttm * 8, p.ttm * 28]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
@@ -2319,17 +2377,19 @@ function peChartSVG(series, opts = {}){
   const xMonth = (p, add = 0) => xTime(monthMs(p.month, add));
   const y = v => T + ih - (v - lo) / (hi - lo) * ih;
   let g = "";
-  // 階梯河流帶：TTM 每季跳一階，每月一階寬，帶內填色
-  for(let b = 0; b < PE_MULTIPLES.length - 1; b++){
-    const m1 = PE_MULTIPLES[b], m2 = PE_MULTIPLES[b+1];
-    let top = "", bot = "";
-    series.forEach((p,i) => {
-      const x0 = xMonth(p), x1 = xMonth(p, 1);
-      top += `${i===0?"M":"L"}${x0.toFixed(1)},${y(p.ttm*m2).toFixed(1)} L${x1.toFixed(1)},${y(p.ttm*m2).toFixed(1)} `;
-      bot = `L${x1.toFixed(1)},${y(p.ttm*m1).toFixed(1)} L${x0.toFixed(1)},${y(p.ttm*m1).toFixed(1)} ` + bot;
-    });
-    g += `<path d="${top}${bot}Z" fill="${PE_BAND_COLORS[b]}" opacity="0.55"/>`;
+  // 河流帶：照大盤河流圖形式，帶內填色＋帶緣線＋右側倍數標籤（逐月平滑連接）
+  const xMid=p=>xTime(monthMs(p.month)+(monthMs(p.month,1)-monthMs(p.month))/2);
+  for(let b=0;b<PE_MULTIPLES.length-1;b++){
+    const m1=PE_MULTIPLES[b],m2=PE_MULTIPLES[b+1];
+    const top=series.map(p=>`${xMid(p).toFixed(1)},${y(p.ttm*m2).toFixed(1)}`).join(" ");
+    const bot=series.map(p=>`${xMid(p).toFixed(1)},${y(p.ttm*m1).toFixed(1)}`).reverse().join(" ");
+    g+=`<polygon points="${top} ${bot}" fill="${PE_BAND_COLORS[b]}" fill-opacity="0.38"/>`;
   }
+  PE_MULTIPLES.forEach((m,b)=>{
+    const pts=series.map(p=>`${xMid(p).toFixed(1)},${y(p.ttm*m).toFixed(1)}`).join(" ");
+    g+=`<polyline points="${pts}" fill="none" stroke="${PE_BAND_COLORS[b]}" stroke-width="1.6"/>`;
+    g+=`<text x="${W-R+2}" y="${y(series[series.length-1].ttm*m)+6}" fill="${PE_BAND_COLORS[b]}" font-size="17" font-weight="700">${m}倍</text>`;
+  });
   // 格線與價格軸（黑底白字）
   const stepRaw = (hi - lo) / 5;
   const p10 = Math.pow(10, Math.floor(Math.log10(stepRaw || 1)));
@@ -2349,7 +2409,22 @@ function peChartSVG(series, opts = {}){
     }
   }
   // 股價白色月收盤曲線疊河流帶（每月一點，置於該月中）
-  const pts = series.map(p => {
+  // 白線＝週收盤（SCREEN 日K聚合每週最後收盤）；無日K資料時退回月收盤
+  let pts = "";
+  const stW = opts.code ? SCREEN?.stocks.find(x=>x.code===opts.code) : null;
+  if(stW?.k?.length){
+    const dates=SCREEN.meta.chartDays||[], k=stW.k;
+    const wk=new Map();
+    k.forEach((r,i)=>{
+      const d=dates[dates.length-k.length+i]; if(!d) return;
+      const dt=new Date(d+"T00:00:00"); dt.setDate(dt.getDate()-((dt.getDay()+6)%7));
+      wk.set(dt.toISOString().slice(0,10),{d,close:r[3]});
+    });
+    const t0s=new Date(t0).toISOString().slice(0,10), t1s=new Date(t1).toISOString().slice(0,10);
+    pts=[...wk.values()].filter(w=>w.d>=t0s&&w.d<t1s)
+      .map(w=>`${xTime(Date.parse(w.d+"T00:00:00Z")).toFixed(1)},${y(w.close).toFixed(1)}`).join(" ");
+  }
+  if(!pts) pts = series.map(p => {
     const cx = xTime(monthMs(p.month) + (monthMs(p.month,1)-monthMs(p.month))/2);
     return `${cx.toFixed(1)},${y(p.close).toFixed(1)}`;
   }).join(" ");
@@ -2452,9 +2527,9 @@ function peConsensusHTML(code, company, months, rangeKey){
       <button data-pe-forward="next" class="${mode==="next"?"active":""}">明年預估</button>
     </div>
     <div id="peForwardChartBox" style="background:#000;border:1px solid #232836;border-radius:14px;padding:6px 2px 2px;color:#fff">
-      ${fwd.length ? peChartSVG(fwd, {forward:true}) : `<div class="empty">資料不足，無法畫預估河流圖。</div>`}</div>
+      ${fwd.length ? peChartSVG(fwd, {forward:true, code}) : `<div class="empty">資料不足，無法畫預估河流圖。</div>`}</div>
     ${peLegendHTML()}
-    <div class="meta" style="margin-top:10px">河流帶＝該月之後四季 EPS 合計 × 8–28 倍，彎曲跟隨 EPS；股價為白色月收盤曲線疊在河流帶上；
+    <div class="meta" style="margin-top:10px">河流帶＝該月之後四季 EPS 合計 × 8–28 倍，彎曲跟隨 EPS；股價為白色週收盤曲線疊在河流帶上；
       歷史段用未來實際 EPS 回推（事後數字，非歷史機構共識）；
       淺色虛線段為未公布季，以目前${c ? (mode === "this" ? "今年" : "明年") + "共識預估 EPS÷4" : "最近四季實際 EPS÷4"}接續到最新月。</div>`;
 }
@@ -2526,12 +2601,15 @@ function peRiverBodyHTML(code, rangeKey, rangeAttr){
   const range = peRangeOf(rangeKey);
   const series = peSeries(company, range.months);
   const last = series[series.length-1];
-  const peNow = last ? last.close / last.ttm : null;
+  const stW2 = SCREEN?.stocks.find(x=>x.code===code);
+  const wkClose = stW2?.k?.length ? stW2.k[stW2.k.length-1][3] : null;
+  const wkDate = stW2?.k?.length ? (SCREEN.meta.chartDays||[]).at(-1) : null;
+  const peNow = last ? (wkClose ?? last.close) / last.ttm : null;
   return `
     <div class="pe-head"><span class="bar"></span><span class="name">${esc(name)}</span>
       <span class="code">${esc(code)} · ${esc(stock?.market || company.market || "")}</span></div>
     <div class="pe-stats">
-      <div class="stat"><div class="k">最新月收盤（${esc(last?.month || "")}）</div><div class="v">${fmt(last?.close,0)}</div></div>
+      <div class="stat"><div class="k">最新週收盤（${esc(wkDate || last?.month || "")}）</div><div class="v">${fmt(wkClose ?? last?.close,0)}</div></div>
       <div class="stat"><div class="k">近四季 EPS（至 ${esc(last?.quarter || "")}）</div><div class="v">${fmt(last?.ttm)}</div></div>
       <div class="stat"><div class="k">本益比（實際）</div><div class="v">${fmt(peNow,1)} 倍</div></div>
     </div>
@@ -2540,8 +2618,8 @@ function peRiverBodyHTML(code, rangeKey, rangeAttr){
     </div>
     <div class="meta" style="margin:0 0 10px">區間：月＝近6個月、季＝近8季（2年）、年＝近3年、5年＝近5年；
       目前顯示${range.desc}（${series.length} 個月，資料不足顯示現有月數），實際與預估兩張圖同一區間；
-      股價為白色月收盤曲線疊在河流帶上。</div>
-    <div id="peChartBox">${series.length ? peChartSVG(series) : `<div class="empty">資料不足，無法畫河流圖。</div>`}</div>
+      股價為白色週收盤曲線疊在河流帶上。</div>
+    <div id="peChartBox">${series.length ? peChartSVG(series, {code}) : `<div class="empty">資料不足，無法畫河流圖。</div>`}</div>
     ${peLegendHTML()}
     <div class="meta" style="margin-top:10px">河流帶＝近四季實際 EPS × 8–28 倍，依申報期限逐季跳階；
       EPS 來源公開資訊觀測站綜合損益表基本每股盈餘，月收盤來源 Yahoo Finance 月收盤
