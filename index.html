@@ -573,6 +573,74 @@
     -webkit-background-clip:text; background-clip:text; color:transparent}
   .splash-progress2{width:min(64vw,260px); margin:24px auto 0}
   .splash-pct{text-align:center}
+
+  .radar-box{background:#000 !important}
+
+  .pe-companies{background:#000; border:1px solid rgba(201,168,106,.45);
+    border-radius:14px; padding:4px 10px; margin:6px 0 10px}
+
+  table.contract th:nth-child(1),table.contract td:nth-child(1){width:46%}
+  table.contract th:nth-child(2),table.contract td:nth-child(2){width:18%}
+  table.contract th:nth-child(3),table.contract td:nth-child(3){width:20%}
+  table.contract th:nth-child(4),table.contract td:nth-child(4){width:16%}
+
+  .pe-company{padding:10px 4px; font-size:15.5px}
+  .pe-company .nm{font-size:15.5px}
+  .pe-company .cd{display:block; margin:2px 0 0; font-size:12.5px; font-weight:400}
+
+  table.filings th:nth-child(1),table.filings td:nth-child(1){width:46%}
+  table.filings th:nth-child(2),table.filings td:nth-child(2){width:18%}
+  table.filings th:nth-child(3),table.filings td:nth-child(3){width:36%}
+
+  .radar-row{padding:10px 4px}
+  .radar-row .nm{flex:0 0 46%}
+  .radar-row .nm small{font-size:12.5px}
+
+  .radar-num{flex:1; display:flex; align-items:center; justify-content:space-between; padding-left:14px}
+  .radar-num b{display:inline; font-size:15.5px}
+  .radar-num small{font-size:14.5px}
+
+  table.filings th:nth-child(2),table.filings td:nth-child(2){text-align:center}
+  table.filings th:nth-child(3),table.filings td:nth-child(3){text-align:right}
+
+  table.contract,table.filings,table.watch{background:#000}
+
+  /* 上市/上櫃/興櫃、查詢、下拉分類統一照合約負債樣式 */
+  .seg,select.industry,input[type=search],.pe-market-btn,.pe-industry-btn{
+    background:rgba(20,28,48,.9) !important; border:1px solid rgba(148,163,255,.18) !important}
+  .seg{border-radius:999px; padding:4px}
+  .seg button{border-radius:999px; padding:9px 0; font-size:15px; background:transparent; border:none}
+  select.industry{border-radius:16px; padding:13px 14px}
+  input[type=search]{border-radius:999px !important; padding:13px 44px 13px 16px}
+  .pe-market-btn,.pe-industry-btn{border-radius:16px; padding:14px}
+
+  .radar-range button.on{background:linear-gradient(160deg,#e8cf9a,#c9a86a); color:#2a1f0c; border-color:#c9a86a}
+
+  .pe-tag{font-size:16px; font-weight:700; padding:6px 10px; border-radius:9px}
+
+  .mkt-pill.active{background:linear-gradient(160deg,#e8cf9a,#c9a86a); color:#2a1f0c}
+
+  .radar-step span{color:#e5484d}
+  .radar-dir button.on-long{background:linear-gradient(160deg,#e8cf9a,#c9a86a); color:#2a1f0c}
+
+  .radar-group{color:#e5484d !important}
+
+  .pe-company .cd,td .sub,.radar-row .nm small{color:#e3c88f !important; font-size:14px !important}
+
+  td .name,.pe-company .nm,.radar-row .nm b{font-size:19px !important}
+  .pe-company .cd,td .sub,.radar-row .nm small{font-size:16px !important}
+
+  .radar-num b{font-size:19px !important}
+  .radar-num small{font-size:18px !important; font-weight:700}
+
+  .radar-num b.up{color:#ff6b6f}
+  .radar-num b.down{color:#4ade80}
+
+  .radar-dir button.on-short{background:linear-gradient(160deg,#e8cf9a,#c9a86a); color:#2a1f0c}
+
+  .radar-cond select{max-width:170px}
+
+  .radar-cond.on select{background:#fff !important; color:#2a1f0c !important}
 </style>
 </head>
 <body>
@@ -705,7 +773,7 @@
 const $ = s => document.querySelector(s);
 let DATA = null;          // data/stocks.json
 let FILINGS = null;       // data/filings.json（季報追蹤）
-let filingsMarket = "全部";
+let filingsMarket = "全部"; let filingsIndustry = "全部產業";
 let filingsKeyword = "";
 let filingsShowCount = 100;
 let marketFilter = "全部";
@@ -716,7 +784,7 @@ let currentTab = "contract";
 let PE = null;            // data/pe.json（本益比河流）
 let peRange = "five";     // 新頁面河流圖預設區間（月/季/年/5年）
 let peKeyword = "";
-let peExpandedMarkets = new Set(["上市"]);            // 分類下拉展開狀態
+let peMarket = "全部"; let peIndustry = "全部產業";
 let peExpandedIndustries = new Set(["上市|半導體業"]);
 let pePageCode = null;    // 新頁面顯示中的公司
 let pePageRange = "five";
@@ -950,6 +1018,8 @@ $("#main").addEventListener("click", e => {
   if(e.target.closest("#filingsMoreBtn")){ filingsShowCount += 200; updateFilingsList(); return; }
   const pePick = e.target.closest("[data-pe-code]");
   if(pePick){ peKeyword = ""; openPePage(pePick.dataset.peCode); return; }
+  const peSeg = e.target.closest("[data-pe-seg]");
+  if(peSeg){ peMarket = peSeg.dataset.peSeg; peIndustry = "全部產業"; renderPE(); return; }
   const peMkt = e.target.closest("[data-pe-market]");
   if(peMkt){
     const m = peMkt.dataset.peMarket;
@@ -1356,7 +1426,7 @@ function bindRadarZoom(st){
       const [a,b]=[...pointers.values()];
       const dist=Math.hypot(a.x-b.x,a.y-b.y);
       if(lastDist>0 && dist>0){
-        const newSpan=Math.max(15,Math.min(N,span*lastDist/dist));
+        const newSpan=Math.max(10,Math.min(N,span*lastDist/dist));
         const center=(radarView.s+radarView.e)/2;
         radarView.s=Math.max(0,center-newSpan/2);
         radarView.e=Math.min(N,radarView.s+newSpan);
@@ -1383,7 +1453,7 @@ function bindRadarZoom(st){
   box.onpointerup=end; box.onpointercancel=end;
   box.onwheel=e=>{ if(!e.ctrlKey) return; e.preventDefault();
     const N=radarRows(st).length, span=radarView.e-radarView.s;
-    const newSpan=Math.max(15,Math.min(N,span*(e.deltaY>0?1.2:0.83)));
+    const newSpan=Math.max(10,Math.min(N,span*(e.deltaY>0?1.2:0.83)));
     const center=(radarView.s+radarView.e)/2;
     radarView.s=Math.max(0,center-newSpan/2);
     radarView.e=Math.min(N,radarView.s+newSpan); redraw();
@@ -1487,19 +1557,18 @@ function renderRadar(){
       <span data-star="${st.code}" style="font-size:18px;color:${watch.has(st.code)?"#f5c518":"#5b6b85"}">${watch.has(st.code)?"★":"☆"}</span>
       <div class="nm"><b>${esc(st.name)}</b> <span style="color:#9aa7bd;font-size:12.5px">${st.code}・${esc(st.market)}</span>
         <small>成交量 ${st.vol.toLocaleString()} 張・振幅 ${st.amp}%・週漲跌 <span class="${wcls}">${st.weekPct>0?"+":""}${st.weekPct}%</span></small></div>
-      <div class="radar-num"><b>${st.close}</b><small class="${cls}">${st.chgPct>0?"+":""}${st.chgPct}%</small></div>
+      <div class="radar-num"><b class="${cls}">${st.close}</b><small class="${cls}">${st.chgPct>0?"+":""}${st.chgPct}%</small></div>
     </div>`;
   }).join("");
   main.innerHTML = `
-    <div class="meta">飆股雷達・技術面選股（參考 HiStock 智慧選股）<br>
-      資料日 ${esc(meta.date||"")}・上市櫃共 ${meta.total||0} 家・近 ${meta.historyDays||0} 個交易日計算</div>
+    <div class="meta">資料日 ${esc(meta.date||"")}・上市櫃共 ${meta.total||0} 家・近 ${meta.historyDays||0} 個交易日計算</div>
     <div class="radar-step"><span>第一步</span>設定搜尋的日期範圍</div>
-    <div class="radar-card"><div class="radar-range">
+    <div class="radar-card radar-box"><div class="radar-range">
       ${[[1,"最新交易日"],[5,"近一週內"],[10,"近二週內"]].map(([n,t])=>
         `<button data-radar-range="${n}" class="${radarRange===n?"on":""}">${t}</button>`).join("")}
     </div><div class="meta" style="margin:8px 0 0">條件不需同一天出現，範圍內出現過就算。</div></div>
     <div class="radar-step"><span>第二步</span>設定選股條件</div>
-    <div class="radar-card">
+    <div class="radar-card radar-box">
       <div class="radar-dir">
         <button data-radar-dir="long" class="${radarDir==="long"?"on-long":""}">多方</button>
         <button data-radar-dir="short" class="${radarDir==="short"?"on-short":""}">空方</button>
@@ -1515,8 +1584,8 @@ function renderRadar(){
       </div>
     </div>
     <div class="radar-step"><span>第三步</span>符合條件的股票 ${radarSel.size?`（${results.length} 家）`:""}</div>
-    <div class="radar-card">
-      ${!radarSel.size ? '<div class="empty">先選條件，這裡會列出符合的股票</div>'
+    <div class="radar-card radar-box">
+      ${!radarSel.size ? '<div class="empty" style="min-height:420px;display:flex;align-items:center;justify-content:center">先選條件，這裡會列出符合的股票</div>'
         : results.length ? rows + (results.length>200?`<div class="meta">只顯示前 200 家，請再加條件縮小範圍</div>`:"")
         : '<div class="empty">沒有符合的股票，換個條件或放寬日期範圍</div>'}
     </div>
@@ -1593,7 +1662,7 @@ function mktMA(values, n){
 }
 /* 通用副圖：bars [{v,color}] + 可選 line（獨立刻度）+ 右軸標籤 */
 function mktPanelSVG(bars, opts = {}){
-  const W = 720, H = opts.height || 150, L = 6, R = 64, T = 8, B = opts.xLabels ? 26 : 8;
+  const W = 720, H = opts.height || 190, L = 6, R = 64, T = 8, B = opts.xLabels ? 26 : 8;
   const pw = W - L - R, ph = H - T - B, n = bars.length;
   const vals = bars.map(b => b.v).filter(v => v != null);
   if(!vals.length) return `<svg class="mkt" viewBox="0 0 ${W} ${H}"><text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#ffffff" font-size="15">尚無資料</text></svg>`;
@@ -1639,7 +1708,7 @@ function mktPanelSVG(bars, opts = {}){
   return s + "</svg>";
 }
 function mktMainSVG(rows, ma5, ma10, ma20){
-  const W = 720, H = 300, L = 6, R = 64, T = 10, B = 10;
+  const W = 720, H = 380, L = 6, R = 64, T = 10, B = 10;
   const pw = W - L - R, ph = H - T - B, n = rows.length;
   const vals = [];
   rows.forEach(r => { if(r.high != null) vals.push(r.high); if(r.low != null) vals.push(r.low); if(r.close != null) vals.push(r.close); });
@@ -2067,6 +2136,7 @@ function filteredFilings(){
   const latestQ = FILINGS?.meta?.latest_quarter;
   let list = (FILINGS?.filings || []).filter(f => !latestQ || f.quarter === latestQ);
   if(filingsMarket !== "全部") list = list.filter(f => f.market === filingsMarket);
+  if(filingsIndustry !== "全部產業") list = list.filter(f => (f.industry||"未分類") === filingsIndustry);
   if(filingsKeyword){
     const k = filingsKeyword.trim().toLowerCase();
     list = list.filter(f => f.code.toLowerCase().includes(k) || (f.name || "").toLowerCase().includes(k));
@@ -2099,9 +2169,8 @@ function updateFilingsList(){
   const meta = $("#filingsMeta");
   if(meta && FILINGS){
     const m = FILINGS.meta || {};
-    meta.textContent = `最新一季 ${m.latest_quarter || ""} · 已申報 ${m.total_count ?? FILINGS.filings.length} 家`
-      + `（上市 ${m.market_counts?.["上市"] ?? 0}／上櫃 ${m.market_counts?.["上櫃"] ?? 0}／興櫃 ${m.market_counts?.["興櫃"] ?? 0}）`
-      + ` · 依申報日期新到舊排序 · 更新 ${(m.updated_at || "").replace("T"," ").slice(0,16)} · 每天 21:30 追蹤`
+    meta.textContent = `最新一季 ${m.latest_quarter || ""}`
+      + ` · 更新 ${(m.updated_at || "").replace("T"," ").slice(0,16)} · 每天 21:30 追蹤`
       + (m.new_today_count ? ` · 今日新申報 ${m.new_today_count} 家` : "");
   }
 }
@@ -2119,6 +2188,7 @@ function renderFilings(){
         ${["全部","上市","上櫃","興櫃"].map(x =>
           `<button data-market="${x}" class="${x===filingsMarket?"active":""}">${x}</button>`).join("")}
       </div>
+      <select class="industry" id="filingsIndustrySel" aria-label="產業類別"></select>
       <div class="search-wrap">
         <input type="search" id="filingsSearch" placeholder="輸入代號或公司名稱，如 3218 或 大學光"
           value="${esc(filingsKeyword)}" autocomplete="off" enterkeyhint="search">
@@ -2128,9 +2198,26 @@ function renderFilings(){
     </div>
     <div id="filingsList"></div>
 `;
+  const fillFilingsIndustries = () => {
+    const pool = (FILINGS?.filings || []).filter(f =>
+      (!FILINGS.meta?.latest_quarter || f.quarter === FILINGS.meta.latest_quarter) &&
+      (filingsMarket === "全部" || f.market === filingsMarket));
+    const counts = {};
+    pool.forEach(f => { const k = f.industry || "未分類"; counts[k] = (counts[k]||0)+1; });
+    if(filingsIndustry !== "全部產業" && !counts[filingsIndustry]) filingsIndustry = "全部產業";
+    const sel = $("#filingsIndustrySel");
+    if(sel) sel.innerHTML = `<option value="全部產業" ${filingsIndustry==="全部產業"?"selected":""}>全部產業（${pool.length} 家）</option>`
+      + Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b,"zh-Hant"))
+        .map(ind=>`<option value="${esc(ind)}" ${filingsIndustry===ind?"selected":""}>${esc(ind)}（${counts[ind]} 家）</option>`).join("");
+  };
+  fillFilingsIndustries();
+  $("#filingsIndustrySel")?.addEventListener("change", e => {
+    filingsIndustry = e.target.value; filingsShowCount = 100; updateFilingsList();
+  });
   $("#filingsMarketSeg").addEventListener("click", e => {
     const b = e.target.closest("button[data-market]"); if(!b) return;
-    filingsMarket = b.dataset.market; filingsShowCount = 100;
+    filingsMarket = b.dataset.market; filingsIndustry = "全部產業"; filingsShowCount = 100;
+    fillFilingsIndustries();
     document.querySelectorAll("#filingsMarketSeg button").forEach(x =>
       x.classList.toggle("active", x.dataset.market === filingsMarket));
     updateFilingsList();
@@ -2394,45 +2481,28 @@ function peSortedCompanies(list){
   });
 }
 function peClassificationHTML(){
-  const markets = ["上市","上櫃","興櫃"];
-  const covered = Object.keys(PE?.companies || {}).length;
-  const total = DATA.stocks.length;
-  const consChecked = Object.keys(PE?.consensus_checked || {}).length;
-  const consOk = Object.keys(PE?.consensus || {}).length;
-  const byMarket = PE?.meta?.coverage_by_market || {};
-  let html = `<div class="pe-class-title">公司分類</div>
-    <div class="meta">更新 ${esc((PE?.meta?.updated_at || "").replace("T"," ").slice(0,16))}</div>`;
-  for(const market of markets){
-    const stocks = DATA.stocks.filter(s => s.market === market);
-    const open = peExpandedMarkets.has(market);
-    html += `<div class="pe-group">
-      <button type="button" class="pe-market-btn${open ? " open" : ""}" data-pe-market="${market}">
-        ${market}<span class="cnt">${stocks.length} 家 · 河流已建 ${byMarket[market]?.river ?? stocks.filter(x => PE?.companies?.[x.code]).length}</span><span class="arrow">▾</span></button>`;
-    if(open){
-      const counts = {};
-      stocks.forEach(s => { const k = s.industry || "未分類"; counts[k] = (counts[k] || 0) + 1; });
-      const industries = Object.keys(counts).sort((a,b) =>
-        counts[b] - counts[a] || a.localeCompare(b, "zh-Hant"));
-      html += `<div class="pe-industries">` + industries.map(ind => {
-        const key = `${market}|${ind}`;
-        const iOpen = peExpandedIndustries.has(key);
-        let h = `<button type="button" class="pe-industry-btn${iOpen ? " open" : ""}" data-pe-industry="${esc(key)}">
-          ${esc(ind)}<span class="cnt">${counts[ind]} 家</span><span class="arrow">▾</span></button>`;
-        if(iOpen){
-          const companies = peSortedCompanies(stocks.filter(s => (s.industry || "未分類") === ind));
-          h += `<div class="pe-companies">` + companies.map(s => `
-            <div class="pe-company" data-pe-company="${esc(s.code)}" role="button" tabindex="0">
-              ${starBtnHTML(s.code)}
-              <span class="nm">${esc(s.name)}</span><span class="cd">${esc(s.code)}${PE?.companies?.[s.code] ? "" : " · 尚無河流資料"}</span>
-              ${peTagHTML(s.code)}
-            </div>`).join("") + `</div>`;
-        }
-        return h;
-      }).join("") + `</div>`;
-    }
-    html += `</div>`;
-  }
-  return html;
+  const markets = ["全部","上市","上櫃","興櫃"];
+  const pool = DATA.stocks.filter(s => peMarket==="全部" || s.market===peMarket);
+  const counts = {};
+  pool.forEach(s => { const k=s.industry||"未分類"; counts[k]=(counts[k]||0)+1; });
+  const industries = Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b,"zh-Hant"));
+  if(peIndustry!=="全部產業" && !counts[peIndustry]) peIndustry="全部產業";
+  const list = peSortedCompanies(pool.filter(s=>peIndustry==="全部產業"||(s.industry||"未分類")===peIndustry));
+  return `<div class="meta">更新 ${esc((PE?.meta?.updated_at||"").replace("T"," ").slice(0,16))}</div>
+    <div class="seg" style="margin:10px 0">${markets.map(m=>
+      `<button type="button" data-pe-seg="${m}" class="${peMarket===m?"active":""}">${m}</button>`).join("")}</div>
+    <select class="industry" id="peIndustrySel" aria-label="產業類別">
+      <option value="全部產業" ${peIndustry==="全部產業"?"selected":""}>全部產業（${pool.length} 家）</option>
+      ${industries.map(ind=>`<option value="${esc(ind)}" ${peIndustry===ind?"selected":""}>${esc(ind)}（${counts[ind]} 家）</option>`).join("")}
+    </select>
+    <!--PE_LIST-->
+    <div class="pe-companies" style="margin-top:12px">${list.slice(0,300).map(s=>`
+      <div class="pe-company" data-pe-company="${esc(s.code)}" role="button" tabindex="0">
+        ${starBtnHTML(s.code)}
+        <span class="nm">${esc(s.name)} <span class="badge">${esc(s.market)}</span><span class="cd">${esc(s.code)} · ${esc(s.industry||"未分類")}${PE?.companies?.[s.code]?"":" · 尚無河流資料"}</span></span>
+        ${peTagHTML(s.code)}
+      </div>`).join("")}</div>
+    ${list.length>300?`<div class="meta">只顯示前 300 家，請選產業或用查詢縮小範圍</div>`:""}`;
 }
 function peRiverBodyHTML(code, rangeKey, rangeAttr){
   const stock = DATA.stocks.find(s => s.code === code);
@@ -2486,8 +2556,10 @@ function renderPE(){
       (s.name || "").toLowerCase().includes(peKeyword.trim().toLowerCase())).slice(0, 20) : [];
   const resultBtn = s => `<button type="button" data-pe-code="${esc(s.code)}"><span>${esc(s.name)}</span>
        <span class="sub">${esc(s.code)} · ${esc(s.market)}${PE?.companies?.[s.code] ? "" : " · 尚無河流資料"}</span></button>`;
+  const peParts = peClassificationHTML().split("<!--PE_LIST-->");
   $("#main").innerHTML = (loadErrorHTML("pe", "本益比河流") || "") + `
-    <div class="controls">
+    <div id="peClass">${peParts[0]}</div>
+    <div class="controls" style="margin-top:10px">
       <div class="search-wrap">
         <input type="search" id="peSearch" placeholder="輸入代號或公司名稱，如 2330 或 台積電"
           value="${esc(peKeyword)}" autocomplete="off" enterkeyhint="search">
@@ -2495,7 +2567,7 @@ function renderPE(){
       </div>
     </div>
     <div class="pe-results" id="peResults">${results.map(resultBtn).join("")}</div>
-    <div id="peClass">${peClassificationHTML()}</div>`;
+    <div>${peParts[1] || ""}</div>`;
   const search = $("#peSearch");
   let timer = null;
   search.addEventListener("input", () => {
@@ -2511,6 +2583,7 @@ function renderPE(){
     }, 180);
   });
   $("#peSearchClear")?.addEventListener("click", () => { peKeyword = ""; renderPE(); $("#peSearch")?.focus(); });
+  $("#peIndustrySel")?.addEventListener("change", e => { peIndustry = e.target.value; renderPE(); });
 }
 
 /* ---------- 點公司：河流圖新頁面（返回鍵／返回列表回原列表位置） ---------- */
@@ -2519,10 +2592,7 @@ function openPePage(code){
   pePageCode = code;
   pePageRange = peRange;
   peForwardMode = "next";
-  if(stock){                                 // 返回後自動展開該公司所在市場與產業組
-    peExpandedMarkets.add(stock.market);
-    peExpandedIndustries.add(`${stock.market}|${stock.industry || "未分類"}`);
-  }
+  if(stock){ peMarket = stock.market; peIndustry = stock.industry || "全部產業"; }
   peListScrollY = window.scrollY;
   $("#pePageTitle").textContent = stock ? `${stock.name} ${stock.code}` : code;
   $("#pePageBody").innerHTML = peRiverBodyHTML(code, pePageRange, "data-pe-page-range");
@@ -2561,7 +2631,7 @@ $("#radarPageBody").addEventListener("click", e => {
     if(zoom.dataset.radarZoom==="reset" || !radarView) radarView=null;
     else{
       const span=radarView.e-radarView.s;
-      const newSpan=Math.max(15,Math.min(N,Math.round(span*(zoom.dataset.radarZoom==="in"?0.7:1.45))));
+      const newSpan=Math.max(10,Math.min(N,Math.round(span*(zoom.dataset.radarZoom==="in"?0.7:1.45))));
       const center=(radarView.s+radarView.e)/2;
       radarView.s=Math.max(0,Math.round(center-newSpan/2));
       radarView.e=Math.min(N,radarView.s+newSpan);
