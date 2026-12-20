@@ -1,6 +1,6 @@
 {
  "meta": {
-  "updated_at": "2026-12-19T21:59:33+08:00",
+  "updated_at": "2026-12-20T22:23:06+08:00",
   "latest_quarter": "3Q26",
   "source": "TWSE / TPEx OpenAPI 財務報表彙總（t187ap06）每日比對＋MOPS 電子文件上傳日期",
   "date_note": "filing_date 為 MOPS 電子文件（t57sb01）中文版（AI1/AI2）財報上傳日期，即季報申報日；英文版（AIA/AIB，12 月上傳）與出表日期都不是申報日，不採用；抓不到者為 null",
@@ -16551,7 +16551,7 @@
   },
   {
    "code": "3708",
-   "name": "上緯投控",
+   "name": "上緯控股",
    "market": "上市",
    "industry": "綠能環保",
    "quarter": "3Q26",
