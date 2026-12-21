@@ -1,6 +1,6 @@
 {
  "meta": {
-  "updated_at": "2026-12-21T07:46:52+08:00",
+  "updated_at": "2026-12-21T09:22:27+08:00",
   "latest_quarter": "3Q26",
   "source": "MOPS / TWSE / TPEx OpenAPI",
   "total_count": 2381,
@@ -86767,6 +86767,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.02,
+     "capital": 6.43
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.01,
+     "capital": 6.43
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.01,
+     "capital": 6.43
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.01,
+     "capital": 6.43
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.01,
+     "capital": 6.43
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.01,
+     "capital": 6.43
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.01,
+     "capital": 6.43
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.02,
+     "capital": 6.43
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.02,
      "capital": 6.43
@@ -86779,6 +86819,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.01,
+     "capital": 6.43
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.28,
      "capital": 6.43
     },
     {
@@ -87033,12 +87078,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 6.66
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 7.03
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 7.17
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 7.52
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 7.55
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 7.69
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 7.73
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 7.84
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 7.85
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 7.85
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 7.91
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 7.91
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 7.91
     },
@@ -87279,12 +87379,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 10.27
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 10.27
     },
@@ -87347,12 +87502,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 5.85
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 5.85
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 5.84
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 5.84
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 5.84
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 5.84
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 5.84
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 5.84
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 6.0
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 6.0
     },
@@ -87415,12 +87625,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 16.85
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 16.85
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 16.85
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 16.85
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 16.85
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 16.85
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 16.85
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 16.85
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 16.85
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 16.85
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 16.85
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 16.85
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 16.85
     },
@@ -87984,6 +88249,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.19,
+     "capital": 6.94
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.26,
+     "capital": 6.94
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.02,
+     "capital": 6.94
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.12,
+     "capital": 6.94
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.03,
+     "capital": 7.47
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.07,
+     "capital": 7.47
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.01,
+     "capital": 7.47
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.04,
+     "capital": 7.47
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.05,
      "capital": 7.47
@@ -87996,6 +88301,11 @@
     {
      "quarter": "4Q25",
      "cl": 1.24,
+     "capital": 7.48
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.67,
      "capital": 7.48
     },
     {
@@ -88218,6 +88528,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.02,
+     "capital": 7.3
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.0,
+     "capital": 7.3
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.0,
+     "capital": 7.3
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 7.3
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.0,
+     "capital": 7.3
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.02,
+     "capital": 7.3
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.05,
+     "capital": 7.3
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.0,
+     "capital": 7.3
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.0,
      "capital": 8.76
@@ -88230,6 +88580,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.07,
+     "capital": 8.76
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.0,
      "capital": 8.76
     },
     {
@@ -88262,12 +88617,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 4.79
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 4.79
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 4.79
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 4.79
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 4.79
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 4.79
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 5.09
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 5.09
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 5.15
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 5.26
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 5.29
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 5.29
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 5.29
     },
@@ -88296,6 +88706,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.05,
+     "capital": 10.2
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.09,
+     "capital": 10.2
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.06,
+     "capital": 10.2
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.03,
+     "capital": 10.2
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.07,
+     "capital": 10.2
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.05,
+     "capital": 10.2
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.04,
+     "capital": 10.2
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.05,
+     "capital": 10.2
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.07,
      "capital": 10.2
@@ -88308,6 +88758,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.05,
+     "capital": 10.2
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.06,
      "capital": 10.2
     },
     {
@@ -88384,6 +88839,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.49,
+     "capital": 6.62
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.16,
+     "capital": 6.64
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.58,
+     "capital": 6.65
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.73,
+     "capital": 6.67
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.02,
+     "capital": 6.7
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 1.16,
+     "capital": 6.78
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.46,
+     "capital": 6.81
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.45,
+     "capital": 6.91
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.66,
      "capital": 6.95
@@ -88396,6 +88891,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.73,
+     "capital": 6.97
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 1.03,
      "capital": 6.97
     },
     {
@@ -88561,6 +89061,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 7.35,
+     "capital": 3.08
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 9.02,
+     "capital": 3.08
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 7.47,
+     "capital": 3.48
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 7.43,
+     "capital": 3.48
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 8.48,
+     "capital": 3.83
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 8.16,
+     "capital": 3.83
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 8.65,
+     "capital": 3.83
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 10.36,
+     "capital": 3.83
+    },
+    {
      "quarter": "2Q25",
      "cl": 11.09,
      "capital": 4.21
@@ -88573,6 +89113,11 @@
     {
      "quarter": "4Q25",
      "cl": 14.97,
+     "capital": 4.21
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 14.44,
      "capital": 4.21
     },
     {
@@ -88751,6 +89296,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.33,
+     "capital": 12.6
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.18,
+     "capital": 12.6
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.22,
+     "capital": 12.6
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.25,
+     "capital": 12.6
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.26,
+     "capital": 12.6
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.2,
+     "capital": 12.6
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.37,
+     "capital": 12.6
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.36,
+     "capital": 12.6
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.21,
      "capital": 12.6
@@ -88763,6 +89348,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.22,
+     "capital": 12.6
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.27,
      "capital": 12.6
     },
     {
@@ -90880,12 +91470,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.0,
+     "capital": 52.84
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.0,
+     "capital": 52.84
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.08,
+     "capital": 52.84
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.09,
+     "capital": 52.84
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.21,
+     "capital": 52.84
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.19,
+     "capital": 48.62
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.16,
+     "capital": 48.62
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.12,
+     "capital": 48.62
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 48.62
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 48.62
     },
     {
      "quarter": "4Q25",
+     "cl": 0.0,
+     "capital": 48.62
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.0,
+     "capital": 48.62
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 48.62
     },
@@ -90914,12 +91559,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 16.79
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 16.79
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 16.79
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 16.79
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 16.79
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 16.79
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 16.79
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 16.79
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 16.79
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 16.79
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 16.79
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 16.79
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 16.79
     },
@@ -91258,6 +91958,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.05,
+     "capital": 6.68
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.06,
+     "capital": 6.68
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.06,
+     "capital": 6.68
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.07,
+     "capital": 6.68
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.02,
+     "capital": 6.68
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.04,
+     "capital": 6.68
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.03,
+     "capital": 6.68
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.03,
+     "capital": 6.68
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.06,
      "capital": 6.68
@@ -91270,6 +92010,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.19,
+     "capital": 6.68
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.34,
      "capital": 6.68
     },
     {
@@ -91792,6 +92537,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 4.85,
+     "capital": 25.2
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 7.76,
+     "capital": 25.2
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 8.02,
+     "capital": 25.2
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 8.72,
+     "capital": 25.2
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 8.91,
+     "capital": 25.2
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 12.71,
+     "capital": 20.16
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 9.27,
+     "capital": 20.16
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 12.54,
+     "capital": 20.16
+    },
+    {
      "quarter": "2Q25",
      "cl": 12.64,
      "capital": 20.16
@@ -91804,6 +92589,11 @@
     {
      "quarter": "4Q25",
      "cl": 25.07,
+     "capital": 20.16
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 26.93,
      "capital": 20.16
     },
     {
@@ -91925,6 +92715,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 2.61,
+     "capital": 21.92
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 6.68,
+     "capital": 21.92
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 9.54,
+     "capital": 21.92
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 5.24,
+     "capital": 21.92
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 6.17,
+     "capital": 21.92
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 7.92,
+     "capital": 21.92
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 4.42,
+     "capital": 21.92
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 4.11,
+     "capital": 21.92
+    },
+    {
      "quarter": "2Q25",
      "cl": 7.18,
      "capital": 21.92
@@ -91937,6 +92767,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.94,
+     "capital": 21.92
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.26,
      "capital": 21.92
     },
     {
@@ -92003,6 +92838,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.38,
+     "capital": 49.23
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 7.82,
+     "capital": 49.23
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 7.45,
+     "capital": 49.23
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 7.0,
+     "capital": 49.23
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 16.75,
+     "capital": 49.23
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 15.45,
+     "capital": 49.23
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 34.24,
+     "capital": 49.23
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 30.56,
+     "capital": 49.23
+    },
+    {
      "quarter": "2Q25",
      "cl": 34.1,
      "capital": 49.23
@@ -92015,6 +92890,11 @@
     {
      "quarter": "4Q25",
      "cl": 50.09,
+     "capital": 49.23
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 44.02,
      "capital": 49.23
     },
     {
@@ -92047,6 +92927,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 92.81,
+     "capital": 78.16
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 100.02,
+     "capital": 78.16
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 86.96,
+     "capital": 78.16
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 100.95,
+     "capital": 78.16
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 117.47,
+     "capital": 78.16
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 118.43,
+     "capital": 78.16
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 112.31,
+     "capital": 78.16
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 125.67,
+     "capital": 78.16
+    },
+    {
      "quarter": "2Q25",
      "cl": 152.62,
      "capital": 78.16
@@ -92059,6 +92979,11 @@
     {
      "quarter": "4Q25",
      "cl": 111.76,
+     "capital": 78.16
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 91.33,
      "capital": 78.16
     },
     {
@@ -92135,6 +93060,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 27.14,
+     "capital": 28.05
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 18.99,
+     "capital": 28.05
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 21.55,
+     "capital": 28.05
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 25.07,
+     "capital": 28.05
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 26.5,
+     "capital": 29.73
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 31.56,
+     "capital": 29.73
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 30.2,
+     "capital": 29.73
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 34.46,
+     "capital": 29.73
+    },
+    {
      "quarter": "2Q25",
      "cl": 36.89,
      "capital": 31.81
@@ -92147,6 +93112,11 @@
     {
      "quarter": "4Q25",
      "cl": 38.1,
+     "capital": 31.81
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 34.46,
      "capital": 31.81
     },
     {
@@ -92401,6 +93371,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 1.75,
+     "capital": 28.52
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.83,
+     "capital": 28.52
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.98,
+     "capital": 28.52
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.71,
+     "capital": 28.52
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 2.01,
+     "capital": 28.52
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 1.5,
+     "capital": 28.52
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 1.4,
+     "capital": 28.52
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 2.33,
+     "capital": 28.52
+    },
+    {
      "quarter": "2Q25",
      "cl": 2.8,
      "capital": 28.52
@@ -92413,6 +93423,11 @@
     {
      "quarter": "4Q25",
      "cl": 4.02,
+     "capital": 28.52
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 4.1,
      "capital": 28.52
     },
     {
@@ -92445,6 +93460,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 53.27,
+     "capital": 29.03
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 79.9,
+     "capital": 29.03
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 42.28,
+     "capital": 29.03
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 48.08,
+     "capital": 29.03
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 58.4,
+     "capital": 29.03
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 63.77,
+     "capital": 29.03
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 37.25,
+     "capital": 29.03
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 35.28,
+     "capital": 29.03
+    },
+    {
      "quarter": "2Q25",
      "cl": 41.19,
      "capital": 29.03
@@ -92458,6 +93513,11 @@
      "quarter": "4Q25",
      "cl": 31.92,
      "capital": 29.03
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 33.17,
+     "capital": 31.53
     },
     {
      "quarter": "2Q26",
@@ -92533,6 +93593,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.91,
+     "capital": 20.12
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.98,
+     "capital": 20.12
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.87,
+     "capital": 20.12
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 1.28,
+     "capital": 20.12
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.25,
+     "capital": 20.12
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 1.29,
+     "capital": 20.12
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.89,
+     "capital": 20.12
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 1.11,
+     "capital": 20.12
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.71,
      "capital": 20.12
@@ -92545,6 +93645,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.73,
+     "capital": 20.12
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.79,
      "capital": 20.12
     },
     {
@@ -92621,6 +93726,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.71,
+     "capital": 8.24
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.08,
+     "capital": 8.24
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 1.16,
+     "capital": 8.24
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 1.03,
+     "capital": 8.24
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.02,
+     "capital": 8.24
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.99,
+     "capital": 8.24
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.73,
+     "capital": 8.24
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.68,
+     "capital": 8.24
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.61,
      "capital": 8.24
@@ -92633,6 +93778,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.55,
+     "capital": 8.24
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.71,
      "capital": 8.24
     },
     {
@@ -92910,12 +94060,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 30.14
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 30.14
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 33.64
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 33.64
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 36.33
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 36.33
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 36.33
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 36.33
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 37.06
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 37.06
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 37.06
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 37.06
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 37.06
     },
@@ -92944,6 +94149,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 1.54,
+     "capital": 36.93
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.07,
+     "capital": 38.93
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 1.16,
+     "capital": 38.93
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 1.17,
+     "capital": 38.93
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.09,
+     "capital": 38.93
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.94,
+     "capital": 38.93
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 1.09,
+     "capital": 38.93
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.83,
+     "capital": 38.93
+    },
+    {
      "quarter": "2Q25",
      "cl": 1.18,
      "capital": 38.93
@@ -92956,6 +94201,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.87,
+     "capital": 38.93
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.67,
      "capital": 38.93
     },
     {
@@ -93199,6 +94449,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 4.24,
+     "capital": 7.38
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 4.19,
+     "capital": 7.38
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 3.86,
+     "capital": 7.38
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 5.21,
+     "capital": 7.38
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 5.26,
+     "capital": 8.11
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 5.42,
+     "capital": 8.11
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 4.89,
+     "capital": 8.11
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 5.07,
+     "capital": 8.11
+    },
+    {
      "quarter": "2Q25",
      "cl": 4.74,
      "capital": 8.49
@@ -93211,6 +94501,11 @@
     {
      "quarter": "4Q25",
      "cl": 4.96,
+     "capital": 8.49
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 5.61,
      "capital": 8.49
     },
     {
@@ -93345,6 +94640,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 176.46
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 176.46
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 176.46
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 176.46
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 179.69
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 210.86
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 182.79
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 182.79
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 186.14
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 186.14
@@ -93353,6 +94693,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 186.14
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 186.14
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 189.56
     },
     {
      "quarter": "3Q26",
@@ -93379,7 +94729,47 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 486.16
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 486.16
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 486.16
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 486.16
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 486.16
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 486.16
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 486.16
+    },
+    {
      "quarter": "1Q25",
+     "cl": null,
+     "capital": 486.16
+    },
+    {
+     "quarter": "2Q25",
      "cl": null,
      "capital": 486.16
     },
@@ -93392,6 +94782,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 486.16
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 486.16
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 491.02
     },
     {
      "quarter": "3Q26",
@@ -93452,7 +94852,47 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 1400.89
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 1470.94
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 1470.94
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 1470.94
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 1470.94
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 1522.42
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 1522.42
+    },
+    {
      "quarter": "1Q25",
+     "cl": null,
+     "capital": 1522.42
+    },
+    {
+     "quarter": "2Q25",
      "cl": null,
      "capital": 1522.42
     },
@@ -93463,6 +94903,16 @@
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 1568.09
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 1568.09
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 1568.09
     },
@@ -93712,6 +95162,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.03,
+     "capital": 3.34
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.05,
+     "capital": 3.34
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.05,
+     "capital": 3.34
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.12,
+     "capital": 3.34
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.06,
+     "capital": 3.5
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.06,
+     "capital": 3.5
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.03,
+     "capital": 3.5
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.07,
+     "capital": 3.5
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.04,
      "capital": 3.57
@@ -93723,6 +95213,11 @@
     },
     {
      "quarter": "4Q25",
+     "cl": 0.03,
+     "capital": 3.57
+    },
+    {
+     "quarter": "1Q26",
      "cl": 0.03,
      "capital": 3.57
     },
@@ -93756,12 +95251,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 19.55
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 19.55
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 19.55
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 19.55
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 19.55
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 19.55
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 19.55
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 19.55
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 19.55
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 19.55
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 19.55
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 19.55
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 19.55
     },
@@ -93790,6 +95340,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 217.09
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 217.09
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 217.09
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 217.09
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 217.09
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 217.09
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 217.09
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 217.09
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 217.09
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 217.09
@@ -93798,6 +95393,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 217.09
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 217.09
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 245.53
     },
     {
      "quarter": "3Q26",
@@ -93994,6 +95599,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 21.04
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 21.04
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 21.04
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 21.04
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 21.04
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 21.04
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 21.04
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 24.99
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 24.99
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 24.99
@@ -94002,6 +95652,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 24.99
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 24.99
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 26.67
     },
     {
      "quarter": "3Q26",
@@ -94331,6 +95991,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 15.99
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 15.99
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 15.99
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 15.99
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 15.99
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 15.99
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 15.99
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 15.7
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 15.7
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 15.7
@@ -94339,6 +96044,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 15.7
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 15.45
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 15.45
     },
     {
      "quarter": "3Q26",
@@ -94443,6 +96158,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 2.21,
+     "capital": 18.84
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 3.14,
+     "capital": 18.84
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 3.15,
+     "capital": 18.84
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 5.75,
+     "capital": 18.84
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 4.01,
+     "capital": 18.84
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 4.77,
+     "capital": 18.84
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 5.36,
+     "capital": 18.84
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 10.9,
+     "capital": 18.84
+    },
+    {
      "quarter": "2Q25",
      "cl": 9.99,
      "capital": 18.84
@@ -94455,6 +96210,11 @@
     {
      "quarter": "4Q25",
      "cl": 13.02,
+     "capital": 18.84
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 14.23,
      "capital": 18.84
     },
     {
@@ -94565,6 +96325,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.07,
+     "capital": 18.77
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.05,
+     "capital": 18.77
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.15,
+     "capital": 18.77
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.06,
+     "capital": 18.77
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.05,
+     "capital": 18.77
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.07,
+     "capital": 18.77
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.08,
+     "capital": 18.77
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.11,
+     "capital": 18.77
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.1,
      "capital": 18.77
@@ -94577,6 +96377,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.07,
+     "capital": 18.77
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.09,
      "capital": 18.77
     },
     {
@@ -94821,6 +96626,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.59,
+     "capital": 66.56
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.53,
+     "capital": 66.56
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.12,
+     "capital": 66.56
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.08,
+     "capital": 66.56
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.21,
+     "capital": 66.56
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.23,
+     "capital": 66.56
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.15,
+     "capital": 66.56
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.31,
+     "capital": 66.56
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.41,
      "capital": 66.56
@@ -94833,6 +96678,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.22,
+     "capital": 59.9
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.65,
      "capital": 59.9
     },
     {
@@ -95365,6 +97215,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.09,
+     "capital": 11.7
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.17,
+     "capital": 11.7
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.07,
+     "capital": 11.7
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.12,
+     "capital": 11.7
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.12,
+     "capital": 11.7
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.09,
+     "capital": 11.7
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.1,
+     "capital": 11.7
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.12,
+     "capital": 11.7
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.13,
      "capital": 11.7
@@ -95377,6 +97267,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.18,
+     "capital": 11.7
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.1,
      "capital": 11.7
     },
     {
@@ -95576,6 +97471,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 216.76,
+     "capital": 22.55
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 190.15,
+     "capital": 22.55
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 134.21,
+     "capital": 22.55
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 122.83,
+     "capital": 23.25
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 109.42,
+     "capital": 23.3
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 191.45,
+     "capital": 23.3
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 184.35,
+     "capital": 23.3
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 224.42,
+     "capital": 23.33
+    },
+    {
      "quarter": "2Q25",
      "cl": 233.81,
      "capital": 23.36
@@ -95589,6 +97524,11 @@
      "quarter": "4Q25",
      "cl": 261.83,
      "capital": 23.55
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 256.02,
+     "capital": 23.56
     },
     {
      "quarter": "2Q26",
@@ -95664,6 +97604,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.18,
+     "capital": 11.34
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.15,
+     "capital": 11.34
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.14,
+     "capital": 11.34
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.15,
+     "capital": 11.34
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.14,
+     "capital": 11.34
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.18,
+     "capital": 11.34
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.86,
+     "capital": 11.34
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.71,
+     "capital": 11.34
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.64,
      "capital": 11.34
@@ -95676,6 +97656,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.89,
+     "capital": 11.34
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 1.03,
      "capital": 11.34
     },
     {
@@ -95708,12 +97693,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 33.08
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 33.08
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 33.08
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 33.08
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 33.08
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 33.08
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 33.08
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 33.08
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 33.08
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 33.08
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 33.08
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 33.08
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 33.08
     },
@@ -96130,6 +98170,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.63,
+     "capital": 16.77
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.77,
+     "capital": 16.77
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 2.54,
+     "capital": 16.77
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 2.64,
+     "capital": 16.77
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 2.48,
+     "capital": 16.77
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 2.38,
+     "capital": 16.77
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 3.29,
+     "capital": 16.77
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 3.45,
+     "capital": 16.77
+    },
+    {
      "quarter": "2Q25",
      "cl": 2.89,
      "capital": 16.77
@@ -96142,6 +98222,11 @@
     {
      "quarter": "4Q25",
      "cl": 3.28,
+     "capital": 16.77
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 3.11,
      "capital": 16.77
     },
     {
@@ -96174,12 +98259,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 55.62
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 55.62
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 55.73
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 59.62
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 59.62
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 59.62
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 59.62
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 63.82
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 63.82
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 63.62
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 63.62
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 63.62
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 63.62
     },
@@ -96252,6 +98392,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.0,
+     "capital": 8.76
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.01,
+     "capital": 8.76
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.01,
+     "capital": 8.76
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.01,
+     "capital": 8.76
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.01,
+     "capital": 8.78
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.01,
+     "capital": 8.78
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.01,
+     "capital": 8.78
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.01,
+     "capital": 8.78
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.01,
      "capital": 8.8
@@ -96263,6 +98443,11 @@
     },
     {
      "quarter": "4Q25",
+     "cl": 0.01,
+     "capital": 8.8
+    },
+    {
+     "quarter": "1Q26",
      "cl": 0.01,
      "capital": 8.8
     },
@@ -96551,6 +98736,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.02,
+     "capital": 10.0
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.02,
+     "capital": 10.0
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.01,
+     "capital": 10.0
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.01,
+     "capital": 10.0
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.06,
+     "capital": 10.0
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.06,
+     "capital": 8.0
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.06,
+     "capital": 8.0
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.05,
+     "capital": 8.0
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.05,
      "capital": 8.0
@@ -96563,6 +98788,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.06,
+     "capital": 8.0
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.01,
      "capital": 8.0
     },
     {
@@ -96595,6 +98825,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 1.04,
+     "capital": 6.28
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.08,
+     "capital": 6.28
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 1.05,
+     "capital": 6.28
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 1.13,
+     "capital": 7.78
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.14,
+     "capital": 7.78
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 1.13,
+     "capital": 7.78
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 1.3,
+     "capital": 7.78
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 1.21,
+     "capital": 7.78
+    },
+    {
      "quarter": "2Q25",
      "cl": 1.23,
      "capital": 7.78
@@ -96607,6 +98877,11 @@
     {
      "quarter": "4Q25",
      "cl": 1.55,
+     "capital": 7.78
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 1.45,
      "capital": 7.78
     },
     {
@@ -96762,6 +99037,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.63,
+     "capital": 20.61
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.58,
+     "capital": 20.61
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.74,
+     "capital": 20.61
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.5,
+     "capital": 20.61
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.67,
+     "capital": 20.61
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.54,
+     "capital": 20.61
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.71,
+     "capital": 20.61
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.59,
+     "capital": 20.61
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.52,
      "capital": 20.61
@@ -96775,6 +99090,11 @@
      "quarter": "4Q25",
      "cl": 0.36,
      "capital": 20.61
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.43,
+     "capital": 20.58
     },
     {
      "quarter": "2Q26",
@@ -97140,12 +99460,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 46.5
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 46.5
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 46.5
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 46.5
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 46.5
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 46.5
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 46.5
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 46.5
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 46.5
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 46.5
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 46.5
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 46.5
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 46.5
     },
@@ -97174,6 +99549,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 53.7,
+     "capital": 40.77
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 52.68,
+     "capital": 40.77
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 32.21,
+     "capital": 40.77
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 43.01,
+     "capital": 40.77
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 39.64,
+     "capital": 42.89
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 45.0,
+     "capital": 42.89
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 37.63,
+     "capital": 42.89
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 40.73,
+     "capital": 44.94
+    },
+    {
      "quarter": "2Q25",
      "cl": 44.67,
      "capital": 47.19
@@ -97187,6 +99602,11 @@
      "quarter": "4Q25",
      "cl": 46.6,
      "capital": 47.19
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 40.58,
+     "capital": 47.24
     },
     {
      "quarter": "2Q26",
@@ -97439,6 +99859,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 3.37,
+     "capital": 15.82
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 3.27,
+     "capital": 15.82
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 3.31,
+     "capital": 15.82
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 3.34,
+     "capital": 15.82
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 3.34,
+     "capital": 15.82
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 3.48,
+     "capital": 15.82
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 3.58,
+     "capital": 15.82
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 3.57,
+     "capital": 15.83
+    },
+    {
      "quarter": "2Q25",
      "cl": 3.62,
      "capital": 15.85
@@ -97451,6 +99911,11 @@
     {
      "quarter": "4Q25",
      "cl": 3.63,
+     "capital": 16.21
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 3.71,
      "capital": 16.21
     },
     {
@@ -97739,6 +100204,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 2.65,
+     "capital": 21.24
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 2.95,
+     "capital": 21.24
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 3.11,
+     "capital": 21.24
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 2.98,
+     "capital": 21.55
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 3.3,
+     "capital": 21.75
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 3.53,
+     "capital": 21.87
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 3.92,
+     "capital": 21.89
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 3.64,
+     "capital": 21.9
+    },
+    {
      "quarter": "2Q25",
      "cl": 3.09,
      "capital": 26.37
@@ -97751,6 +100256,11 @@
     {
      "quarter": "4Q25",
      "cl": 3.07,
+     "capital": 26.38
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 2.7,
      "capital": 26.38
     },
     {
@@ -97817,12 +100327,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 47.43
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 47.43
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 47.43
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 47.43
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 47.43
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 47.43
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 47.43
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 47.43
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 47.43
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 49.93
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 49.93
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 49.93
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 49.93
     },
@@ -97851,6 +100416,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 26.89,
+     "capital": 9.62
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 28.68,
+     "capital": 9.62
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 29.24,
+     "capital": 9.62
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 30.91,
+     "capital": 9.62
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 31.73,
+     "capital": 9.62
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 30.5,
+     "capital": 9.62
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 27.88,
+     "capital": 9.62
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 28.31,
+     "capital": 9.62
+    },
+    {
      "quarter": "2Q25",
      "cl": 27.54,
      "capital": 9.62
@@ -97863,6 +100468,11 @@
     {
      "quarter": "4Q25",
      "cl": 30.51,
+     "capital": 9.62
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 33.73,
      "capital": 9.62
     },
     {
@@ -98062,6 +100672,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.23,
+     "capital": 12.21
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.35,
+     "capital": 12.21
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.24,
+     "capital": 12.21
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.31,
+     "capital": 12.21
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.2,
+     "capital": 12.21
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.5,
+     "capital": 12.21
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.34,
+     "capital": 12.21
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.37,
+     "capital": 12.21
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.26,
      "capital": 12.21
@@ -98074,6 +100724,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.35,
+     "capital": 12.21
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.56,
      "capital": 12.21
     },
     {
@@ -98373,12 +101028,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 22.62
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 22.62
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 22.62
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 22.62
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 22.62
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 22.62
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 22.62
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 22.62
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 22.62
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 23.04
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 23.04
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 23.04
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 23.04
     },
@@ -98495,12 +101205,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 8.0
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 8.22
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 8.22
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 8.22
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 8.22
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 8.22
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 8.22
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 8.22
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 8.22
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 8.22
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 8.22
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 8.22
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 8.22
     },
@@ -98751,6 +101516,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 17.44
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 17.44
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 17.43
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 17.43
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 17.43
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 17.44
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 17.44
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 1.34,
+     "capital": 17.45
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.53,
      "capital": 17.44
@@ -98764,6 +101569,11 @@
      "quarter": "4Q25",
      "cl": 0.2,
      "capital": 17.56
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.89,
+     "capital": 18.05
     },
     {
      "quarter": "2Q26",
@@ -98873,6 +101683,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 36.3
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 36.3
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 36.3
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 36.3
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 36.3
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 36.3
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 36.3
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 36.3
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 36.3
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 36.46
@@ -98881,6 +101736,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 36.54
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 36.46
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 36.39
     },
     {
      "quarter": "3Q26",
@@ -98907,6 +101772,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 18.55,
+     "capital": 27.23
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 17.29,
+     "capital": 27.23
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 23.61,
+     "capital": 27.23
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 21.38,
+     "capital": 27.23
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 19.53,
+     "capital": 27.23
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 23.04,
+     "capital": 27.23
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 26.57,
+     "capital": 27.23
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 28.42,
+     "capital": 27.22
+    },
+    {
      "quarter": "2Q25",
      "cl": 24.69,
      "capital": 27.22
@@ -98919,6 +101824,11 @@
     {
      "quarter": "4Q25",
      "cl": 39.17,
+     "capital": 27.22
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 35.51,
      "capital": 27.22
     },
     {
@@ -99040,6 +101950,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.01,
+     "capital": 9.19
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.02,
+     "capital": 9.28
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.01,
+     "capital": 9.28
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.01,
+     "capital": 9.28
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.01,
+     "capital": 9.45
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.01,
+     "capital": 9.56
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.02,
+     "capital": 9.56
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.04,
+     "capital": 9.56
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.01,
      "capital": 9.62
@@ -99051,6 +102001,11 @@
     },
     {
      "quarter": "4Q25",
+     "cl": 0.01,
+     "capital": 9.7
+    },
+    {
+     "quarter": "1Q26",
      "cl": 0.01,
      "capital": 9.7
     },
@@ -99526,6 +102481,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 2.78
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.01,
+     "capital": 2.78
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.01,
+     "capital": 2.78
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 2.78
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 2.78
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.1,
+     "capital": 2.78
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.06,
+     "capital": 2.78
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.0,
+     "capital": 2.78
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.0,
      "capital": 2.78
@@ -99537,6 +102532,11 @@
     },
     {
      "quarter": "4Q25",
+     "cl": 0.0,
+     "capital": 2.78
+    },
+    {
+     "quarter": "1Q26",
      "cl": 0.0,
      "capital": 2.78
     },
@@ -99570,12 +102570,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 2.41,
+     "capital": 11.66
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.87,
+     "capital": 11.66
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 1.95,
+     "capital": 11.66
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 2.06,
+     "capital": 11.66
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 2.03,
+     "capital": 11.66
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 2.05,
+     "capital": 11.66
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 1.79,
+     "capital": 11.66
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 11.66
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 11.55
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 11.55
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 11.55
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 11.55
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 11.55
     },
@@ -99781,12 +102836,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 8.63
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 8.63
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 8.63
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 8.63
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 8.63
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 8.63
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 8.63
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 8.63
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 8.63
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 8.63
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 8.63
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 8.63
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 8.63
     },
@@ -99982,12 +103092,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 19.34
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 19.32
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 19.32
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 19.36
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 19.42
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 19.4
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 19.98
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 19.99
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 19.99
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 19.99
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 19.99
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 19.99
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 19.99
     },
@@ -100139,6 +103304,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 1.75,
+     "capital": 75.91
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.41,
+     "capital": 75.91
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 1.31,
+     "capital": 75.91
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 1.24,
+     "capital": 75.91
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.34,
+     "capital": 75.91
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 1.33,
+     "capital": 75.91
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 1.46,
+     "capital": 75.91
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 1.38,
+     "capital": 75.91
+    },
+    {
      "quarter": "2Q25",
      "cl": 1.84,
      "capital": 75.91
@@ -100151,6 +103356,11 @@
     {
      "quarter": "4Q25",
      "cl": 2.59,
+     "capital": 75.91
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 3.52,
      "capital": 75.91
     },
     {
@@ -100350,12 +103560,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 4.53
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 4.53
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 4.53
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 4.53
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 4.53
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 4.53
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 4.53
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 4.53
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 4.53
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 4.53
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 4.53
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 4.53
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 4.53
     },
@@ -101038,6 +104303,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.0,
+     "capital": 32.27
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.0,
+     "capital": 32.27
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.08,
+     "capital": 32.25
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.14,
+     "capital": 32.25
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.13,
+     "capital": 32.25
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.1,
+     "capital": 32.32
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.18,
+     "capital": 32.32
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.11,
+     "capital": 32.32
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.13,
      "capital": 32.32
@@ -101051,6 +104356,11 @@
      "quarter": "4Q25",
      "cl": 0.11,
      "capital": 32.31
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.12,
+     "capital": 32.38
     },
     {
      "quarter": "2Q26",
@@ -101171,6 +104481,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 1.25,
+     "capital": 20.91
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.33,
+     "capital": 20.91
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 1.87,
+     "capital": 20.91
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 1.56,
+     "capital": 20.91
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.16,
+     "capital": 20.91
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.95,
+     "capital": 20.91
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.9,
+     "capital": 20.91
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 1.31,
+     "capital": 20.91
+    },
+    {
      "quarter": "2Q25",
      "cl": 1.41,
      "capital": 20.91
@@ -101183,6 +104533,11 @@
     {
      "quarter": "4Q25",
      "cl": 1.3,
+     "capital": 20.91
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 1.22,
      "capital": 20.91
     },
     {
@@ -101396,12 +104751,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 11.95
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 11.95
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 11.95
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 11.95
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 11.95
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 11.95
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 11.95
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 11.95
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 11.95
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 11.95
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 11.95
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 11.95
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 11.95
     },
@@ -101430,6 +104840,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 1.67,
+     "capital": 29.24
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.61,
+     "capital": 29.24
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 1.46,
+     "capital": 29.24
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 1.85,
+     "capital": 29.24
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.92,
+     "capital": 29.24
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 1.89,
+     "capital": 29.24
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 2.27,
+     "capital": 29.24
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 2.4,
+     "capital": 29.24
+    },
+    {
      "quarter": "2Q25",
      "cl": 2.34,
      "capital": 29.24
@@ -101442,6 +104892,11 @@
     {
      "quarter": "4Q25",
      "cl": 1.66,
+     "capital": 29.24
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 1.65,
      "capital": 29.24
     },
     {
@@ -101508,6 +104963,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 10.1,
+     "capital": 9.92
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 8.04,
+     "capital": 9.92
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 9.4,
+     "capital": 9.92
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 9.31,
+     "capital": 9.92
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 11.54,
+     "capital": 9.92
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 8.45,
+     "capital": 9.92
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 10.24,
+     "capital": 9.92
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 9.16,
+     "capital": 9.92
+    },
+    {
      "quarter": "2Q25",
      "cl": 10.04,
      "capital": 9.92
@@ -101520,6 +105015,11 @@
     {
      "quarter": "4Q25",
      "cl": 8.58,
+     "capital": 9.92
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 7.9,
      "capital": 9.92
     },
     {
@@ -101552,6 +105052,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 53.37
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 85.01
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 86.21
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 86.16
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 86.13
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 85.88
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 85.87
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 85.86
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 85.85
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 85.6
@@ -101560,6 +105105,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 85.6
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 85.6
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 85.61
     },
     {
      "quarter": "3Q26",
@@ -101586,6 +105141,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 14.79
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 14.79
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 14.79
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 14.79
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 14.79
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 14.79
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 14.79
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 14.79
+    },
+    {
      "quarter": "2Q25",
      "cl": null,
      "capital": 14.79
@@ -101598,6 +105193,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.0,
+     "capital": 14.9
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
      "capital": 14.9
     },
     {
@@ -101974,12 +105574,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 6.58
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 6.58
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 6.58
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 6.58
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 6.58
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 6.58
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 6.58
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 6.58
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 6.58
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 6.58
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 6.58
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 6.58
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 6.58
     },
@@ -102264,6 +105919,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 103.01,
+     "capital": 12.41
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 106.44,
+     "capital": 12.82
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 122.94,
+     "capital": 13.2
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 120.21,
+     "capital": 13.7
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 133.21,
+     "capital": 13.71
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 137.3,
+     "capital": 13.74
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 152.85,
+     "capital": 13.75
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 161.11,
+     "capital": 13.75
+    },
+    {
      "quarter": "2Q25",
      "cl": 168.22,
      "capital": 13.75
@@ -102276,6 +105971,11 @@
     {
      "quarter": "4Q25",
      "cl": 242.04,
+     "capital": 14.59
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 249.82,
      "capital": 14.59
     },
     {
@@ -102308,6 +106008,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 9.58
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 9.59
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 9.6
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 9.62
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 9.63
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 9.66
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 9.69
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 9.7
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 9.7
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 9.71
@@ -102316,6 +106061,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 9.71
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 9.72
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 9.74
     },
     {
      "quarter": "3Q26",
@@ -102342,6 +106097,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 7.33
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 7.33
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 7.33
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 7.33
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 7.33
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 7.33
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 7.33
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 7.33
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.0,
      "capital": 7.33
@@ -102354,6 +106149,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.0,
+     "capital": 7.33
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
      "capital": 7.33
     },
     {
@@ -102686,6 +106486,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 3.85
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 3.85
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 3.85
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 3.85
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 3.85
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 3.85
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 3.85
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.02,
+     "capital": 3.85
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.0,
      "capital": 3.85
@@ -102698,6 +106538,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.03,
+     "capital": 3.85
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.01,
      "capital": 3.85
     },
     {
