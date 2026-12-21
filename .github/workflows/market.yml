@@ -39,12 +39,25 @@ jobs:
           python3 fetch_market.py --days 40
           python3 fetch_market_pe.py
 
+      # 櫃買指數／台指期（自選股上方指數K線切換）與大盤分頁副圖
+      # （外資期貨未平倉在 market.json；借券/融資維持率/三大法人買賣超/融資/融券在 market_extra.json）
+      # 兩支失敗不擋重點資訊主資料提交，舊檔保留、下一班排程補抓
+      - name: 抓取櫃買指數與台指期
+        run: python3 fetch_indices.py
+        continue-on-error: true
+
+      - name: 抓取大盤副圖資料
+        run: |
+          pip install requests
+          python3 fetch_market_extra.py
+        continue-on-error: true
+
       - name: 有變更才 commit data/market.json
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/market.json data/market_pe.json
+          git add data/market.json data/market_pe.json data/indices.json data/market_extra.json
           if git diff --cached --quiet; then
             echo "資料無變更，不 commit"
           else
