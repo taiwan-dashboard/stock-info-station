@@ -58,7 +58,16 @@ def parse_held(text, code, ym):
             found = True
         except ValueError:
             continue
-    return held if found else None
+    if not found:
+        return None
+    # 同一人多職稱會重複計算關係人持股（興櫃常見，合計可超過股本）；
+    # 明顯重複時改用官方「全體董監持股合計」
+    m = re.search(r"全體董監持股合計</t[dh]>\s*<t[dh][^>]*>\s*([\d,]+)", text, re.I)
+    if m:
+        total = float(m.group(1).replace(",", ""))
+        if total > 0 and held > total * 2:
+            return total
+    return held
 
 
 def fetch_one(task):

@@ -53,17 +53,19 @@ YAHOO = [
     ("usVix", "美國 VIX", "S&P 500 VIX", "", 2, "^VIX"),
     ("dxy", "美元指數", "DXY", "", 2, "DX-Y.NYB"),
     ("twd", "新台幣", "USD/TWD", "", 3, "TWD=X"),
+    ("btc", "比特幣", "BTC/USD", "美元", 2, "BTC-USD"),
     ("gold", "黃金", "GC=F", "美元/盎司", 2, "GC=F"),
     ("oil", "原油", "CL=F", "美元/桶", 2, "CL=F"),
     ("copper", "銅", "HG=F", "美元/磅", 3, "HG=F"),
 ]
-ORDER = ["usVix", "twVix", "dxy", "twd", "gold", "oil", "copper", "us2y"]
+ORDER = ["usVix", "twVix", "dxy", "twd", "btc", "gold", "oil", "copper", "us2y"]
 META = {
     "usVix": ("美國 VIX", "S&P 500 VIX", "", 2, "Yahoo Finance ^VIX 日線"),
     "twVix": ("台灣 VIX", "臺指選擇權波動率指數", "", 2,
               "期交所臺指選擇權波動率指數（盤中檔逐日累積日K＋每月收盤檔校正收盤）"),
     "dxy": ("美元指數", "DXY", "", 2, "Yahoo Finance DX-Y.NYB 日線"),
     "twd": ("新台幣", "USD/TWD", "", 3, "Yahoo Finance TWD=X 日線"),
+    "btc": ("比特幣", "BTC/USD", "美元", 2, "Yahoo Finance BTC-USD 日線"),
     "gold": ("黃金", "GC=F", "美元/盎司", 2, "Yahoo Finance GC=F 日線"),
     "oil": ("原油", "CL=F", "美元/桶", 2, "Yahoo Finance CL=F 日線"),
     "copper": ("銅", "HG=F", "美元/磅", 3, "Yahoo Finance HG=F 日線"),
