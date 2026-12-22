@@ -1,0 +1,31 @@
+name: 美股行情每天更新
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "40 23 * * 1-5"
+permissions:
+  contents: write
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+jobs:
+  us:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python3 fetch_us_stocks.py
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/us_stocks.json
+          if git diff --cached --quiet; then echo "無變更"; else
+            git commit -m "美股行情更新 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
+            git pull --rebase && git push
+          fi

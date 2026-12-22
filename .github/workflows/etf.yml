@@ -1,0 +1,48 @@
+name: ETF精選每天更新
+
+# 每天重抓證交所＋櫃買中心ETF清單（fetch_etf.py -> data/etf.json）：
+# 新上市ETF自動加入、下市自動移除，殖利率/年化報酬/歷史月收盤一起更新。
+# 台北時間週一至週五 21:45 跑（收盤資料齊全後）。GitHub cron 用 UTC：
+# 13:45 UTC = 21:45 台北（週一至週五）。
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "45 13 * * 1-5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  etf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: 取出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 抓取ETF清單與殖利率年化報酬
+        run: python3 fetch_etf.py
+
+      - name: 有變更才 commit data/etf.json
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/etf.json
+          if git diff --cached --quiet; then
+            echo "資料無變更，不 commit"
+          else
+            git commit -m "ETF精選資料更新 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
+            git pull --rebase
+            git push
+          fi
