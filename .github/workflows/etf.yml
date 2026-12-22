@@ -8,6 +8,7 @@ name: ETF精選每天更新
 on:
   workflow_dispatch:
   schedule:
+    - cron: "0 8 * * 1-5"
     - cron: "45 13 * * 1-5"
 
 permissions:

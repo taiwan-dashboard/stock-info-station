@@ -12,9 +12,9 @@ name: 全球市場技術分析每天更新
 on:
   workflow_dispatch:
   schedule:
+    - cron: "40 21 * * 1-5"
     - cron: "10 8 * * 1-5"
     - cron: "30 13 * * 1-5"
-    - cron: "30 23 * * 1-5"
 
 permissions:
   contents: write

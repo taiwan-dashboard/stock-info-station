@@ -2,8 +2,10 @@ name: 飆股雷達每天更新
 on:
   workflow_dispatch:
   schedule:
-    - cron: "20 8 * * 1-5"
+    - cron: "40 7 * * 1-5"
+    - cron: "40 8 * * 1-5"
     - cron: "40 13 * * 1-5"
+
 permissions:
   contents: write
 concurrency:
