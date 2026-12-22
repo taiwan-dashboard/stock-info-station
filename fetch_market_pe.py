@@ -117,7 +117,7 @@ def main():
     if OUT.exists():
         try:
             for d, c in json.loads(OUT.read_text()).get("weekly", []):
-                weekly[d] = c
+                weekly[d] = [d, c]
         except Exception:
             pass
     latest_ym = yms[-1]
