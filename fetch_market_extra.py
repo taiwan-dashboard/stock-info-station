@@ -19,12 +19,14 @@
       上市+上櫃合計約 1,934 萬張。screen.json 逐股值僅普通股，
       不可用來算全市場合計。預設直抓近 260 天覆寫，--full 補全部；
       兩市場都成功才寫入，失敗保留舊值。
-  marginMaint 上市融資維持率（%，含 ETF）：官方資料自行計算
-      = Σ(各股收盤價 × 融資餘額張 × 1000) ÷ 上市融資金額 × 100。
-      逐股融資餘額與融資金額來自證交所 MI_MARGN selectType=ALL，
-      收盤價來自證交所 MI_INDEX type=ALLBUT0999。無收盤價個股
-      （停牌/無成交，收盤欄 "--"）不計入市值；2026-12-18 計算值
-      158.77%，與愛玩股公布上市維持率 158.77% 一致。
+  marginMaint 上市櫃整體融資維持率（%，含 ETF，2026-12-22 使用者改）：
+      官方資料自行計算 = (上市+上櫃 Σ收盤價×融資餘額張×1000)
+      ÷ (上市+上櫃融資金額) × 100。上市逐股融資餘額與融資金額
+      來自證交所 MI_MARGN selectType=ALL、收盤價 MI_INDEX；
+      上櫃逐股資餘額與融資金合計來自櫃買中心 margin/balance
+      summary、收盤價 afterTrading/dailyQuotes。無收盤價個股不計
+      入市值；2026-12-18 上市158.77/上櫃156.16/整體158.16
+      （愛玩股公布值），與籌碼K的147不同（其公式未公開）。
       預設補最近約 1 年（250 個交易日），--full 補近 3 年全部。
   govNet     官股買賣超（億）：fetch_gov() 抓 HiStock 八大官股公開頁
       （broker8.aspx）的 SumMoney 走勢資料。證交所、櫃買中心、財政部
@@ -150,7 +152,7 @@ def fetch_day(dstr):
 
 
 def fetch_margin_maint_day(dstr):
-    """上市融資維持率（%）：Σ(收盤價×融資餘額張×1000) ÷ 融資金額 ×100。"""
+    """上市櫃整體融資維持率（%）：(上市+上櫃融資餘額市值) ÷ (上市+上櫃融資金額) ×100。"""
     ymd = dstr.replace("-", "")
     j = get_json(f"https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?date={ymd}&selectType=ALL&response=json", tries=5)
     if not j or j.get("stat") != "OK" or len(j.get("tables") or []) < 2:
@@ -184,7 +186,43 @@ def fetch_margin_maint_day(dstr):
     if len(close) < 500:
         return None
     mv = sum(bal[c] * 1000 * close[c] for c in bal if c in close)
-    return round(mv / amount * 100, 2) if mv else None
+    if not mv:
+        return None
+    # 上櫃：逐股資餘額 + 融資金合計（櫃買中心），收盤價 dailyQuotes
+    roc = f"{int(dstr[:4]) - 1911}/{dstr[5:7]}/{dstr[8:10]}"
+    j = get_json("https://www.tpex.org.tw/web/stock/margin_trading/margin_balance/"
+                 f"margin_bal_result.php?l=zh-tw&o=json&d={roc}", tries=5)
+    t = (j or {}).get("tables", [{}])[0]
+    obal, oamount = {}, None
+    for r in t.get("data") or []:
+        v = num(r[6])  # 資餘額（張）
+        if v:
+            obal[str(r[0]).strip()] = v
+    for r in t.get("summary") or []:
+        if len(r) > 6 and "融資金" in str(r[1]):
+            v = num(r[6])  # 融資金今日餘額（仟元）
+            oamount = v * 1000 if v else None
+    if not obal or not oamount:
+        return None
+    time.sleep(0.15)
+    j = get_json("https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes"
+                 f"?date={dstr.replace('-', '/')}&response=json", tries=5)
+    oclose = {}
+    for t in (j or {}).get("tables") or []:
+        fields = t.get("fields") or []
+        if "收盤" not in fields or "代號" not in fields:
+            continue
+        ci, pi = fields.index("代號"), fields.index("收盤")
+        for r in t.get("data") or []:
+            v = num(r[pi])
+            if v:
+                oclose[str(r[ci]).strip()] = v
+    if len(oclose) < 300:
+        return None
+    omv = sum(obal[c] * 1000 * oclose[c] for c in obal if c in oclose)
+    if not omv:
+        return None
+    return round((mv + omv) / (amount + oamount) * 100, 2)
 
 
 def fetch_sbl_day(dstr):

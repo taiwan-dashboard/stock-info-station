@@ -45,26 +45,32 @@ def revenue():
                          "yoy": round(float(yoy), 1) if yoy not in (None, "", "-") else None}
     return out
 
-def insider(capital):
-    """董監事目前持股+關係人持股 / 發行股數（股本/面額10）%"""
-    shares = {}
+def insider(capital, issued=None):
+    """內部人持股：同一人兼多職稱只算一次（本人+關係人）/ 實際發行股數 %"""
+    issued = issued or {}
+    people = {}
     for url in ("https://openapi.twse.com.tw/v1/opendata/t187ap11_L",
-                "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap11_O"):
+                "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap11_O",
+                "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap11_R"):
         for row in get(url).json():
-            code = row["公司代號"].strip()
+            code = (row.get("公司代號") or row.get("SecuritiesCompanyCode") or "").strip()
             if not re.fullmatch(r"[1-9]\d{3}", code): continue
             def n(k):
                 try: return float(str(row.get(k, 0)).replace(",", "") or 0)
                 except ValueError: return 0
-            e = shares.setdefault(code, {"ym": row["資料年月"], "held": 0.0})
-            e["held"] += n("目前持股") + n("內部人關係人目前持股合計")
+            e = people.setdefault(code, {"ym": row["資料年月"], "p": {}})
+            u = e["p"].setdefault(str(row.get("姓名", "")).strip(), [0.0, 0.0])
+            u[0] = max(u[0], n("目前持股"))
+            u[1] = max(u[1], n("內部人關係人目前持股合計"))
     out = {}
-    for code, e in shares.items():
-        cap = capital.get(code)
-        if not cap: continue
-        total = cap * 1e8 / 10
+    for code, e in people.items():
+        total = issued.get(code) or (capital.get(code) or 0) * 1e7
+        if not total: continue
+        held = sum(cur + rel for cur, rel in e["p"].values())
+        if held > total:  # 家族關係人重疊，改本人合計+最大一筆關係人
+            held = sum(cur for cur, rel in e["p"].values()) + max(rel for cur, rel in e["p"].values())
         ym = e["ym"]; ym = f"{int(ym[:3])+1911}-{ym[3:]}"
-        out[code] = {"ym": ym, "pct": round(e["held"] / total * 100, 2)}
+        out[code] = {"ym": ym, "pct": round(held / total * 100, 2)}
     return out
 
 def main():
@@ -72,7 +78,9 @@ def main():
     capital = {s["code"]: s.get("capital") for s in stocks["stocks"]}
     path = ROOT / "data/extras.json"
     data = json.loads(path.read_text()) if path.exists() else {}
-    h, r, ins = holders(), revenue(), insider(capital)
+    issued_path = ROOT / "data/issued_shares.json"
+    issued = json.loads(issued_path.read_text()) if issued_path.exists() else {}
+    h, r, ins = holders(), revenue(), insider(capital, issued)
     for code, e in h.items():
         arr = data.setdefault(code, {}).setdefault("h", [])
         if not arr or arr[-1][0] != e["date"]:
@@ -83,8 +91,9 @@ def main():
             arr.append([e["ym"], e["rev"], e["yoy"]])
     for code, e in ins.items():
         arr = data.setdefault(code, {}).setdefault("ins", [])
-        if not arr or arr[-1][0] != e["ym"]:
-            arr.append([e["ym"], e["pct"]])
+        arr[:] = [x for x in arr if x[0] != e["ym"]]
+        arr.append([e["ym"], e["pct"]])
+        arr.sort(key=lambda x: x[0])
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     print("holders", len(h), "revenue", len(r), "insider", len(ins), "bytes", path.stat().st_size)
     print("2330", data.get("2330"), "6108", data.get("6108"))
