@@ -738,7 +738,7 @@
         <div class="sheet-title" id="sheetTitle"></div>
         <div class="sub" id="sheetSub"></div>
       </div>
-      <button class="close" id="sheetClose" aria-label="關閉">✕</button>
+      <button class="close" id="sheetClose" aria-label="離開" style="width:auto;height:auto;padding:6px 14px;border-radius:10px;font-size:15px">離開</button>
     </div>
     <div class="legend">
       <span><i style="background:#6ec3f5"></i>合約負債</span>
@@ -816,7 +816,7 @@ let watchListScrollY = 0, watchPageHistoryPushed = false;
 let MARKET = null; let MARKET_PE = null; let MARKET_EXTRA = null;        // data/market.json（重點資訊台股資料）
 let mktIdentity = "foreign";  // 三大法人：foreign 外資／trust 投信／dealer 自營商／total 總計
 let mktRange = "6m";          // 區間：1m／3m／6m／1y／3y（3y 週K）
-let GLOBAL = null; let ETF = null; let USSTOCKS = null; let USPROFILES = null;            // data/global.json（全球市場技術分析）
+let GLOBAL = null; let ETF = null; let USSTOCKS = null; let USPROFILES = null; let PROFILES = null;            // data/global.json（全球市場技術分析）
 let SCREEN = null;
 let EXTRAS = {}; let FINANCIALS = {};
 let INTRADAY = null; let EMERGING = null; // data/intraday.json.gz 當日盤中5分線   // data/extras.json（大戶/散戶/月營收/內部人）
@@ -1002,6 +1002,9 @@ async function loadData(){
       if(window.EMBEDDED_USSTOCKS) USSTOCKS = window.EMBEDDED_USSTOCKS;
       else{ const ur = await fetch("data/us_stocks.json", {cache:"no-cache"});
         if(ur.ok) USSTOCKS = await ur.json(); }
+      if(window.EMBEDDED_PROFILES) PROFILES = window.EMBEDDED_PROFILES;
+      else { const pf = await fetch("data/profiles.json", {cache:"no-cache"});
+        if(pf.ok) PROFILES = await pf.json(); }
       if(window.EMBEDDED_USPROFILES) USPROFILES = window.EMBEDDED_USPROFILES;
       else { const pr = await fetch("data/us_profiles.json", {cache:"no-cache"});
         if(pr.ok) USPROFILES = await pr.json(); }
@@ -1974,11 +1977,38 @@ function etfHoldHTML(st){
         +row("持股人數",r.holders!=null?r.holders.toLocaleString()+" 人":"--");})()}
   </div>`;
 }
+let profileOpen = false;
+function profileHTML(code, st){
+  const pr = PROFILES?.profiles?.[code];
+  if(!pr) return `<div class="empty">公司簡介資料尚在接通中</div>`;
+  const close = st?.close;
+  const cons = PE?.consensus?.[code];
+  const fwdPE = (close && cons?.this_year?.avg) ? close/cons.this_year.avg : null;
+  const mktYi = (close && pr.shares) ? close*pr.shares/1e8 : null;
+  const listedY = pr.listed ? +pr.listed.slice(0,4) : null;
+  const years = listedY ? new Date().getFullYear()-listedY : null;
+  const roe = (pr.pe && pr.pb) ? pr.pb/pr.pe*100 : null;
+  const f1 = v => v==null ? "--" : (+v).toLocaleString(undefined,{maximumFractionDigits:1,minimumFractionDigits:1});
+  const row=(t,v)=>`<div style="display:flex;padding:12px 2px;border-bottom:1px solid #2a2416"><span style="flex:0 0 118px;color:#cbbd97;font-size:16px">${t}</span><span style="flex:1;color:#fff;font-size:16px;line-height:1.6">${v}</span></div>`;
+  return `<div style="background:#0d0b07;border:1px solid #c9a86a;border-radius:14px;padding:6px 12px 12px;margin-bottom:6px">
+    ${row("產業分類", esc(pr.industry||"--"))}
+    ${row("經營項目", esc(pr.business||"--"))}
+    ${row("股本(億)", pr.capitalYi?f1(pr.capitalYi):"--")}
+    ${row("市值(億)", mktYi?f1(mktYi):"--")}
+    ${row("掛牌年數", years!=null?years:"--")}
+    <div style="font-size:17px;font-weight:800;color:#e8d5a8;margin:14px 0 2px">基本概況</div>
+    ${row("本益比", f1(pr.pe))}
+    ${row("預估本益比", fwdPE?f1(fwdPE)+(cons.this_year.analysts?` <span style="color:#9a8f74;font-size:13px">(${cons.this_year.year}共識・${cons.this_year.analysts}家機構)</span>`:""):"--")}
+    ${row("股價淨值比", pr.pb!=null?(+pr.pb).toFixed(2):"--")}
+    ${row("ROE(近四季)", f1(roe))}
+    ${row("殖利率(%)", pr.yield!=null?(+pr.yield).toFixed(2):"--")}
+    <div class="meta" style="margin-top:8px">產業/股本/經營項目：公開資訊觀測站；本益比/淨值比/殖利率：證交所・櫃買中心${pr.valDate?"（"+esc(pr.valDate)+"）":""}；市值=收盤價×發行股數；ROE=淨值比÷本益比推估；預估本益比=收盤價÷機構共識EPS。</div></div>`;
+}
 function openRadarPage(code, fromWatch){
   const st = code==="TAIEXM" ? (()=>{const t=taiexStock(); if(t){t.marketPage=true;t.code="TAIEX";} return t;})()
     : code==="TAIEX" ? taiexStock() : (SCREEN?.stocks.find(x=>x.code===code) || emergingStock(code) || etfStock(code));
   if(!st) return;
-  if(radarPageCode!==code){ radarPeriod="day"; radarView=null; etfDivMode=false; etfHoldMode=false; }
+  if(radarPageCode!==code){ radarPeriod="day"; radarView=null; etfDivMode=false; etfHoldMode=false; profileOpen=false; }
   radarPageCode = code;
   radarListScrollY = window.scrollY;
   $("#radarPageTitle").innerHTML = `<span class="brand" style="display:flex;width:100%"><span class="brand-icon-wrap"><img class="brand-icon" src="icons/icon-192.png?v=3" alt=""></span><span class="brand-text"><h1>股市DNA</h1></span><span class="brand-date"><b>${new Date().getMonth()+1}/${new Date().getDate()}</b><span>${["週日","週一","週二","週三","週四","週五","週六"][new Date().getDay()]}・每日更新</span></span></span>`;
@@ -1991,7 +2021,7 @@ function openRadarPage(code, fromWatch){
         <div style="flex:1"><b style="color:#fff;font-size:19px">${esc(st.name)}</b>
           <span style="color:#9aa7bd;font-size:13px">${st.code}・${esc(st.market)}</span></div>
         ${st.isEtf?`<button class="radar-btn" data-etf-page-star="${st.code}" style="min-height:30px;padding:0 10px;font-size:13px">${etfWatch.has(st.code)?"★ 已自選ETF":"☆ 加自選ETF"}</button>`
-        :`<button class="radar-btn" data-radar-star="${st.code}" style="min-height:30px;padding:0 10px;font-size:13px">${watch.has(st.code)?"★ 已自選":"☆ 加自選"}</button>`}
+        :st.code==="TAIEX"?"":`<button class="radar-btn" data-company-profile="${st.code}" style="min-height:30px;padding:0 10px;font-size:13px">公司簡介</button>`}
       </div>
       <div style="margin-top:3px"><b style="color:#fff;font-size:25px">${st.close}</b>
         <span class="${st.chgPct>0?"up":st.chgPct<0?"down":""}" style="font-size:15px;font-weight:800">
@@ -2000,6 +2030,7 @@ function openRadarPage(code, fromWatch){
       ${matches.length?`<div class="radar-sel" style="margin-top:6px">${matches.map(m=>
         `<span class="radar-tag" style="font-size:12px;padding:3px 8px">${esc(m.label)}${m.date?"・"+m.date.slice(5).replace("-","/"):""}</span>`).join("")}</div>`:""}
     </div>
+    ${profileOpen&&!st.isEtf&&st.code!=="TAIEX"?profileHTML(st.code, st):""}
     <div class="ck-bar">
       ${(st.isEtf?[["day","日"]]:st.code==="TAIEX"?[["day","日"],["week","週"],["month","月"]]:[["day","日"],["week","週"],["month","月"],["quarter","季"]]).map(([v,t])=>
         `<button data-radar-period="${v}" class="${radarPeriod===v&&!etfDivMode&&!etfHoldMode?"on":""}">${t}</button>`).join("")}
@@ -3343,6 +3374,12 @@ function peClassificationHTML(){
       </div>`).join("")}</div>
     ${list.length>300?`<div class="meta">只顯示前 300 家，請選產業或用查詢縮小範圍</div>`:""}`;
 }
+function peStarHTML(code){
+  let w=[]; try{ w=JSON.parse(localStorage.getItem("watchlist")||"[]"); }catch(e){}
+  const inW=w.includes(code);
+  return `<button type="button" data-pe-star="${esc(code)}" aria-label="${inW?"移出自選":"加入自選"}"
+    style="background:none;border:none;color:#f5c518;font-size:26px;line-height:1;padding:0 2px;cursor:pointer;align-self:center">${inW?"★":"☆"}</button>`;
+}
 function peRiverBodyHTML(code, rangeKey, rangeAttr){
   const stock = DATA.stocks.find(s => s.code === code);
   const name = stock?.name || code;
@@ -3353,7 +3390,7 @@ function peRiverBodyHTML(code, rangeKey, rangeAttr){
     let queue = [];
     try{ queue = JSON.parse(localStorage.getItem("peFetchQueue") || "[]"); }catch(e){}
     const queued = queue.includes(code);
-    return `<div class="pe-head"><span class="bar"></span><span class="name">${esc(name)}</span>
+    return `<div class="pe-head">${peStarHTML(code)}<span class="name">${esc(name)}</span>
         <span class="code">${esc(code)} · ${esc(stock?.market || "")}${stock?.industry ? " · " + esc(stock.industry) : ""}</span></div>
       <div class="empty">「${esc(name)} ${esc(code)}」尚無本益比河流資料，不顯示假圖。<br>
         河流圖逐家補抓中（EPS 來自公開資訊觀測站、月收盤來自 Yahoo Finance 並以官方行情校正），
@@ -3370,7 +3407,7 @@ function peRiverBodyHTML(code, rangeKey, rangeAttr){
   const wkDate = stW2?.k?.length ? (SCREEN.meta.chartDays||[]).at(-1) : null;
   const peNow = last ? (wkClose ?? last.close) / last.ttm : null;
   return `
-    <div class="pe-head"><span class="bar"></span><span class="name">${esc(name)}</span>
+    <div class="pe-head">${peStarHTML(code)}<span class="name">${esc(name)}</span>
       <span class="code">${esc(code)} · ${esc(stock?.market || company.market || "")}</span></div>
     <div class="pe-stats">
       <div class="stat"><div class="k">最新週收盤（${esc(wkDate || last?.month || "")}）</div><div class="v">${fmt(wkClose ?? last?.close,0)}</div></div>
@@ -3466,8 +3503,8 @@ $("#radarPageBody").addEventListener("click", e => {
     etfWatch.has(c) ? etfWatch.delete(c) : etfWatch.add(c);
     localStorage.setItem("etfWatch", JSON.stringify([...etfWatch]));
     openRadarPage(c); return; }
-  const star = e.target.closest("[data-radar-star]");
-  if(star){ toggleWatch(star.dataset.radarStar); openRadarPage(star.dataset.radarStar); return; }
+  const prof = e.target.closest("[data-company-profile]");
+  if(prof){ profileOpen=!profileOpen; const sc=$("#radarPage").scrollTop; openRadarPage(radarPageCode); $("#radarPage").scrollTop=sc; return; }
   const mode = e.target.closest("[data-radar-period]");
   if(mode){ radarPeriod = mode.dataset.radarPeriod; radarView=null; etfDivMode=false; etfHoldMode=false; openRadarPage(radarPageCode); return; }
   const zoom = e.target.closest("[data-radar-zoom]");
@@ -3490,6 +3527,9 @@ $("#radarPageBody").addEventListener("click", e => {
   if(w){ closeRadarPage(true); openWatchPage(w.dataset.radarWatch); }
 });
 $("#pePageBody").addEventListener("click", e => {
+  const ps = e.target.closest("[data-pe-star]");
+  if(ps){ toggleWatch(ps.dataset.peStar);
+    $("#pePageBody").innerHTML = peRiverBodyHTML(pePageCode, pePageRange, "data-pe-page-range"); return; }
   const yr = e.target.closest("[data-pe-page-range]");
   if(yr){
     pePageRange = yr.dataset.pePageRange;
@@ -3846,6 +3886,8 @@ function closeWatchPage(fromPopState){
   }
 }
 $("#watchPageBody").addEventListener("click", e => {
+  const ps = e.target.closest("[data-pe-star]");
+  if(ps){ toggleWatch(ps.dataset.peStar); renderWatchPageBody(); return; }
   const rg = e.target.closest("[data-watch-range]");
   if(rg){ watchPageRange = rg.dataset.watchRange; renderWatchPageBody(); return; }
   const fw = e.target.closest("[data-pe-forward]");
@@ -3935,16 +3977,18 @@ function openSheet(code){
   sheetStock = DATA.stocks.find(s => s.code === code);
   if(!sheetStock) return;
   sheetSeries = quarterSeries(sheetStock);
+  let watch0 = [];
+  try{ watch0 = JSON.parse(localStorage.getItem("watchlist") || "[]"); }catch(e){}
+  const inWatch0 = watch0.includes(code);
   $("#sheetTitle").innerHTML =
-    `<span class="bar"></span><span>${esc(sheetStock.name)}</span>` +
+    `<a href="#" id="watchToggle" style="color:#f5c518;text-decoration:none;font-size:26px" aria-label="自選">${inWatch0 ? "★" : "☆"}</a><span>${esc(sheetStock.name)}</span>` +
     `<span class="code">${esc(sheetStock.code)} · ${esc(sheetStock.market)}</span>`;
   let watch = [];
   try{ watch = JSON.parse(localStorage.getItem("watchlist") || "[]"); }catch(e){}
   const inWatch = watch.includes(code);
   $("#sheetSub").innerHTML =
     `${sheetStock.industry ? esc(sheetStock.industry) : ""}` +
-    (sheetStock.price != null ? ` · 股價 ${fmt(sheetStock.price)} <span class="${cls(sheetStock.change_pct)}">${fmtPct(sheetStock.change_pct)}</span>` : "") +
-    ` · <a href="#" id="watchToggle" style="color:#f5c518;text-decoration:none;font-size:26px;vertical-align:-3px" aria-label="${inWatch ? "移出自選" : "加入自選"}">${inWatch ? "★" : "☆"}</a>`;
+    (sheetStock.price != null ? ` · 股價 ${fmt(sheetStock.price)} <span class="${cls(sheetStock.change_pct)}">${fmtPct(sheetStock.change_pct)}</span>` : "");
   $("#watchToggle").addEventListener("click", e => {
     e.preventDefault();
     let w = [];
