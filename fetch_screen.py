@@ -328,6 +328,28 @@ def sbl_day(d):
                 out[code]=round((num(r[12]) or 0)/1000)
     return out
 
+def daytrade_day(d):
+    """當沖成交量（張）：{code:張}"""
+    out={}
+    j=get_json(f"https://www.twse.com.tw/rwd/zh/dayTrading/TWTB4U?date={d:%Y%m%d}&selectType=All&response=json")
+    if j:
+        for t in j.get("tables",[]):
+            if t.get("fields") and t["fields"][0]=="證券代號":
+                for r in t.get("data") or []:
+                    code=r[0].strip()
+                    if re.fullmatch(r"[1-9]\d{3}",code):
+                        out[code]=round((num(r[3]) or 0)/1000)
+    j=get_json(f"https://www.tpex.org.tw/www/zh-tw/dayTrade/trade?date={d:%Y/%m/%d}&response=json")
+    if j:
+        for t in j.get("tables",[]):
+            f=t.get("fields") or []
+            if t.get("data") and f and "代號" in f[0]:
+                for r in t["data"]:
+                    code=str(r[0]).strip()
+                    if re.fullmatch(r"[1-9]\d{3}",code) and len(r)>3:
+                        out[code]=round((num(r[3]) or 0)/1000)
+    return out
+
 def cost_estimates(filled, chart_days, inst_hist, code):
     """主力成本≈近60日量加權均價；外資/投信成本≈近120日淨買超日收盤加權（推估）。"""
     seg=filled[-60:]
@@ -376,13 +398,13 @@ def main():
     inst=inst_latest(days[-1]); margin=margin_latest(days[-1]); pe=pe_latest(days[-1])
     chart_days=days[-750:]
     def hist_day(day):
-        return day, inst_latest(day), sbl_day(day)
-    inst_hist={}; sbl_hist={}
+        return day, inst_latest(day), sbl_day(day), margin_latest(day), daytrade_day(day)
+    inst_hist={}; sbl_hist={}; margin_hist={}; daytrade_hist={}
     with ThreadPoolExecutor(max_workers=4) as ex:
-        for day,im,sm in ex.map(hist_day,chart_days[-260:]):
-            inst_hist[day]=im; sbl_hist[day]=sm
+        for day,im,sm,mm,dm in ex.map(hist_day,chart_days[-260:]):
+            inst_hist[day]=im; sbl_hist[day]=sm; margin_hist[day]=mm; daytrade_hist[day]=dm
     for day in chart_days[:-260]:
-        inst_hist[day]={}; sbl_hist[day]={}
+        inst_hist[day]={}; sbl_hist[day]={}; margin_hist[day]={}; daytrade_hist[day]={}
     print("法人/借券歷史",len(chart_days),"日",flush=True)
     print("法人",len(inst),"融資券",len(margin),"本益比",len(pe),flush=True)
     stocks=[]
@@ -420,6 +442,10 @@ def main():
             "inst":inst.get(code),"margin":margin.get(code),"pe":pe.get(code),
             "k":[[r[0],r[1],r[2],r[3],round(r[4]/1000)] for r in adj[-750:]],
             "instHist":[(inst_hist[d].get(code) or [None])[0] for d in chart_days],
+            "foreignHist":[(inst_hist[d].get(code) or [None,None])[1] if len(inst_hist[d].get(code) or [])>1 else None for d in chart_days],
+            "trustHist":[(inst_hist[d].get(code) or [None,None,None])[2] if len(inst_hist[d].get(code) or [])>2 else None for d in chart_days],
+            "marginHist":[(margin_hist[d].get(code) or [None])[0] for d in chart_days],
+            "daytradeHist":[daytrade_hist[d].get(code) for d in chart_days],
             "sbl":[sbl_hist[d].get(code) for d in chart_days],
             "cost":cost_estimates(adj, chart_days, inst_hist, code),
             "sig":signals_for(adj),

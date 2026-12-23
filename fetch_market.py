@@ -296,6 +296,10 @@ def main():
     for dt, ids in inst.items():
         fresh.setdefault(dt, {"date": dt})["inst"] = ids
     print(f"  三大法人 TXO {len(inst)} 天")
+    fut_inst = fetch_inst("futContractsDateDown", "TXF", start, end, errors)
+    for dt, ids in fut_inst.items():
+        fresh.setdefault(dt, {"date": dt})["futInst"] = ids
+    print(f"  三大法人 TX期貨 {len(fut_inst)} 天")
     fetch_retail("MTX", "MXF", "mtx", start, end, fresh, errors)
     print(f"  小台散戶 {sum(1 for r in fresh.values() if r.get('mtx'))} 天")
     fetch_retail("TMF", "TMF", "tmf", start, end, fresh, errors)
