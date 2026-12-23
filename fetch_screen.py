@@ -7,7 +7,7 @@
   上櫃：櫃買中心 bulletin/exDailyQ 除權除息計算結果表、bulletin/revivt 減資恢復交易參考價
   係數 = 參考價 / 除權息（或停止買賣）前收盤價；事件日之前價格乘上其後所有係數連乘。
 漲跌%仍以交易所公告漲跌為準，不受還原影響。
-用法：python3 fetch_screen.py [--days 80]
+用法：python3 fetch_screen.py [--days 750] [--full]（預設增量只補新日期）
 訊號以代號字串存於每檔 sig（近10個交易日，每日一組），前端依條件對應。
 """
 import argparse, datetime, json, pathlib, re, sys, time
@@ -365,9 +365,312 @@ def cost_estimates(filled, chart_days, inst_hist, code):
         return round(num/den,2) if den else None
     return {"main":main,"foreign":inst_cost(1),"trust":inst_cost(2)}
 
+# ---------------- 增量抓取（預設） ----------------
+# 先讀現有 data/screen.json(.gz)，只抓最後日期之後的新交易日，
+# 把新K線 append 到每檔 k、法人/借券/融資/當沖歷史 append 到各 Hist 陣列。
+# 還原權息：新事件（除權息/減資）係數乘回事件日之前全部歷史還原價，
+# 與全量向後還原結果一致（價格已四捨五入2位，連乘誤差<0.01元級）。
+# 歷史欄位不存在（舊格式）時一次性回補近260天，之後每班只抓新日期。
+# 任一市場（上市/上櫃）抓不到就中止、保留舊檔，下一班再補，不發布半套資料。
+# --full 走原本全量重抓（修歷史缺口/格式大改時用）。
+
+def load_existing_screen():
+    """讀現有 screen.json / screen.json.gz，取日期最新者（同日取欄位較全者）。"""
+    import gzip as _gzip
+    best = None
+    for name in ("screen.json", "screen.json.gz"):
+        p = ROOT / "data" / name
+        if not p.exists():
+            continue
+        try:
+            if name.endswith(".gz"):
+                d = json.loads(_gzip.open(p, "rt", encoding="utf-8").read())
+            else:
+                d = json.loads(p.read_text(encoding="utf-8"))
+        except Exception as e:
+            print(f"舊 {name} 讀取失敗：{e}", flush=True)
+            continue
+        meta = d.get("meta") or {}
+        if not meta.get("chartDays") or not d.get("stocks"):
+            continue
+        score = (meta["chartDays"][-1],
+                 1 if "foreignHist" in d["stocks"][0] else 0)
+        if best is None or score > best[0]:
+            best = (score, d)
+    return best[1] if best else None
+
+
+def _hist_value(field, code, im, sm, mm, dm):
+    if field == "instHist":
+        v = im.get(code); return v[0] if v else None
+    if field == "foreignHist":
+        v = im.get(code); return v[1] if v and len(v) > 1 else None
+    if field == "trustHist":
+        v = im.get(code); return v[2] if v and len(v) > 2 else None
+    if field == "marginHist":
+        v = mm.get(code); return v[0] if v else None
+    if field == "daytradeHist":
+        return dm.get(code)
+    if field == "sbl":
+        return sm.get(code)
+    return None
+
+
+HIST_FIELDS = ("instHist", "foreignHist", "trustHist",
+               "marginHist", "daytradeHist", "sbl")
+
+
+def incremental_screen(args):
+    """回傳 True=已處理（含中止保留舊檔）；False=無可用舊檔，請走全量。"""
+    old = load_existing_screen()
+    if not old:
+        print("無現有 screen 資料，改全量抓取", flush=True)
+        return False
+    chart_days = [datetime.date.fromisoformat(x)
+                  for x in old["meta"]["chartDays"]]
+    last = chart_days[-1]
+    today = datetime.datetime.now(
+        datetime.timezone(datetime.timedelta(hours=8))).date()
+    cand = []
+    d = last + datetime.timedelta(days=1)
+    while d <= today:
+        if d.weekday() < 5:
+            cand.append(d)
+        d += datetime.timedelta(days=1)
+    day_data = {}   # day -> (tw, tp)
+    for day in cand:
+        tw, tp = twse_day(day), tpex_day(day)
+        if tw and tp:
+            day_data[day] = (tw, tp)
+            print(day, "上市", len(tw), "上櫃", len(tp), flush=True)
+        elif not tw and not tp:
+            print(day, "非交易日或尚未公布，略過", flush=True)
+        else:
+            print(f"{day} 單一市場抓取失敗（上市{'有' if tw else '無'}"
+                  f"／上櫃{'有' if tp else '無'}），中止更新保留舊檔，"
+                  "下一班再補", flush=True)
+            return True
+    new_days = sorted(day_data)
+    stocks_old = old["stocks"]
+    need_backfill = not any("foreignHist" in s for s in stocks_old[:50])
+    # 上一交易日法人歷史大面積缺漏（當天抓取失敗）時補抓那一天
+    patch_days = []
+    if not need_backfill and stocks_old:
+        miss = sum(1 for s in stocks_old
+                   if not s.get("instHist") or s["instHist"][-1] is None)
+        if miss > len(stocks_old) * 0.5:
+            patch_days = [last]
+    if not new_days and not need_backfill and not patch_days:
+        print(f"已是最新（{last}），不需更新", flush=True)
+        return True
+
+    events = {}
+    if new_days:
+        events = adjust_events(last + datetime.timedelta(days=1), new_days[-1])
+        print("新還原事件", sum(len(v) for v in events.values()), "筆、",
+              len(events), "家", flush=True)
+    # 法人/借券/融資/當沖歷史：新日期 +（舊格式回補近260天）+ 缺漏補抓日
+    hist_days = list(new_days) + patch_days
+    if need_backfill:
+        hist_days += chart_days[-260:]
+        print("舊格式無外資/投信/融資/當沖歷史，一次性回補近260天",
+              flush=True)
+    hist_by_day = {}
+    if hist_days:
+        def hist_day(day):
+            return day, inst_latest(day), sbl_day(day), margin_latest(day), daytrade_day(day)
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            for day, im, sm, mm, dm in ex.map(hist_day, sorted(set(hist_days))):
+                hist_by_day[day] = (im, sm, mm, dm)
+    latest_day = new_days[-1] if new_days else last
+    inst = inst_latest(latest_day)
+    margin = margin_latest(latest_day)
+    pe = pe_latest(latest_day)
+    print("法人", len(inst), "融資券", len(margin), "本益比", len(pe),
+          flush=True)
+
+    all_days = chart_days + new_days
+    excess = max(0, len(all_days) - args.days)
+    chart_days2 = all_days[excess:]
+    day_index = {day: i for i, day in enumerate(chart_days)}
+    old_codes = set()
+    stocks = []
+    for s in stocks_old:
+        code = s["code"]; old_codes.add(code)
+        ev = events.get(code) or []
+        factor_all = 1.0
+        for _, f, _ in ev:
+            factor_all *= f
+        k = []
+        for r in s.get("k") or []:
+            if factor_all != 1.0:
+                k.append([round(r[0] * factor_all, 2),
+                          round(r[1] * factor_all, 2),
+                          round(r[2] * factor_all, 2),
+                          round(r[3] * factor_all, 2), r[4]])
+            else:
+                k.append(list(r))
+        raw_last = s.get("close")
+        raw_prev = None
+        latest_row = None
+        for day in new_days:
+            tw, tp = day_data[day]
+            rowv = tw.get(code) or tp.get(code)
+            # 該日還原係數 = 其後所有事件係數連乘
+            f_day = 1.0
+            for ed, f, _ in ev:
+                if ed > day:
+                    f_day *= f
+            raw_prev = raw_last
+            if rowv:
+                o, h, l, c, v, name = rowv[:6]
+                s["name"] = name
+                s["market"] = "上市" if code in tw else "上櫃"
+                k.append([round(o * f_day, 2), round(h * f_day, 2),
+                          round(l * f_day, 2), round(c * f_day, 2),
+                          round(v / 1000)])
+                raw_last = c
+                if day == latest_day:
+                    latest_row = rowv
+            else:
+                # 停牌/未上市該日：以最近收盤填、量0（同全量邏輯，不刪檔保歷史）
+                base = raw_last if raw_last is not None else 0
+                k.append([round(base * f_day, 2)] * 4 + [0])
+        if excess:
+            # k 可能比 chart_days 短（晚上市），依對齊位置裁切
+            k_start = len(chart_days) - (len(k) - len(new_days))
+            drop = max(0, excess - k_start)
+            k = k[drop:]
+        s["k"] = k
+        for field in HIST_FIELDS:
+            arr = list(s.get(field) or [None] * len(chart_days))
+            if len(arr) < len(chart_days):
+                arr = [None] * (len(chart_days) - len(arr)) + arr
+            for day in hist_by_day:
+                if day in day_index:
+                    v = _hist_value(field, code, *hist_by_day[day])
+                    if v is not None or need_backfill:
+                        arr[day_index[day]] = v
+            for day in new_days:
+                arr.append(_hist_value(field, code,
+                                       *hist_by_day.get(day, ({}, {}, {}, {}))))
+            s[field] = arr[excess:]
+        if latest_row:
+            o, h, l, c, v = latest_row[:5]
+            exchg = latest_row[6] if len(latest_row) > 6 else None
+            ev_today = [ref for ed, f, ref in ev if ed == latest_day]
+            if exchg is not None:
+                pc = round(c - exchg, 2)
+            elif ev_today:
+                pc = ev_today[-1]
+            elif len(k) >= 2 and k[-2][4] == 0:
+                pc = c
+            else:
+                pc = raw_prev if raw_prev is not None else c
+            week_c = k[-6][3] if len(k) >= 6 else k[0][3]
+            s.update({
+                "close": c, "chg": round(c - pc, 2),
+                "chgPct": round((c - pc) / pc * 100, 2) if pc else 0,
+                "amp": round((h - l) / pc * 100, 2) if pc else 0,
+                "vol": round(v / 1000),
+                "weekPct": round((c - week_c) / week_c * 100, 2) if week_c else 0,
+                "open": o, "high": h, "low": l, "prev": pc,
+            })
+        closes = [r[3] for r in k]; vols = [r[4] for r in k]
+        s["ma"] = {str(p): (round(sma(closes, p, len(closes) - 1), 2)
+                            if sma(closes, p, len(closes) - 1) else None)
+                   for p in (5, 10, 20, 60)}
+        s["vavg"] = {str(p): (round(sma(vols, p, len(vols) - 1))
+                              if sma(vols, p, len(vols) - 1) else None)
+                     for p in (5, 10, 20, 60)}
+        s["inst"] = inst.get(code)
+        s["margin"] = margin.get(code)
+        s["pe"] = pe.get(code)
+        # 成本推估（同 cost_estimates，改用陣列）
+        seg = k[-60:]
+        tv = sum(r[4] for r in seg)
+        def inst_cost(field):
+            num = den = 0
+            arr = s[field][-120:]; rows = k[-120:]
+            # arr 與 k 尾端對齊（k 較短時取對應尾段）
+            arr = arr[-len(rows):] if len(arr) > len(rows) else arr
+            for r, v in zip(rows[-len(arr):], arr):
+                if v and v > 0:
+                    num += r[3] * v; den += v
+            return round(num / den, 2) if den else None
+        s["cost"] = {
+            "main": round(sum(r[3] * r[4] for r in seg) / tv, 2) if tv else None,
+            "foreign": inst_cost("foreignHist"),
+            "trust": inst_cost("trustHist"),
+        }
+        s["sig"] = signals_for(k)
+        stocks.append(s)
+    # 新上市/新出現代號：以新日期資料建檔累積（k 較短，前端尾端對齊）
+    if new_days:
+        tw, tp = day_data[latest_day]
+        for market, data in (("上市", tw), ("上櫃", tp)):
+            for code, rowv in data.items():
+                if code in old_codes:
+                    continue
+                k = []; raw_last = None; first_idx = None
+                for i, day in enumerate(new_days):
+                    r2 = day_data[day][0].get(code) or day_data[day][1].get(code)
+                    if r2:
+                        if first_idx is None:
+                            first_idx = i
+                        o, h, l, c, v = r2[:5]
+                        k.append([o, h, l, c, round(v / 1000)])
+                        raw_last = c
+                    elif first_idx is not None:
+                        k.append([raw_last] * 4 + [0])
+                o, h, l, c, v, name = rowv[:6]
+                exchg = rowv[6] if len(rowv) > 6 else None
+                pc = round(c - exchg, 2) if exchg is not None else c
+                s = {"code": code, "name": name, "market": market,
+                     "close": c, "chg": round(c - pc, 2),
+                     "chgPct": round((c - pc) / pc * 100, 2) if pc else 0,
+                     "amp": round((h - l) / pc * 100, 2) if pc else 0,
+                     "vol": round(v / 1000), "weekPct": 0,
+                     "open": o, "high": h, "low": l, "prev": pc,
+                     "ma": {str(p): None for p in (5, 10, 20, 60)},
+                     "vavg": {str(p): None for p in (5, 10, 20, 60)},
+                     "inst": inst.get(code), "margin": margin.get(code),
+                     "pe": pe.get(code), "k": k,
+                     "cost": {"main": c, "foreign": None, "trust": None},
+                     "sig": signals_for(k)}
+                for field in HIST_FIELDS:
+                    arr = [None] * len(chart_days)
+                    for day in new_days:
+                        arr.append(_hist_value(
+                            field, code, *hist_by_day.get(day, ({}, {}, {}, {}))))
+                    s[field] = arr[excess:]
+                stocks.append(s)
+                print("新增代號", code, name, flush=True)
+    stocks.sort(key=lambda x: x["code"])
+    out = {"meta": {"date": latest_day.isoformat(),
+                    "days": [x.isoformat() for x in chart_days2[-10:]],
+                    "historyDays": len(chart_days2),
+                    "total": len(stocks),
+                    "chartDays": [x.isoformat() for x in chart_days2],
+                    "source": old["meta"].get("source", ""),
+                    "adjusted": True},
+           "stocks": stocks}
+    p = ROOT / "data" / "screen.json"
+    tmp = ROOT / "data" / "screen.json.tmp"
+    tmp.write_text(json.dumps(out, ensure_ascii=False,
+                              separators=(",", ":")), encoding="utf-8")
+    tmp.replace(p)
+    print("written", p, p.stat().st_size, "stocks", len(stocks),
+          "date", latest_day, "增量新增", len(new_days), "個交易日")
+    return True
+
+
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument("--days",type=int,default=750)
+    ap.add_argument("--full",action="store_true",help="全量重抓（預設增量只補新日期）")
     args=ap.parse_args()
+    if not args.full and incremental_screen(args):
+        return
     # 先列候選日（平日往回多抓 40 天容忍假日），平行抓取後取最近 args.days 個交易日
     cand=[]; d=datetime.date.today()
     while len(cand)<args.days+40:

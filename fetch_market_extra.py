@@ -39,6 +39,8 @@
 交易日對齊：以 data/market.json 的 rows 日期為準（近 3 年）；無 market.json
 時退回近 N 天平日逐日試抓（非交易日官方回空自動略過）。
 可重跑增量合併：已抓到的欄位不重抓，失敗保留舊資料，每 50 天存檔一次。
+增量模式（預設）只補近 30 個交易日的缺口與新日期（舊缺口不每班重抓，
+避免被擋來源拖慢）；--full／--days 才處理更早的缺口。
 
 用法：
   python3 fetch_market_extra.py            # 增量：只補缺的日期/欄位
@@ -68,7 +70,7 @@ def num(s):
         return None
 
 
-def get_json(url, tries=3):
+def get_json(url, tries=3, timeout=40):
     # requests 對證交所大表較穩（urllib 常 IncompleteRead 截斷），無則退回 urllib
     try:
         import requests
@@ -77,11 +79,11 @@ def get_json(url, tries=3):
     for i in range(tries):
         try:
             if requests is not None:
-                r = requests.get(url, headers=UA, timeout=40)
+                r = requests.get(url, headers=UA, timeout=timeout)
                 r.raise_for_status()
                 return r.json()
             req = urllib.request.Request(url, headers=UA)
-            with urllib.request.urlopen(req, timeout=40) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 raw = r.read()
                 if r.headers.get("Content-Encoding") == "gzip":
                     raw = gzip.decompress(raw)
@@ -233,7 +235,7 @@ def fetch_sbl_day(dstr):
     兩市場都成功才回傳，避免只抓到單一市場而低估。
     """
     total_shares, got_twse, got_tpex = 0.0, False, False
-    j = get_json(f"https://www.twse.com.tw/rwd/zh/marginTrading/TWT93U?date={dstr.replace('-','')}&response=json", tries=5)
+    j = get_json(f"https://www.twse.com.tw/rwd/zh/marginTrading/TWT93U?date={dstr.replace('-','')}&response=json", tries=2, timeout=15)
     if j and j.get("data"):
         subtotal, official = 0.0, None
         for r in j["data"]:
@@ -249,7 +251,7 @@ def fetch_sbl_day(dstr):
             got_twse = True
     time.sleep(0.15)
     y, m, dd = dstr.split("-")
-    j = get_json(f"https://www.tpex.org.tw/www/zh-tw/margin/sbl?date={y}/{m}/{dd}&response=json", tries=5)
+    j = get_json(f"https://www.tpex.org.tw/www/zh-tw/margin/sbl?date={y}/{m}/{dd}&response=json", tries=2, timeout=15)
     if j and j.get("tables"):
         subtotal = 0.0
         for r in j["tables"][0].get("data") or []:
@@ -345,7 +347,9 @@ def main():
         if dstr in rows: rows[dstr]["govNet"] = v
     # sbl 不用 screen.json 加總（僅普通股、漏 ETF 會低估），改下方直抓
 
-    need = [d for d in days if args.full or any(
+    # 增量預設只看近 30 個交易日；--full/--days 明確指定才往前補舊缺口
+    scan_days = days if (args.full or args.days) else days[-30:]
+    need = [d for d in scan_days if args.full or any(
         rows[d].get(f) is None for f in ("foreignNet", "trustNet", "dealerNet", "marginBal", "shortBal"))]
     print(f"交易日 {len(days)} 天（{days[0]} ~ {days[-1]}），需抓 {len(need)} 天", flush=True)
 
@@ -361,7 +365,7 @@ def main():
             time.sleep(0.05)
     # 融資維持率逐日抓兩張全市場大表：預設只補最近 250 個交易日缺口，
     # --full 補全部（近3年）；已抓到的不重抓（--full 亦只補缺，避免覆寫好值）。
-    mm_days = days if args.full else days[-250:]
+    mm_days = days if args.full else (days[-250:] if args.days else days[-30:])
     need_mm = [d for d in mm_days if rows[d].get("marginMaint") is None]
     if need_mm:
         print(f"融資維持率補齊 {len(need_mm)} 天（{need_mm[0]} ~ {need_mm[-1]}）", flush=True)
@@ -374,16 +378,16 @@ def main():
                 if done % 25 == 0:
                     save(rows); print(f"  marginMaint {done}/{len(need_mm)}", flush=True)
         save(rows)
-    # sbl 逐日直抓兩市場大表：預設只補近 260 天缺口並覆寫最近 5 天
-    # （每日排程不重抓整段）；--sbl-days N 強制覆寫最近 N 天
+    # sbl 逐日直抓兩市場大表：預設只補近 30 天缺口並覆寫最新 1 天
+    # （當日值可能盤後修正）；--sbl-days N 強制覆寫最近 N 天
     # （一次性修正舊普通股加總值）；--full 覆寫全部。失敗保留舊值。
     if args.full:
         need_sbl = days
     elif args.sbl_days:
         need_sbl = days[-args.sbl_days:]
     else:
-        need_sbl = sorted({d for d in days[-260:] if rows[d].get("sbl") is None}
-                          | set(days[-5:]))
+        need_sbl = sorted({d for d in days[-30:] if rows[d].get("sbl") is None}
+                          | set(days[-1:]))
     if need_sbl:
         print(f"sbl 直抓覆寫 {len(need_sbl)} 天", flush=True)
         done = 0

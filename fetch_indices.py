@@ -15,9 +15,12 @@
   {"otc":{"name":"櫃買指數","rows":[[date,o,h,l,c,amountYi],...]},
    "tx":{"name":"台股期貨","rows":[[date,o,h,l,c,volume],...]}}
 保留近3年+45天（MA緩衝）。重跑合併更新，不覆寫已抓金額。
+增量模式（預設）：先讀現有 data/indices.json，只抓最後日期往前 7 天
+重疊區間到今天（補缺口與金額），抓不到保留舊資料；--full 全量重抓。
 
-用法：python3 fetch_indices.py
+用法：python3 fetch_indices.py [--full]
 """
+import argparse
 import csv
 import io
 import json
@@ -166,30 +169,57 @@ def fetch_tx(start, end):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--full", action="store_true", help="全量重抓近3年（預設增量只補缺口）")
+    args = ap.parse_args()
     today = datetime.now(TAIPEI).date()
-    start = today - timedelta(days=KEEP_DAYS)
+    keep_start = today - timedelta(days=KEEP_DAYS)
     old = {}
     if os.path.exists(OUT):
-        with open(OUT, encoding="utf-8") as f:
-            old = json.load(f)
+        try:
+            with open(OUT, encoding="utf-8") as f:
+                old = json.load(f)
+        except Exception as e:  # noqa: BLE001 - 舊檔壞掉才全量重建
+            print(f"舊 indices.json 讀取失敗，改全量抓取：{e}")
 
     result = {}
     for key, name, fetcher in (("otc", "櫃買指數", fetch_otc),
                                ("tx", "台股期貨", fetch_tx)):
         merged = {r[0]: r for r in old.get(key, {}).get("rows", [])}
-        fresh = fetcher(start, today)
+        if args.full or not merged:
+            start = keep_start
+        else:
+            # 增量：最後日期往前重疊 7 天（補金額/修正），缺口再大也涵蓋到今天；
+            # 近 60 天內有金額缺漏時再往前延伸到最早缺漏日
+            start = date.fromisoformat(max(merged)) - timedelta(days=7)
+            recent_missing = [dt for dt in sorted(merged)[-60:]
+                              if merged[dt][5] is None]
+            if recent_missing:
+                start = min(start, date.fromisoformat(recent_missing[0]))
+            start = max(start, keep_start)
+        print(f"{name} 抓取 {start} ~ {today}（{'全量' if args.full or not merged else '增量'}）")
+        try:
+            fresh = fetcher(start, today)
+        except Exception as e:  # noqa: BLE001 - 單一來源被擋保留舊資料，下一班再補
+            print(f"{name} 抓取失敗，保留舊資料 {len(merged)} 筆：{e}")
+            fresh = {}
         for dt, r in fresh.items():
             if r[5] is None and dt in merged and merged[dt][5] is not None:
                 r[5] = merged[dt][5]  # 保留先前抓到的金額
             merged[dt] = r
         rows = [merged[dt] for dt in sorted(merged)
-                if dt >= start.isoformat()]
+                if dt >= keep_start.isoformat()]
         result[key] = {"name": name, "rows": rows}
-        print(f"{name}: {len(rows)} 筆，{rows[0][0]} ~ {rows[-1][0]}，"
-              f"最新 {rows[-1]}")
+        if rows:
+            print(f"{name}: {len(rows)} 筆，{rows[0][0]} ~ {rows[-1][0]}，"
+                  f"最新 {rows[-1]}")
+        else:
+            print(f"{name}: 無資料")
 
-    with open(OUT, "w", encoding="utf-8") as f:
+    tmp = OUT + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, OUT)
     print(f"已寫入 {OUT}")
 
 

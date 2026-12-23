@@ -18,8 +18,10 @@
       微台 TMF 自 2024-07-29 上市，此前無資料留空。
 
 期交所下載查詢範圍上限約一個月，結束日不可為未來日，故以 28 天分段抓取。
-結果合併進 data/market.json（逐日一列，保留近 3 年多），每天排程只抓最近
-40 天合併更新；--full 抓滿 3 年（首次建置用）。
+結果合併進 data/market.json（逐日一列，保留近 3 年多）。增量模式（預設）：
+先讀現有 data/market.json，只抓最後日期往前 7 天重疊區間到今天補缺口，
+抓不到的欄位保留舊值；--days 為回抓上限（workflow 傳 40 亦增量）；
+--full 抓滿 3 年（首次建置／修歷史缺口用）。
 
 用法：
   python3 fetch_market.py            # 每天更新：最近 40 天合併
@@ -155,9 +157,13 @@ def fetch_taiex(start, end, rows_by_date, errors):
         j = None
         for host in ("query1", "query2"):
             try:
+                p1 = int(datetime(start.year, start.month, start.day,
+                                  tzinfo=TAIPEI).timestamp()) - 2 * 86400
+                p2 = int(datetime(end.year, end.month, end.day,
+                                  tzinfo=TAIPEI).timestamp()) + 2 * 86400
                 raw = fetch_bytes(
                     f"https://{host}.finance.yahoo.com/v8/finance/chart/%5ETWII"
-                    "?range=5y&interval=1d", timeout=30)
+                    f"?period1={p1}&period2={p2}&interval=1d", timeout=30)
                 j = json.loads(raw.decode())
                 break
             except Exception:  # noqa: BLE001
@@ -274,7 +280,6 @@ def main():
     today = datetime.now(TAIPEI).date()
     # 期交所結束日不可為未來；用今天，假日無資料的段會回空表頭，屬正常
     end = today - timedelta(days=args.offset_days)
-    start = end - timedelta(days=(KEEP_DAYS if args.full else args.days))
 
     existing = {}
     if os.path.exists(OUT):
@@ -285,6 +290,21 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"舊 market.json 讀取失敗，重新建立：{e}", file=sys.stderr)
 
+    if args.full or not existing:
+        start = end - timedelta(days=KEEP_DAYS if args.full else args.days)
+    else:
+        # 增量：最後日期往前重疊 7 天補缺口/修正；缺口比 --days 大時
+        # 仍從最後日期抓起（不漏天），上限 KEEP_DAYS
+        last = date.fromisoformat(max(existing))
+        start = max(last - timedelta(days=7),
+                    end - timedelta(days=KEEP_DAYS))
+        # 近 14 天內有欄位缺漏（pc/inst 等未齊）時往前延伸到最早缺漏日
+        for dt in sorted(existing)[-14:]:
+            r = existing[dt]
+            if any(r.get(k) is None for k in
+                   ("close", "pcMacro", "inst", "futInst", "mtx", "tmf")):
+                start = min(start, date.fromisoformat(dt))
+                break
     fresh = {}
     errors = []
     print(f"抓取 {start} ~ {end} ...")
