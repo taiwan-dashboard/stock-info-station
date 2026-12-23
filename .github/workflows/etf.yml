@@ -34,6 +34,10 @@ jobs:
       - name: 抓取ETF清單與殖利率年化報酬
         run: python3 fetch_etf.py
 
+      - name: 抓取ETF成分股（各投信官網，失敗保留舊資料）
+        if: always()
+        run: python3 fetch_etf_holdings.py || true
+
       - name: 有變更才 commit data/etf.json
         if: always()
         run: |
