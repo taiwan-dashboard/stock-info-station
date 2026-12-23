@@ -150,6 +150,12 @@
   .radar-field b{color:#fff; font-size:18px}
   .radar-field.wide{grid-column:1/-1}
   .meta{color:var(--muted); font-size:12.5px; margin:2px 0 10px}
+.hcard{background:#000;border:1px solid #3a3222;border-radius:12px;padding:12px;margin-bottom:12px}
+.hlab{flex:1;color:#9a8f74;font-size:14px}
+.hdel{background:none;border:1px solid #3a3222;border-radius:8px;color:#ff5a5a;padding:0 12px}
+.hcell{flex:1;background:#1c1710;border:1px solid #3a3222;border-radius:12px;padding:12px 8px;text-align:center;min-width:0}
+.hcell div{color:#9a8f74;font-size:13px}.hcell b{font-size:18px;word-break:break-all}
+.calcres{display:none;position:absolute;left:0;right:0;top:100%;z-index:20;background:#241e12;border:1px solid #c9a86a;border-radius:8px;max-height:280px;overflow:auto}
   .controls{display:flex; flex-direction:column; gap:8px; margin-bottom:10px}
   .seg{display:flex; gap:6px}
   .seg button{flex:1; background:var(--card); color:var(--muted); border:1px solid var(--border);
@@ -1059,13 +1065,28 @@ async function loadData(){
 }
 
 document.addEventListener("input", e => {
-  const inpEl = e.target.closest("[data-calc-search]"); if(!inpEl) return;
-  const i = inpEl.dataset.calcSearch, box = document.querySelector(`[data-calc-results="${i}"]`);
+const holdShares = e.target.closest("[data-hsh]");
+if(holdShares){ const hi = +holdShares.dataset.hsh;
+const hl = holdShares.dataset.holdList === "1" ? etfHold2 : etfHold;
+if(hl[hi]) hl[hi].shares = holdShares.value === "" ? "" : +holdShares.value;
+saveHold(); updHold(); return; }
+const holdAvg = e.target.closest("[data-hav]");
+if(holdAvg){ const hi = +holdAvg.dataset.hav;
+const hl = holdAvg.dataset.holdList === "1" ? etfHold2 : etfHold;
+if(hl[hi]) hl[hi].avg = holdAvg.value === "" ? "" : +holdAvg.value;
+saveHold(); updHold(); return; }
+const holdPlanInp = e.target.closest("[data-hold-plan]");
+if(holdPlanInp){ const k = holdPlanInp.dataset.holdPlan;
+holdPlan[k] = holdPlanInp.value === "" ? "" : Math.max(0, +holdPlanInp.value||0);
+saveHoldPlan(); holdPlanResult = null;
+const pr = document.getElementById("holdPlanResult"); if(pr) pr.innerHTML = ""; return; }
+const inpEl = e.target.closest("[data-calc-search]"); if(!inpEl) return;
+  const i = inpEl.dataset.calcSearch, box = inpEl.parentElement.querySelector(".calcres") || document.querySelector(`[data-calc-results="${i}"]`);
   const q = inpEl.value.trim();
   if(!q){ box.style.display = "none"; return; }
-  const hits = (ETF?.rows||[]).filter(r => r.code.includes(q) || r.name.includes(q)).slice(0, 30);
+  const hits = (ETF?.rows||[]).filter(r => r.code.startsWith(q) || r.name.includes(q)).sort((a,b)=>(b.code.startsWith(q)-a.code.startsWith(q))||a.code.localeCompare(b.code)).slice(0, 20);
   box.innerHTML = hits.length ? hits.map(r =>
-    `<div data-calc-pick="${i}" data-code="${esc(r.code)}" style="padding:12px;font-size:17px;border-bottom:1px solid #3a3222"><b>${esc(r.code)}</b> ${esc(r.name)}</div>`).join("")
+    `<div data-calc-pick="${i}" data-hold-list="${inpEl.dataset.holdList||""}" data-code="${esc(r.code)}" style="padding:12px;font-size:17px;border-bottom:1px solid #3a3222"><b>${esc(r.code)}</b> ${esc(r.name)}</div>`).join("")
     : `<div style="padding:12px;color:#9a8f74">查無標的</div>`;
   box.style.display = "block";
 });
@@ -1160,12 +1181,29 @@ $("#main").addEventListener("click", e => {
     return;
   }
   const calcPick = e.target.closest("[data-calc-pick]");
-  if(calcPick){ calcRows[+calcPick.dataset.calcPick].code = calcPick.dataset.code; renderETF(); return; }
+  if(calcPick){ if(etfKind==="庫存計算"){ const y = window.scrollY;
+      const hl = calcPick.dataset.holdList === "1" ? etfHold2 : etfHold;
+      if(hl[+calcPick.dataset.calcPick]) hl[+calcPick.dataset.calcPick].code = calcPick.dataset.code;
+      saveHold(); renderETF(); window.scrollTo(0, y); }
+    else { calcRows[+calcPick.dataset.calcPick].code = calcPick.dataset.code; renderETF(); } return; }
   const calcScen = e.target.closest("[data-calc-scen]");
-  if(calcScen){ calcScenario = calcScen.dataset.calcScen; renderETF(); return; }
-  if(e.target.closest("[data-calc-add]")){ calcRows.push({code:"", pct:10}); renderETF(); return; }
+  if(calcScen){ calcScenario = calcScen.dataset.calcScen; const y = window.scrollY; renderETF(); window.scrollTo(0, y); return; }
+  if(e.target.closest("[data-calc-add]")){ if(etfKind==="庫存計算"){ const y = window.scrollY;
+      const addBtnEl = e.target.closest("[data-calc-add]");
+      const fromBottom = addBtnEl.dataset.holdList === "1";
+      (fromBottom ? etfHold2 : etfHold).push({code:"",shares:"",avg:""}); saveHold(); renderETF();
+      if(fromBottom){ const cards = document.querySelectorAll('[data-hold-card-list="1"]');
+        cards[cards.length-1]?.scrollIntoView({block:"center"}); }
+      else window.scrollTo(0, y); }
+    else { calcRows.push({code:"", pct:10}); renderETF(); } return; }
   const calcDel = e.target.closest("[data-calc-del]");
-  if(calcDel){ calcRows.splice(+calcDel.dataset.calcDel, 1); if(!calcRows.length) calcRows.push({code:"", pct:50}); renderETF(); return; }
+  if(calcDel){ if(etfKind==="庫存計算"){ const y = window.scrollY;
+      const hl = calcDel.dataset.holdList === "1" ? etfHold2 : etfHold;
+      hl.splice(+calcDel.dataset.calcDel,1);
+      if(!hl.length) hl.push({code:"",shares:"",avg:""}); saveHold(); renderETF(); window.scrollTo(0, y); }
+    else { calcRows.splice(+calcDel.dataset.calcDel, 1); if(!calcRows.length) calcRows.push({code:"", pct:50}); renderETF(); }
+    return; }
+  if(e.target.closest("[data-hold-plan-run]")){ runHoldPlan(); return; }
   if(e.target.closest("[data-calc-run]")){
     const picked = calcRows.filter(r => r.code);
     const totalPct = picked.reduce((a,r) => a + (+r.pct||0), 0);
@@ -2701,31 +2739,35 @@ function renderUS(){
 
 
 let calcScenario = "stable";
-function calcSeries(rate){
+function calcSeries(rate, init, monthly, years){
+  init = init ?? calcInit; monthly = monthly ?? calcMonthly; years = years ?? calcYears;
   const m = Math.pow(1 + rate/100, 1/12) - 1, pts = [];
-  let bal = calcInit;
-  for(let i=0;i<=calcYears*12;i++){
-    pts.push([calcInit + calcMonthly*i, bal]);
-    bal = bal*(1+m) + calcMonthly;
+  let bal = init;
+  for(let i=0;i<=years*12;i++){
+    pts.push([init + monthly*i, bal]);
+    bal = bal*(1+m) + monthly;
   }
   return pts;
 }
-function calcResultHTML(){
+function calcResultHTML(sim){
+  sim = sim || {init:calcInit, monthly:calcMonthly, years:calcYears, rate:calcResult.rate,
+    picked:calcRows.filter(r=>r.code).map(r=>({code:r.code, w:+r.pct||0}))};
   const mult = {cons:0.7, stable:1, better:1.3}[calcScenario];
-  const rate = calcResult.rate * mult;
-  const pts = calcSeries(rate), all = calcSeries(calcResult.rate*1.3);
+  const rate = sim.rate * mult;
+  const pts = calcSeries(rate, sim.init, sim.monthly, sim.years), all = calcSeries(sim.rate*1.3, sim.init, sim.monthly, sim.years);
   const W=680,H=300,L=8,R=64,T=14,B=30, maxV=Math.max(...all.map(p=>p[1]))*1.05;
-  const X=i=>L+(W-L-R)*i/(pts.length-1), Y=v=>T+(H-T-B)*(1-v/maxV);
+  const X=i=>L+(W-L-R)*i/Math.max(1,pts.length-1), Y=v=>T+(H-T-B)*(1-v/maxV);
   const line=(arr,idx)=>arr.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(p[idx]).toFixed(1)).join(" ");
   const fmtW=v=>v>=10000?(v/10000).toFixed(v>=1000000?0:1)+"萬元":Math.round(v).toLocaleString()+"元";
   const scen=(k,label)=>`<button data-calc-scen="${k}" style="padding:7px 16px;border:none;border-radius:8px;font-size:15px;background:${calcScenario===k?"#c9a86a":"transparent"};color:${calcScenario===k?"#1a1408":"#9a8f74"};font-weight:${calcScenario===k?"800":"400"}">${label}</button>`;
   const fv=pts[pts.length-1][1], invested=pts[pts.length-1][0];
   const totalRet=(fv/invested-1)*100;
   // 歷史回測：組合月報酬（價格）
-  const picked=calcRows.filter(r=>r.code), tot=picked.reduce((a,r)=>a+(+r.pct||0),0)||1;
+  const picked=sim.picked, tot=picked.reduce((a,r)=>a+(+r.w||0),0)||1;
   const histMap={};
   picked.forEach(r=>{ const etf=ETF.rows.find(x=>x.code===r.code);
-    (etf?.hist||[]).forEach(([ym,c])=>{ (histMap[ym]=histMap[ym]||[]).push([c,(+r.pct||0)/tot]); }); });
+    const byYm={}; (etf?.hist||[]).forEach(([ym,c])=>{ byYm[ym]=c; });
+    Object.entries(byYm).forEach(([ym,c])=>{ (histMap[ym]=histMap[ym]||[]).push([c,(+r.w||0)/tot]); }); });
   const yms=Object.keys(histMap).sort();
   const idx=[]; let base=null;
   yms.forEach(ym=>{ const parts=histMap[ym]; if(parts.length<picked.length) return;
@@ -2745,7 +2787,7 @@ function calcResultHTML(){
       <path d="${line(pts,0)}" fill="none" stroke="#4da3ff" stroke-width="2.5"/>
       <text x="${W-R+6}" y="${Y(maxV/1.05)+5}" fill="#9a8f74" font-size="15">${fmtW(maxV/1.05)}</text>
       <text x="${L}" y="${H-6}" fill="#9a8f74" font-size="15">第1年</text>
-      <text x="${W-R-52}" y="${H-6}" fill="#9a8f74" font-size="15">第${calcYears}年</text>
+      <text x="${W-R-52}" y="${H-6}" fill="#9a8f74" font-size="15">第${sim.years}年</text>
     </svg>
     <div style="color:#9a8f74;margin:10px 0 8px">未來資產預估</div>
     <div style="display:flex;gap:10px">
@@ -2761,19 +2803,22 @@ function calcResultHTML(){
     <div style="color:#9a8f74;font-size:13px;margin-top:12px">保守＝年化報酬×0.7、較佳＝×1.3；年化報酬以各檔年化報酬＋年殖利率加權，配息再投入估算，不保證未來績效。</div>
   </div>`;
 }
+const etfInp="width:100%;padding:12px;border-radius:8px;border:1px solid #3a3222;background:#1c1710;color:#fff;font-size:18px;box-sizing:border-box";
+const etfSelName=c=>{const r=(ETF?.rows||[]).find(x=>x.code===c);return r?r.code+" "+r.name:"";};
+const etfTab = k => `<button data-etf-kind="${k}" style="flex:1 1 0;min-width:0;text-align:center;padding:10px 0;font-size:16px;white-space:nowrap;background:none;border:none;border-bottom:3px solid ${etfKind===k?"#c9a86a":"transparent"};color:#fff;font-weight:${etfKind===k?800:400}">${k}</button>`;
 let calcRows = [{code:"", pct:50}, {code:"", pct:50}];
 let calcInit = 10000, calcMonthly = 1000, calcYears = 10, calcResult = null;
 function renderEtfCalc(){
-  const tab = k => `<button data-etf-kind="${k}" style="flex:1;padding:10px 0;font-size:17px;background:none;border:none;border-bottom:3px solid ${etfKind===k?"#c9a86a":"transparent"};color:#ffffff;font-weight:${etfKind===k?"800":"400"}">${k}</button>`;
-  const selName = code => { const r=(ETF?.rows||[]).find(x=>x.code===code); return r?r.code+" "+r.name:""; };
-  const inp = "width:100%;padding:12px;border-radius:8px;border:1px solid #3a3222;background:#1c1710;color:#fff;font-size:18px;box-sizing:border-box";
-  $("#main").innerHTML = `<div style="display:flex;border-bottom:1px solid #3a3222">${tab("自選ETF")}${tab("股票型")}${tab("債券型")}${tab("存股計算")}</div>
+  const tab = etfTab;
+  const selName = etfSelName;
+  const inp = etfInp;
+  $("#main").innerHTML = `<div style="display:flex;border-bottom:1px solid #3a3222">${tab("自選ETF")}${tab("股票型")}${tab("債券型")}${tab("存股計算")}${tab("庫存計算")}</div>
   <div style="padding:16px 8px">
     <div style="font-size:19px;font-weight:800;margin-bottom:12px">Step 1. 選擇標的</div>
     <div style="display:flex;color:#9a8f74;font-size:14px;margin-bottom:6px"><span style="flex:2">投資標的</span><span style="flex:1;text-align:right">配置比例（單檔最低10%）</span></div>`
     + calcRows.map((r,i) => `<div style="display:flex;gap:10px;margin-bottom:6px">
         <span style="flex:2;position:relative"><input data-calc-search="${i}" value="${esc(selName(r.code))}" placeholder="查詢代號或名稱" style="${inp}">
-        <span data-calc-results="${i}" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:20;background:#241e12;border:1px solid #c9a86a;border-radius:8px;max-height:280px;overflow:auto"></span></span>
+        <span data-calc-results="${i}" class="calcres"></span></span>
         <span style="flex:1;display:flex;align-items:center;gap:4px"><input data-calc-pct="${i}" type="number" value="${r.pct}" style="${inp};text-align:right">%</span>
         <button data-calc-del="${i}" style="background:none;border:1px solid #3a3222;border-radius:8px;color:#ff5a5a;font-size:16px;padding:0 12px">刪除</button>
       </div><div style="color:#9a8f74;font-size:14px;margin-bottom:12px">${Math.round(calcMonthly*r.pct/100).toLocaleString()}元/-</div>`).join("")
@@ -2781,19 +2826,116 @@ function renderEtfCalc(){
     <div style="border-top:2px dashed #3a3222;margin:18px 0"></div>
     <div style="font-size:19px;font-weight:800;margin-bottom:12px">Step 2. 投資方式（幣別：台幣）</div>
     <div style="display:flex;gap:10px">
-      <label style="flex:1;color:#9a8f74;font-size:14px">期初投入(元)<input data-calc-init type="number" value="${calcInit}" style="${inp};margin-top:6px"></label>
-      <label style="flex:1;color:#9a8f74;font-size:14px">每月定額(元)<input data-calc-monthly type="number" value="${calcMonthly}" style="${inp};margin-top:6px"></label>
-      <label style="flex:1;color:#9a8f74;font-size:14px">投資期間(年)<input data-calc-years type="number" value="${calcYears}" style="${inp};margin-top:6px"></label>
+      <label class="hlab">期初投入(元)<input data-calc-init type="number" value="${calcInit}" style="${inp};margin-top:6px"></label>
+      <label class="hlab">每月定額(元)<input data-calc-monthly type="number" value="${calcMonthly}" style="${inp};margin-top:6px"></label>
+      <label class="hlab">投資期間(年)<input data-calc-years type="number" value="${calcYears}" style="${inp};margin-top:6px"></label>
     </div>
     <button data-calc-run style="width:100%;margin-top:24px;padding:16px;border:none;border-radius:10px;background:#c9a86a;color:#1a1408;font-size:20px;font-weight:800">投資試算</button>`
     + (calcResult ? calcResultHTML() : "")
     + `</div>`;
 }
+
+function loadHold(key){try{const v=JSON.parse(localStorage.getItem(key)||"[]");
+if(Array.isArray(v)&&v.length)return v.map(r=>({code:r.code||"",shares:r.shares??"",avg:r.avg??""}));}catch(e){}
+return[{code:"",shares:"",avg:""}];}
+let etfHold=loadHold("etfHoldings");
+let etfHold2=loadHold("etfHoldings2");
+function saveHold(){localStorage.setItem("etfHoldings",JSON.stringify(etfHold));
+localStorage.setItem("etfHoldings2",JSON.stringify(etfHold2));}
+let holdPlan=(()=>{try{const v=JSON.parse(localStorage.getItem("etfHoldPlan")||"null");
+if(v&&typeof v==="object")return{monthly:v.monthly??1000,years:v.years??10};}catch(e){}
+return{monthly:1000,years:10};})();
+let holdPlanResult=null;
+function saveHoldPlan(){localStorage.setItem("etfHoldPlan",JSON.stringify(holdPlan));}
+function etfLast(r){const b=r?.bars||[];return b.length?{price:b[b.length-1][4],date:b[b.length-1][0]}
+:{price:r?.price??null,date:(ETF?.updated||"").slice(0,10)};}
+function holdCalc(r){const etf=(ETF?.rows||[]).find(x=>x.code===r.code),{price,date}=etfLast(etf);
+const sh=(+r.shares||0)*1000,avg=+r.avg||0;
+if(!etf||price==null||!(sh>0)||!(avg>0))return{etf,price,date,ok:false};
+const value=price*sh,cost=avg*sh,profit=value-cost;
+return{etf,price,date,ok:true,value,cost,profit,pct:profit/cost*100};}
+const hMoney=v=>(v>0?"+":"")+Math.round(v).toLocaleString("en-US");
+const hColor=v=>v>0?"#ff5a5a":v<0?"#2ecc71":"#fff";
+const hNote=t=>`<span style="color:#9a8f74">${t}</span>`;
+function holdRes(r){const c=holdCalc(r);
+if(!r.code)return hNote("點選ETF後輸入張數與均價");
+if(!c.etf)return hNote("查無此ETF");
+if(c.price==null)return hNote("尚無現價資料");
+if(!c.ok)return hNote(`現價 ${c.price.toFixed(2)}（${c.date}）· 請輸入張數與均價`);
+return `${hNote("現價")} <b>${c.price.toFixed(2)}</b>${hNote("（"+c.date+"）")}　${hNote("市值")} <b>${Math.round(c.value).toLocaleString("en-US")}元</b>　${hNote("成本")} <b>${Math.round(c.cost).toLocaleString("en-US")}元</b><br>${hNote("損益")} <b style="color:${hColor(c.profit)}">${hMoney(c.profit)}元（${c.pct>0?"+":""}${c.pct.toFixed(2)}%）</b>`;}
+function holdTot(){let value=0,cost=0,n=0;
+[...etfHold,...etfHold2].forEach(r=>{const c=holdCalc(r);if(c.ok){value+=c.value;cost+=c.cost;n++;}});
+const profit=value-cost,pct=cost?profit/cost*100:null;
+const cell=(l,v,col)=>`<div class="hcell"><div>${l}</div><b style="color:${col||"#fff"}">${v}</b></div>`;
+return `<div style="display:flex;gap:8px">${cell("總市值",Math.round(value).toLocaleString("en-US")+"元")}${cell("總成本",Math.round(cost).toLocaleString("en-US")+"元")}${cell("總損益",hMoney(profit)+"元",hColor(profit))}${cell("總損益%",pct==null?"--":(pct>0?"+":"")+pct.toFixed(2)+"%",hColor(profit))}</div><div style="color:#9a8f74;font-size:13px;margin-top:10px">共${n}檔；1張＝1,000股，未含手續費/交易稅。</div>`;}
+function holdPlanCalc(){
+let value=0,weighted=0,n=0;const pickMap={};
+[...etfHold,...etfHold2].forEach(r=>{const c=holdCalc(r);if(c.ok){value+=c.value;n++;
+weighted+=c.value*((c.etf.cagr||0)+(c.etf.yield12||0));
+pickMap[r.code]=(pickMap[r.code]||0)+c.value;}});
+const picked=Object.entries(pickMap).map(([code,w])=>({code,w}));
+if(!n||!(value>0))return null;
+const rate=weighted/value;
+const monthly=Math.max(0,+holdPlan.monthly||0);
+const years=Math.max(0,+holdPlan.years||0),months=Math.round(years*12);
+const initial=value;
+const m=rate>-100?Math.pow(1+rate/100,1/12)-1:0;
+const fv=initial*Math.pow(1+m,months)+(m?monthly*((Math.pow(1+m,months)-1)/m)*(1+m):monthly*months);
+const invested=initial+monthly*months;
+return{value,rate,monthly,years,initial,fv,invested,profit:fv-invested,n,picked};}
+function holdPlanHTML(){
+if(!holdPlanResult)return "";
+const r=holdPlanResult;
+if(r.empty)return `<div style="color:#9a8f74;font-size:15px;margin-top:14px">請先輸入庫存（代號、張數、買入均價），再按投資試算。</div>`;
+return calcResultHTML({init:r.initial,monthly:r.monthly,years:r.years,rate:r.rate,picked:r.picked});}
+function runHoldPlan(){const r=holdPlanCalc();
+holdPlanResult=r||{empty:true};
+const el=document.getElementById("holdPlanResult");
+if(el)el.innerHTML=holdPlanHTML();}
+function updHold(){[etfHold,etfHold2].forEach((list,li)=>list.forEach((r,i)=>{
+document.querySelectorAll(`[data-hold-res="${li}-${i}"]`).forEach(el=>{el.innerHTML=holdRes(r);});}));
+const t=document.getElementById("holdTotals");if(t)t.innerHTML=holdTot();
+if(holdPlanResult){holdPlanResult=null;
+const pr=document.getElementById("holdPlanResult");if(pr)pr.innerHTML="";}}
+function renderHoldings(){const tab=etfTab;
+const tabs=`<div style="display:flex;border-bottom:1px solid #3a3222">${tab("自選ETF")}${tab("股票型")}${tab("債券型")}${tab("存股計算")}${tab("庫存計算")}</div>`;
+if(!ETF?.rows?.length){$("#main").innerHTML=tabs+`<div class="empty">ETF資料載入中…</div>`;return;}
+const selName=etfSelName;
+const inp=etfInp;
+const dataDate=ETF.rows.reduce((m,r)=>{const d=etfLast(r).date;return d>m?d:m;},"");
+const holdCard=(r,i,list)=>`<div class="hcard" data-hold-card-list="${list}">
+<div style="display:flex;gap:10px"><span style="flex:1;position:relative;min-width:0"><input data-calc-search="${i}" data-hold-list="${list}" value="${esc(selName(r.code))}" placeholder="查詢代號或名稱" style="${inp}"><span data-calc-results="${i}" class="calcres"></span></span>
+<button data-calc-del="${i}" data-hold-list="${list}" class="hdel">刪除</button></div>
+<div style="display:flex;gap:10px;margin-top:10px">
+<label class="hlab">持有張數（張）<input data-hsh="${i}" data-hold-list="${list}" type="number" value="${esc(r.shares)}" placeholder="1" style="${inp};margin-top:6px;text-align:right"></label>
+<label class="hlab">買入均價（元）<input data-hav="${i}" data-hold-list="${list}" type="number" value="${esc(r.avg)}" placeholder="50" style="${inp};margin-top:6px;text-align:right"></label></div>
+<div data-hold-res="${list}-${i}" style="font-size:16px;line-height:1.7;margin-top:10px">${holdRes(r)}</div></div>`;
+const holdCards=etfHold.map((r,i)=>holdCard(r,i,0)).join("");
+const holdCards2=etfHold2.map((r,i)=>holdCard(r,i,1)).join("");
+const addBtn=list=>`<button data-calc-add data-hold-list="${list}" style="background:none;border:none;color:#7db8ff;font-size:17px;padding:8px">＋ 新增庫存</button>`;
+$("#main").innerHTML=tabs+`<div style="padding:16px 8px">
+<div style="font-size:19px;font-weight:800">Step 1. 庫存</div>
+<div style="color:#9a8f74;font-size:14px;margin-bottom:12px">現價＝最新收盤，資料日 ${esc(dataDate||(ETF.updated||"").slice(0,10))}；張數單位「張」，1張＝1,000股</div>`
++holdCards+addBtn(0)+
+`<div style="border-top:2px dashed #3a3222;margin:18px 0"></div>
+<div style="font-size:19px;font-weight:800">Step 2. 庫存總計</div>
+<div id="holdTotals">${holdTot()}</div>
+<div style="border-top:2px dashed #3a3222;margin:18px 0"></div>
+<div style="font-size:19px;font-weight:800">新增庫存</div>
+<div style="color:#9a8f74;font-size:14px;margin-bottom:12px">下方是另一份庫存，與上方分開輸入，一起計入 Step 2 總計與投資試算</div>`
++holdCards2+addBtn(1)+`<div style="border-top:2px dashed #3a3222;margin:18px 0"></div>
+<div style="display:flex;gap:10px">
+<label class="hlab">每月定額(元)<input data-hold-plan="monthly" type="number" min="0" value="${esc(holdPlan.monthly)}" style="${inp};margin-top:6px"></label>
+<label class="hlab">投資期間(年)<input data-hold-plan="years" type="number" min="0" value="${esc(holdPlan.years)}" style="${inp};margin-top:6px"></label>
+</div>
+<button data-hold-plan-run style="width:100%;margin-top:24px;padding:16px;border:none;border-radius:10px;background:#c9a86a;color:#1a1408;font-size:20px;font-weight:800">投資試算</button>
+<div id="holdPlanResult">${holdPlanHTML()}</div></div>`;}
 let etfKind = "股票型", etfSort = "yield12", etfQuery = "";
 let etfSelectMode = false, etfSelected = new Set();
 let etfWatch = new Set(JSON.parse(localStorage.getItem("etfWatch") || "[]"));
 function renderETF(bodyOnly){
   if(etfKind === "存股計算") return renderEtfCalc();
+  if(etfKind === "庫存計算") return renderHoldings();
   if(!ETF || !ETF.rows || !ETF.rows.length){
     $("#main").innerHTML = `<div class="empty">ETF資料載入中…</div>`;
     return;
@@ -2801,9 +2943,9 @@ function renderETF(bodyOnly){
   let rows = ETF.rows.filter(r => etfKind === "自選ETF" ? etfWatch.has(r.code) : r.kind === etfKind);
   if(etfQuery) rows = rows.filter(r => r.code.includes(etfQuery) || r.name.includes(etfQuery));
   rows = rows.slice().sort((a,b) => (b[etfSort] ?? -999) - (a[etfSort] ?? -999));
-  const tab = k => `<button data-etf-kind="${k}" style="flex:1;padding:10px 0;font-size:17px;background:none;border:none;border-bottom:3px solid ${etfKind===k?"#c9a86a":"transparent"};color:#ffffff;font-weight:${etfKind===k?"800":"400"}">${k}</button>`;
+  const tab = etfTab;
   const pill = (k,label) => `<button data-etf-sort="${k}" style="padding:7px 16px;border-radius:999px;font-size:15px;border:1px solid #c9a86a;background:${etfSort===k?"#c9a86a":"transparent"};color:${etfSort===k?"#1a1408":"#e8d5a8"};font-weight:${etfSort===k?"800":"400"}">${label}</button>`;
-  const etfBodyHTML = `<div style="display:flex;border-bottom:1px solid #3a3222">${tab("自選ETF")}${tab("股票型")}${tab("債券型")}${tab("存股計算")}</div>
+  const etfBodyHTML = `<div style="display:flex;border-bottom:1px solid #3a3222">${tab("自選ETF")}${tab("股票型")}${tab("債券型")}${tab("存股計算")}${tab("庫存計算")}</div>
   <div id="etfSearchSlot"></div>
   ${etfQuery?`<div style="background:#000;border-radius:12px;margin:8px 0;overflow:hidden">${ETF.rows.filter(r=>r.code.startsWith(etfQuery)||r.name.includes(etfQuery)).sort((a,b)=>(b.code.startsWith(etfQuery)-a.code.startsWith(etfQuery))||a.code.localeCompare(b.code)).slice(0,20).map(r=>`<div data-etf-cand="${esc(r.code)}" style="display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #2a2416"><b style="width:72px">${esc(r.code)}</b><span style="flex:1">${esc(r.name)}</span><span style="color:#9aa7bd">${etfWatch.has(r.code)?"已在自選ETF":""}</span></div>`).join("")||`<div class="empty">查無ETF</div>`}</div>`:""}
   <div style="display:flex;gap:8px;padding:12px 2px"><button data-etf-select style="padding:7px 16px;border-radius:999px;font-size:15px;border:1px solid #c9a86a;background:${etfSelectMode?"#c9a86a":"transparent"};color:${etfSelectMode?"#1a1408":"#e8d5a8"};font-weight:${etfSelectMode?"800":"400"}">${etfSelectMode?"確認加入（"+etfSelected.size+"）":"加入選擇"}</button><span style="flex:1"></span>${pill("yield12","殖利率")}${pill("cagr","年化報酬")}</div>
