@@ -752,6 +752,7 @@
 <div class="pe-page" id="pePage" role="dialog" aria-modal="true">
   <div class="pe-page-inner">
     <div class="pe-page-bar">
+      <button type="button" class="pe-back preview-back" data-preview-back="pe" style="display:none">← 返回</button>
       <span class="t" id="pePageTitle"></span>
     </div>
     <div id="pePageBody" style="padding-top:14px"></div>
@@ -762,6 +763,7 @@
 <div class="pe-page" id="radarPage" role="dialog" aria-modal="true">
   <div class="pe-page-inner">
     <div class="pe-page-bar">
+      <button type="button" class="pe-back preview-back" data-preview-back="radar" style="display:none">← 返回</button>
       <span class="t" id="radarPageTitle"></span>
     </div>
     <div id="radarPageBody" style="padding-top:6px"></div>
@@ -770,6 +772,7 @@
 <div class="pe-page" id="watchPage" role="dialog" aria-modal="true">
   <div class="pe-page-inner">
     <div class="pe-page-bar">
+      <button type="button" class="pe-back preview-back" data-preview-back="watch" style="display:none">← 返回</button>
       <span class="t" id="watchPageTitle"></span>
     </div>
     <div id="watchPageBody" style="padding-top:14px"></div>
@@ -779,6 +782,11 @@
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
+document.addEventListener("DOMContentLoaded",()=>{
+  if(window.EMBEDDED_DATA){ document.querySelectorAll(".preview-back").forEach(b=>{ b.style.display="";
+    b.addEventListener("click",()=>{ const k=b.dataset.previewBack;
+      if(k==="pe") closePePage(false); else if(k==="radar") closeRadarPage(false); else closeWatchPage(false); }); }); }
+});
 function navPush(){ try{ history.pushState({nav:Date.now()},""); }catch(e){ location.hash="n"+Math.random().toString(36).slice(2,8); } }
 let DATA = null;          // data/stocks.json
 let FILINGS = null;       // data/filings.json（季報追蹤）
@@ -3671,15 +3679,16 @@ function showExitDialog(){
   let d=$("#exitDialog");
   if(!d){ d=document.createElement("div"); d.id="exitDialog";
     d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center";
-    d.innerHTML=`<div style="background:#141414;border:1px solid #c9a86a;border-radius:18px;padding:26px 22px;width:min(320px,86vw);text-align:center">
-      <div style="color:#fff;font-size:19px;font-weight:700;margin-bottom:22px">離開股市DNA？</div>
-      <div style="display:flex;gap:12px">
-      <button id="exitLeave" style="flex:1;padding:13px;border:none;border-radius:12px;background:#e5484d;color:#fff;font-size:17px;font-weight:700">離開</button>
-      <button id="exitBack" style="flex:1;padding:13px;border:1px solid #c9a86a;border-radius:12px;background:transparent;color:#e8d5a8;font-size:17px;font-weight:700">返回</button>
+    d.innerHTML=`<div style="background:linear-gradient(180deg,#3a2c14,#141414);border:1.5px solid #e8d5a8;border-radius:18px;padding:24px 24px 20px;width:min(320px,86vw);text-align:center;box-sizing:border-box">
+      <div style="color:#fff;font-size:20px;font-weight:700">離開股市DNA？</div>
+      <div style="color:#e8d5a8;font-size:13px;margin-top:8px">小勳助您發</div>
+      <div style="display:flex;gap:12px;margin-top:22px">
+      <button id="exitBack" style="flex:1;height:52px;border:none;border-radius:12px;background:#262626;color:#fff;font-size:17px">返回</button>
+      <button id="exitLeave" style="flex:1;height:52px;border:none;border-radius:12px;background:linear-gradient(90deg,#e8d5a8,#c9a86a);color:#141414;font-size:17px;font-weight:700">離開</button>
       </div></div>`;
     document.body.appendChild(d);
     d.querySelector("#exitBack").addEventListener("click",()=>{ d.style.display="none"; });
-    d.querySelector("#exitLeave").addEventListener("click",()=>{ d.style.display="none"; history.go(-2); setTimeout(()=>window.close(),300); });
+    d.querySelector("#exitLeave").addEventListener("click",()=>{ d.style.display="none"; if(window.StockInfoApp&&StockInfoApp.exit) StockInfoApp.exit(); else { history.go(-2); setTimeout(()=>window.close(),300); } });
   }
   d.style.display="flex";
 }
