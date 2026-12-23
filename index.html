@@ -91,7 +91,7 @@
     color:#ffffff; font-size:22px; font-weight:900; line-height:1; cursor:pointer;
     box-shadow:0 8px 22px rgba(0,0,0,.45), 0 0 16px rgba(229,72,77,.35)}
   .to-top:active{transform:scale(.94)}
-  main{padding:12px 8px calc(86px + env(safe-area-inset-bottom)); width:100%; max-width:860px; margin:0 auto; overflow-x:hidden}
+  main{padding:4px 8px calc(86px + env(safe-area-inset-bottom)); width:100%; max-width:860px; margin:0 auto; overflow-x:hidden}
 
   /* 飆股雷達 */
   .radar-step{margin:14px 0 8px; font-size:15px; font-weight:800; color:#fff}
@@ -139,7 +139,7 @@
   .ck-bar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:8px 0}
   .ck-bar button{flex:0 0 auto;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);
     color:#d8e2f0;border-radius:8px;padding:8px 13px;font-size:14.5px;cursor:pointer}
-  .ck-bar button.on{background:#cfd6ff;color:#1b2030;font-weight:800}
+  .ck-bar button.on{background:linear-gradient(160deg,#e8d5a8,#c9a86a);color:#1a1408;font-weight:800;border-color:#e8d5a8}
   .ck-info{font-size:15px;line-height:1.8;color:#eef2fb}
   .ck-chip{display:inline-block;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);
     color:#fff;border-radius:7px;padding:6px 11px;font-size:14px;font-weight:700}
@@ -558,7 +558,9 @@
   #radarChartBox{background:#14110b; border:1px solid rgba(201,168,106,.38);
     border-radius:16px; padding:6px 4px; margin-top:8px;
     box-shadow:0 10px 26px rgba(0,0,0,.45)}
-  #radarPage .pe-page-bar{padding:6px 0 5px}
+  #radarPage .pe-page-bar{padding:12px;margin:6px 6px 0;border:1px solid rgba(201,168,106,.42);border-radius:18px;
+    background:linear-gradient(90deg,rgba(201,168,106,.30),rgba(42,36,24,.72))}
+  #radarPage .pe-page-bar .t{flex:1}
   #radarPage .pe-back{padding:5px 10px; font-size:13.5px}
   #radarPage .pe-page-bar .t{font-size:15px}
   #radarPage .ck-bar{padding:3px 0}
@@ -844,6 +846,26 @@ function decodePackedScreen(screen){
     delete st.pack; delete st.packDays;
   }
 }            // data/screen.json（飆股雷達技術面訊號）
+function decodePackedEtf(etf){
+  if(!etf || !etf.barDates) return;
+  for(const r of etf.rows||[]){
+    if(!r.pack) continue;
+    const bin=atob(r.pack), bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    let pos=0;
+    const read=()=>{ let n=0,shift=0;
+      while(true){ const b=bytes[pos++]; n+=(b&0x7f)*Math.pow(2,shift);
+        if(!(b&0x80)) break; shift+=7; }
+      return n%2?-(n+1)/2:n/2; };
+    const days=r.packDays, bars=[]; let prev=0;
+    const dates=etf.barDates.slice(r.packEnd-days+1, r.packEnd+1);
+    for(let i=0;i<days;i++){
+      const o=prev+read(), h=o+read(), l=o+read(), c=o+read(), v=read();
+      bars.push([dates[i],o/100,h/100,l/100,c/100,v]); prev=c;
+    }
+    r.bars=bars; delete r.pack; delete r.packDays; delete r.packEnd;
+  }
+}
 function decodePackedExtras(ex){
   if(!ex || !ex.dates) return ex;
   const out={};
@@ -974,6 +996,7 @@ async function loadData(){
       if(window.EMBEDDED_ETF) ETF = window.EMBEDDED_ETF;
       else{ const er = await fetch("data/etf.json", {cache:"no-cache"});
         if(er.ok) ETF = await er.json(); }
+      if(ETF) decodePackedEtf(ETF);
     }catch(e){}
     try{
       if(window.EMBEDDED_USSTOCKS) USSTOCKS = window.EMBEDDED_USSTOCKS;
@@ -1190,6 +1213,14 @@ $("#main").addEventListener("click", e => {
     localStorage.setItem("etfWatch", JSON.stringify([...etfWatch]));
     const y = window.scrollY; renderETF(); window.scrollTo(0, y); return; }
   const etfK = e.target.closest("[data-etf-kind]");
+  const etfRow=e.target.closest("[data-etf-row]");
+  if(etfRow&&!e.target.closest("[data-etf-star],[data-etf-check]")){ openRadarPage(etfRow.dataset.etfRow,true); return; }
+  const etfCand=e.target.closest("[data-etf-cand]");
+  if(etfCand){ const c=etfCand.dataset.etfCand;
+    if(!etfWatch.has(c)){ etfWatch.add(c);
+      localStorage.setItem("etfWatch",JSON.stringify([...etfWatch])); }
+    etfQuery=""; if(document.activeElement) document.activeElement.blur();
+    renderETF(); return; }
   if(etfK){ etfKind = etfK.dataset.etfKind; renderETF(); return; }
   const etfS = e.target.closest("[data-etf-sort]");
   if(etfS){ etfSort = etfS.dataset.etfSort; renderETF(); return; }
@@ -1406,7 +1437,7 @@ function radarMACD(k){
   const dif=closes.map((_,i)=>e12[i]-e26[i]), dea=ema(dif,9);
   return {dif,dea,osc:dif.map((v,i)=>(v-dea[i])*2)};
 }
-let radarPeriod="day";   // day 日 / week 週 / month 月
+let radarPeriod="day"; let etfDivMode=false; let etfHoldMode=false;   // day 日 / week 週 / month 月
 let radarView=null; let taiexPeriod="day"; let watchIndex="taiex"; let INDICES=null; let taiexView=null;
 let showVolProfile=false; let showGap=false; let crossIdx=null; // 日分價量開關      // {s,e} K線可見區間，null=預設近120根
 function radarRows(st){
@@ -1506,6 +1537,10 @@ function radarChartSVG(st){
           if(mode!=="bar"&&prev!=null){ const d=last-prev;
             t+=`　<span style="color:${d>=0?"#ff5a5f":"#2ecc71"}">${d>=0?"▲+":"▼"}${d.toLocaleString()} 張</span>`; }
           return t; }};})];
+    if(st.isEtf){ const lh=lastOf(ex.h);
+      panels.push(
+      {h:155,label:"大戶持股",kind:"big",val:()=>{if(!lh)return "尚無資料";const ph=ex.h[ex.h.length-2];const d=ph?Math.round((lh[1]-ph[1])*100)/100:null;return `${lh[1]}%（${lh[0].slice(5).replace("-","/")}）`+(d==null?"":`　<span style="color:${d>=0?"#ff5a5f":"#2ecc71"}">${d>=0?"▲+":"▼"}${d}%</span>`);}},
+      {h:155,label:"散戶持股",kind:"retail",val:()=>{if(!lh)return "尚無資料";const ph=ex.h[ex.h.length-2];const d=ph?Math.round((lh[2]-ph[2])*100)/100:null;return `${lh[2]}%（${lh[0].slice(5).replace("-","/")}）`+(d==null?"":`　<span style="color:${d>=0?"#ff5a5f":"#2ecc71"}">${d>=0?"▲+":"▼"}${d}%</span>`);}}); }
   }
   if(st.code==="TAIEX"&&!st.marketPage){ panels=panels.filter(pn=>["K線","成交量","成交金額"].includes(pn.label));
     panels.forEach(pn=>pn.h=pn.label==="K線"?275:95);
@@ -1785,6 +1820,7 @@ function crossFromEvent(box,e,view){
 }
 function bindRadarZoom(st){
   const box=document.getElementById("radarChartBox"); if(!box) return;
+  if(st.isEtf&&(etfDivMode||etfHoldMode)) return; // 股利/成分股頁不綁K線手勢，避免滑動把內容換成K線
   box.onclick=e=>{ if(e.target.closest("[data-vol-profile]")){
       showVolProfile=!showVolProfile; box.innerHTML=radarChartSVG(st); }
     else if(e.target.closest("[data-gap-toggle]")){
@@ -1877,23 +1913,85 @@ function taiexStock(){
     chg:last.change,chgPct:prev&&last.change!=null?+(last.change/prev*100).toFixed(2):0,
     instHist:[],sbl:[],sig:[]};
 }
+function etfStock(code){
+  const r=(ETF?.rows||[]).find(x=>x.code===code); if(!r||!r.bars?.length) return null;
+  const b=r.bars, last=b[b.length-1], prev=b[b.length-2]||last;
+  return {code:r.code,name:r.name,market:"ETF",close:last[4],open:last[1],high:last[2],low:last[3],
+    prev:prev[4],vol:last[5],chg:Math.round((last[4]-prev[4])*100)/100,
+    chgPct:prev[4]?Math.round((last[4]/prev[4]-1)*10000)/100:0,
+    dates:b.map(x=>x[0]),k:b.map(x=>[x[1],x[2],x[3],x[4],x[5]]),isEtf:true,
+    ...(()=>{const chip={};(r.chip||[]).forEach(c=>chip[c[0]]=c);
+      const pick=f=>b.map(x=>chip[x[0]]?f(chip[x[0]]):null);
+      return {instHist:pick(c=>c[1]?c[1][0]:null),foreignHist:pick(c=>c[1]?c[1][1]:null),
+        trustHist:pick(c=>c[1]?c[1][2]:null),sbl:pick(c=>c[2]),
+        marginHist:pick(c=>c[3]),daytradeHist:pick(c=>c[4])};})()};
+}
+function etfDivHTML(st){
+  const r=(ETF?.rows||[]).find(x=>x.code===st.code)||{};
+  const divs=r.divs||[], last=divs[divs.length-1];
+  const years=[...new Set(divs.map(d=>d[0].slice(0,4)))].sort();
+  let consec=0; for(let y=+years[years.length-1];years.includes(String(y));y--) consec++;
+  const y5=divs.filter(d=>Date.now()-new Date(d[0])<5*365.25*864e5).reduce((a,d)=>a+d[1],0)/5/(r.price||1)*100;
+  const fmt=d=>d?d.slice(5).replace("-","/"):"--";
+  const addDays=(d,n)=>{const t=new Date(d);t.setDate(t.getDate()+n);return t.toISOString().slice(0,10);};
+  const hist=divs.slice(-12), mx=Math.max(...hist.map(d=>d[1]),0.001);
+  const box=(t,d)=>`<div style="flex:1;text-align:center"><div style="background:#555;color:#fff;border-radius:10px 10px 0 0;padding:8px 0;font-size:15px">${t}</div><div style="background:#1c1710;border:1px solid #3a3222;border-radius:0 0 10px 10px;padding:18px 0;font-size:26px;font-weight:800">${fmt(d)}</div></div>`;
+  return `<div style="background:#0d0b07;border:1px solid #c9a86a;border-radius:14px;padding:16px 12px">
+    <div style="display:flex;text-align:center">
+      <div style="flex:1"><div style="color:#cbbd97">連續配息</div><b style="font-size:30px">${consec}年</b></div>
+      <div style="flex:1"><div style="color:#cbbd97">平均殖利率(五年)</div><b style="font-size:30px;color:#ff5a5f">${y5.toFixed(2)}%</b></div>
+      <div style="flex:1"><div style="color:#cbbd97">最新殖利率</div><b style="font-size:30px;color:#ff5a5f">${(r.yield12??0).toFixed(2)}%</b></div>
+    </div>
+    <div style="font-size:18px;font-weight:800;margin:22px 0 10px">除息日曆</div>
+    <div style="display:flex;gap:8px;align-items:center">${box("最後買進日",last?addDays(last[0],-1):null)}<span>→</span>${box("除息日",last?.[0])}<span>→</span>${box(r.divPay?"領息日":"領息日(預估)",r.divPay||(last?addDays(last[0],24):null))}</div>
+    <div style="font-size:18px;font-weight:800;margin:22px 0 10px">配息來源</div>
+    <div style="display:flex;align-items:center"><div style="flex:1;text-align:center"><div style="color:#cbbd97">每股配</div><b style="font-size:24px">${last?last[1]+"元":"--"}</b></div>
+    <div style="flex:1.4">${["股利","利息","收益平準金","資本利得"].map((t,i)=>`<div style="display:flex;padding:6px 0"><span style="color:${["#f39c12","#29b6f6","#1e88e5","#ba68c8"][i]}">■</span><span style="flex:1;margin-left:8px">${t}</span><span>0%</span></div>`).join("")}</div></div>
+    <div style="font-size:18px;font-weight:800;margin:22px 0 10px">歷史配息 <span style="color:#7db8ff;font-size:15px">${esc(r.freq||"")}</span><span style="float:right;color:#9a8f74;font-size:14px">單次配息（元）</span></div>
+    <div style="display:flex;align-items:flex-end;gap:6px;height:190px">${hist.map(d=>`<div style="flex:1;text-align:center"><div style="font-size:13px;color:#7db8ff">${d[1]}</div><div style="background:#1565c0;height:${Math.max(8,d[1]/mx*140)}px"></div><div style="font-size:11px;color:#9a8f74;margin-top:4px">${d[0].slice(2,7)}</div></div>`).join("")||"尚無配息資料"}</div>
+  </div>`;
+}
+function etfHoldHTML(st){
+  const r=(ETF?.rows||[]).find(x=>x.code===st.code)||{};
+  const holds=[...(r.holdings||[])];
+  const holdSum=holds.reduce((a,h)=>a+(+h[1]||0),0);
+  if(holds.length&&holdSum<99.5) holds.push(["其他",Math.round((100-holdSum)*100)/100]);
+  const cols=["#f39c12","#29b6f6","#1e88e5","#ba68c8","#9e9e9e","#2ecc71","#ff5a5f","#f5c518"];
+  let acc=0; const seg=holds.map((h,i)=>{const a=acc;acc+=h[1];return `${cols[i%8]} ${a}% ${acc}%`;}).join(",");
+  return `<div style="background:#0d0b07;border:1px solid #c9a86a;border-radius:14px;padding:16px 12px">
+    <div style="font-size:18px;font-weight:800;margin-bottom:12px">成分股</div>
+    ${holds.length?`<div style="display:flex;align-items:center;gap:14px">
+      <div style="width:150px;height:150px;border-radius:50%;background:conic-gradient(${seg});-webkit-mask:radial-gradient(circle,transparent 52px,#000 53px);mask:radial-gradient(circle,transparent 52px,#000 53px)"></div>
+      <div style="flex:1">${holds.map((h,i)=>`<div style="display:flex;padding:6px 0"><span style="color:${cols[i%8]}">■</span><span style="flex:1;margin-left:8px">${esc(h[0])}</span><b>${h[1]}%</b></div>`).join("")}</div></div>`
+    :`<div class="empty">成分股公開資料尚在接通中</div>`}
+    <div style="font-size:18px;font-weight:800;margin:22px 0 10px">基本資料</div>
+    ${(()=>{const roc=r.listDate||"";const ly=roc?+roc.slice(0,-4)+1911:null;const lm=roc?roc.slice(-4,-2):"";
+      const scale=r.units&&r.price?r.units*r.price/1e8:null;
+      const row=(t,v)=>`<div style="display:flex;padding:10px 0;border-bottom:1px solid #2a2416"><span style="flex:1;color:#cbbd97">${t}</span><b>${v}</b></div>`;
+      return row("資產規模",scale?scale.toLocaleString(undefined,{maximumFractionDigits:1})+" 億":"--")
+        +row("成立年數",(r.years??"--")+"年"+(ly?` (${ly}/${lm}上市)`:""))
+        +row("內扣費用",r.expense!=null?r.expense+" %":"--")
+        +row("持股人數",r.holders!=null?r.holders.toLocaleString()+" 人":"--");})()}
+  </div>`;
+}
 function openRadarPage(code, fromWatch){
   const st = code==="TAIEXM" ? (()=>{const t=taiexStock(); if(t){t.marketPage=true;t.code="TAIEX";} return t;})()
-    : code==="TAIEX" ? taiexStock() : (SCREEN?.stocks.find(x=>x.code===code) || emergingStock(code));
+    : code==="TAIEX" ? taiexStock() : (SCREEN?.stocks.find(x=>x.code===code) || emergingStock(code) || etfStock(code));
   if(!st) return;
-  if(radarPageCode!==code){ radarPeriod="day"; radarView=null; }
+  if(radarPageCode!==code){ radarPeriod="day"; radarView=null; etfDivMode=false; etfHoldMode=false; }
   radarPageCode = code;
   radarListScrollY = window.scrollY;
-  $("#radarPageTitle").textContent = `${st.name} ${st.code}`;
+  $("#radarPageTitle").innerHTML = `<span class="brand" style="display:flex;width:100%"><span class="brand-icon-wrap"><img class="brand-icon" src="icons/icon-192.png?v=3" alt=""></span><span class="brand-text"><h1>股市DNA</h1></span><span class="brand-date"><b>${new Date().getMonth()+1}/${new Date().getDate()}</b><span>${["週日","週一","週二","週三","週四","週五","週六"][new Date().getDay()]}・每日更新</span></span></span>`;
   const watch = new Set(JSON.parse(localStorage.getItem("watchlist")||"[]"));
   const matches = (st.sig&&st.sig.length)?radarMatchDates(st):[];
   $("#radarPageBody").innerHTML = `
-    <div class="meta" style="margin:0 0 5px;font-size:12px">${esc(st.market)}・日K線（近 ${Math.min((st.k||[]).length,60)} 個交易日）・資料日 ${esc(SCREEN.meta.date||"")}</div>
+    <div class="meta" style="margin:0 0 5px;font-size:12px">${st.isEtf?`ETF・${radarPeriod==="week"?"週":"日"}K線・資料日 ${esc(st.dates[st.dates.length-1]||"")}`:`${esc(st.market)}・日K線（近 ${Math.min((st.k||[]).length,60)} 個交易日）・資料日 ${esc(SCREEN.meta.date||"")}`}</div>
     <div class="radar-card" style="padding:8px 10px;margin-bottom:4px">
       <div style="display:flex;align-items:center;gap:10px">
         <div style="flex:1"><b style="color:#fff;font-size:19px">${esc(st.name)}</b>
           <span style="color:#9aa7bd;font-size:13px">${st.code}・${esc(st.market)}</span></div>
-        <button class="radar-btn" data-radar-star="${st.code}" style="min-height:30px;padding:0 10px;font-size:13px">${watch.has(st.code)?"★ 已自選":"☆ 加自選"}</button>
+        ${st.isEtf?`<button class="radar-btn" data-etf-page-star="${st.code}" style="min-height:30px;padding:0 10px;font-size:13px">${etfWatch.has(st.code)?"★ 已自選ETF":"☆ 加自選ETF"}</button>`
+        :`<button class="radar-btn" data-radar-star="${st.code}" style="min-height:30px;padding:0 10px;font-size:13px">${watch.has(st.code)?"★ 已自選":"☆ 加自選"}</button>`}
       </div>
       <div style="margin-top:3px"><b style="color:#fff;font-size:25px">${st.close}</b>
         <span class="${st.chgPct>0?"up":st.chgPct<0?"down":""}" style="font-size:15px;font-weight:800">
@@ -1903,18 +2001,21 @@ function openRadarPage(code, fromWatch){
         `<span class="radar-tag" style="font-size:12px;padding:3px 8px">${esc(m.label)}${m.date?"・"+m.date.slice(5).replace("-","/"):""}</span>`).join("")}</div>`:""}
     </div>
     <div class="ck-bar">
-      ${(st.code==="TAIEX"?[["day","日"],["week","週"],["month","月"]]:[["day","日"],["week","週"],["month","月"],["quarter","季"]]).map(([v,t])=>
-        `<button data-radar-period="${v}" class="${radarPeriod===v?"on":""}">${t}</button>`).join("")}
+      ${(st.isEtf?[["day","日"]]:st.code==="TAIEX"?[["day","日"],["week","週"],["month","月"]]:[["day","日"],["week","週"],["month","月"],["quarter","季"]]).map(([v,t])=>
+        `<button data-radar-period="${v}" class="${radarPeriod===v&&!etfDivMode&&!etfHoldMode?"on":""}">${t}</button>`).join("")}
+      ${st.isEtf?`<button data-etf-div class="${etfDivMode?"on":""}">總覽</button>`:""}
       <span style="flex:1"></span>
-      <button data-radar-zoom="in">＋</button>
-      <button data-radar-zoom="out">－</button>
-      <button data-radar-zoom="reset">重置</button>
+      <button data-radar-zoom="in" style="${etfDivMode||etfHoldMode?"visibility:hidden":""}">＋</button>
+      <button data-radar-zoom="out" style="${etfDivMode||etfHoldMode?"visibility:hidden":""}">－</button>
+      <button data-radar-zoom="reset" style="${etfDivMode||etfHoldMode?"visibility:hidden":""}">重置</button>
     </div>
-    <div id="radarChartBox">${radarChartSVG(st)}</div>
-    <div class="meta">${radarPeriod==="week"?"大戶／散戶為集保結算所每週股權分散表（大戶400張以上、散戶50張以下），歷史每週累積。":radarPeriod==="month"?"月營收與內部人（董監）持股比率為公開資訊觀測站申報，歷史每月累積。":"主力買賣以三大法人買賣超呈現（券商分點主力需付費資料）；借券賣出餘額為證交所／櫃買中心官方日報。"}</div>
+    <div id="radarChartBox">${st.isEtf&&etfDivMode?etfHoldHTML(st).replace(/<\/div>\s*$/,"")+etfDivHTML(st).replace(/^<div[^>]*>/,""):radarChartSVG(st)}</div>
+    ${st.isEtf?"":`<div class="meta">${radarPeriod==="week"?"大戶／散戶為集保結算所每週股權分散表（大戶400張以上、散戶50張以下），歷史每週累積。":radarPeriod==="month"?"月營收與內部人（董監）持股比率為公開資訊觀測站申報，歷史每月累積。":"主力買賣以三大法人買賣超呈現（券商分點主力需付費資料）；借券賣出餘額為證交所／櫃買中心官方日報。"}</div>
     <button class="radar-btn primary" data-radar-watch="${st.code}" style="width:100%;margin-top:12px;min-height:48px">
-      看本益比河流圖＋合約負債</button>`;
-  $("#radarPage").onclick=e=>{ const b=e.target.closest("[data-market-identity]"); if(!b) return;
+      看本益比河流圖＋合約負債</button>`}`;
+  $("#radarPage").onclick=e=>{ if(e.target.closest("[data-etf-hold]")){ etfHoldMode=!etfHoldMode; if(etfHoldMode)etfDivMode=false; const sc=$("#radarPage").scrollTop; openRadarPage(code,fromWatch); $("#radarPage").scrollTop=sc; return; }
+    if(e.target.closest("[data-etf-div]")){ etfDivMode=!etfDivMode; if(etfDivMode)etfHoldMode=false; const sc=$("#radarPage").scrollTop; openRadarPage(code,fromWatch); $("#radarPage").scrollTop=sc; return; }
+    const b=e.target.closest("[data-market-identity]"); if(!b) return;
     mktIdentity=b.dataset.marketIdentity;
     const sc=$("#radarPage").scrollTop; openRadarPage(code,fromWatch); $("#radarPage").scrollTop=sc; };
   bindRadarZoom(st);
@@ -2541,7 +2642,6 @@ function renderUSDetail(keepScroll,chartOnly){
   }
   if(chartOnly){ const w=document.getElementById("usChartWrap"); if(w) w.innerHTML=body; return; }
   $("#main").innerHTML = `<div>
-    <div style="display:flex;align-items:center;gap:14px"><b style="font-size:18px">${esc(r.name)} ${esc(r.code)}</b></div>
     <div style="background:rgba(20,16,8,.75);border:1px solid #3a3222;border-radius:14px;padding:12px 16px;margin-top:10px">
       <div style="font-size:19px"><b>${esc(r.name)}</b> <span style="color:#9a8f74;font-size:15px">${esc(r.code)}・${esc(r.exchange||"")}</span></div>
       <div style="display:flex;align-items:baseline;gap:14px;margin-top:4px"><b style="font-size:34px;color:${col}">${r.price.toFixed(2)}</b>
@@ -2633,7 +2733,7 @@ function calcResultHTML(){
 let calcRows = [{code:"", pct:50}, {code:"", pct:50}];
 let calcInit = 10000, calcMonthly = 1000, calcYears = 10, calcResult = null;
 function renderEtfCalc(){
-  const tab = k => `<button data-etf-kind="${k}" style="flex:1;padding:10px 0;font-size:17px;background:none;border:none;border-bottom:3px solid ${etfKind===k?"#c9a86a":"transparent"};color:${etfKind===k?"#e8d5a8":"#9a8f74"};font-weight:${etfKind===k?"800":"400"}">${k}</button>`;
+  const tab = k => `<button data-etf-kind="${k}" style="flex:1;padding:10px 0;font-size:17px;background:none;border:none;border-bottom:3px solid ${etfKind===k?"#c9a86a":"transparent"};color:#ffffff;font-weight:${etfKind===k?"800":"400"}">${k}</button>`;
   const selName = code => { const r=(ETF?.rows||[]).find(x=>x.code===code); return r?r.code+" "+r.name:""; };
   const inp = "width:100%;padding:12px;border-radius:8px;border:1px solid #3a3222;background:#1c1710;color:#fff;font-size:18px;box-sizing:border-box";
   $("#main").innerHTML = `<div style="display:flex;border-bottom:1px solid #3a3222">${tab("自選ETF")}${tab("股票型")}${tab("債券型")}${tab("存股計算")}</div>
@@ -2658,34 +2758,46 @@ function renderEtfCalc(){
     + (calcResult ? calcResultHTML() : "")
     + `</div>`;
 }
-let etfKind = "股票型", etfSort = "yield12";
+let etfKind = "股票型", etfSort = "yield12", etfQuery = "";
 let etfSelectMode = false, etfSelected = new Set();
 let etfWatch = new Set(JSON.parse(localStorage.getItem("etfWatch") || "[]"));
-function renderETF(){
+function renderETF(bodyOnly){
   if(etfKind === "存股計算") return renderEtfCalc();
   if(!ETF || !ETF.rows || !ETF.rows.length){
     $("#main").innerHTML = `<div class="empty">ETF資料載入中…</div>`;
     return;
   }
   let rows = ETF.rows.filter(r => etfKind === "自選ETF" ? etfWatch.has(r.code) : r.kind === etfKind);
+  if(etfQuery) rows = rows.filter(r => r.code.includes(etfQuery) || r.name.includes(etfQuery));
   rows = rows.slice().sort((a,b) => (b[etfSort] ?? -999) - (a[etfSort] ?? -999));
-  const tab = k => `<button data-etf-kind="${k}" style="flex:1;padding:10px 0;font-size:17px;background:none;border:none;border-bottom:3px solid ${etfKind===k?"#c9a86a":"transparent"};color:${etfKind===k?"#e8d5a8":"#9a8f74"};font-weight:${etfKind===k?"800":"400"}">${k}</button>`;
+  const tab = k => `<button data-etf-kind="${k}" style="flex:1;padding:10px 0;font-size:17px;background:none;border:none;border-bottom:3px solid ${etfKind===k?"#c9a86a":"transparent"};color:#ffffff;font-weight:${etfKind===k?"800":"400"}">${k}</button>`;
   const pill = (k,label) => `<button data-etf-sort="${k}" style="padding:7px 16px;border-radius:999px;font-size:15px;border:1px solid #c9a86a;background:${etfSort===k?"#c9a86a":"transparent"};color:${etfSort===k?"#1a1408":"#e8d5a8"};font-weight:${etfSort===k?"800":"400"}">${label}</button>`;
-  $("#main").innerHTML = `<div style="display:flex;border-bottom:1px solid #3a3222">${tab("自選ETF")}${tab("股票型")}${tab("債券型")}${tab("存股計算")}</div>
-  <div style="display:flex;gap:8px;padding:12px 2px">${pill("yield12","殖利率")}${pill("cagr","年化報酬")}<button data-etf-select style="margin-left:auto;padding:7px 16px;border-radius:999px;font-size:15px;border:1px solid #c9a86a;background:${etfSelectMode?"#c9a86a":"transparent"};color:${etfSelectMode?"#1a1408":"#e8d5a8"};font-weight:${etfSelectMode?"800":"400"}">${etfSelectMode?"確認加入（"+etfSelected.size+"）":"加入選擇"}</button></div>
+  const etfBodyHTML = `<div style="display:flex;border-bottom:1px solid #3a3222">${tab("自選ETF")}${tab("股票型")}${tab("債券型")}${tab("存股計算")}</div>
+  <div id="etfSearchSlot"></div>
+  ${etfQuery?`<div style="background:#000;border-radius:12px;margin:8px 0;overflow:hidden">${ETF.rows.filter(r=>r.code.startsWith(etfQuery)||r.name.includes(etfQuery)).sort((a,b)=>(b.code.startsWith(etfQuery)-a.code.startsWith(etfQuery))||a.code.localeCompare(b.code)).slice(0,20).map(r=>`<div data-etf-cand="${esc(r.code)}" style="display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #2a2416"><b style="width:72px">${esc(r.code)}</b><span style="flex:1">${esc(r.name)}</span><span style="color:#9aa7bd">${etfWatch.has(r.code)?"已在自選ETF":""}</span></div>`).join("")||`<div class="empty">查無ETF</div>`}</div>`:""}
+  <div style="display:flex;gap:8px;padding:12px 2px"><button data-etf-select style="padding:7px 16px;border-radius:999px;font-size:15px;border:1px solid #c9a86a;background:${etfSelectMode?"#c9a86a":"transparent"};color:${etfSelectMode?"#1a1408":"#e8d5a8"};font-weight:${etfSelectMode?"800":"400"}">${etfSelectMode?"確認加入（"+etfSelected.size+"）":"加入選擇"}</button><span style="flex:1"></span>${pill("yield12","殖利率")}${pill("cagr","年化報酬")}</div>
   <div style="background:#000;border-radius:14px;overflow:hidden">
-  <div style="display:flex;color:#cbbd97;font-size:15px;font-weight:700;padding:12px 10px;border-bottom:1px solid #2a2416"><span style="width:40%">股票</span><span style="width:30%;text-align:right">年殖利率</span><span style="width:30%;text-align:right">年化報酬</span></div>`
+  <div style="display:flex;color:#cbbd97;font-size:15px;font-weight:700;padding:12px 10px;border-bottom:1px solid #2a2416"><span style="width:32%">股票</span><span style="width:18%;text-align:right">股價</span><span style="width:25%;text-align:right">年殖利率</span><span style="width:25%;text-align:right">年化報酬</span></div>`
   + (rows.length ? "" : `<div class="empty">還沒有自選ETF，在股票型／債券型點 ☆ 加入</div>`)
-  + rows.map((r,i) => `<div style="display:flex;align-items:center;padding:10px;border-bottom:1px solid #2a2416">
-      <span style="width:40%;display:flex;align-items:center;min-width:0">
+  + rows.map((r,i) => `<div data-etf-row="${esc(r.code)}" style="display:flex;align-items:center;padding:10px;border-bottom:1px solid #2a2416">
+      <span style="width:32%;display:flex;align-items:center;min-width:0">
       ${etfSelectMode
         ? `<button data-etf-check="${esc(r.code)}" style="text-align:center;background:none;border:none;font-size:24px;color:#c9a86a;padding:0 4px 0 0">${etfSelected.has(r.code) ? "☑" : "☐"}</button>`
         : `<button data-etf-star="${esc(r.code)}" style="text-align:center;background:none;border:none;font-size:26px;color:#f5c518;padding:0 4px 0 0">${etfWatch.has(r.code) ? "★" : "☆"}</button>`}
       <span style="min-width:0"><b style="font-size:17px">${esc(r.code)}</b><br><span style="color:#cbbd97;font-size:13px">${esc(r.name)}</span></span></span>
-      <span style="width:30%;text-align:right"><b style="font-size:19px;color:#7db8ff">${r.yield12.toFixed(2)}%</b><br><span style="color:#9a8f74;font-size:13px">(${esc(r.freq)})</span></span>
-      <span style="width:30%;text-align:right"><b style="font-size:17px;color:${(r.cagr??0)>=0?"#ff5a5a":"#2ecc71"}">${r.cagr==null?"--":r.cagr.toFixed(1)+"%"}</b><br><span style="color:#9a8f74;font-size:13px">(成立${r.years.toFixed(1)}年)</span></span>
+      <span style="width:18%;text-align:right"><b style="font-size:17px">${r.price!=null?r.price.toFixed(2):"--"}</b></span>
+      <span style="width:25%;text-align:right"><b style="font-size:19px;color:#7db8ff">${r.yield12.toFixed(2)}%</b><br><span style="color:#9a8f74;font-size:13px">(${esc(r.freq)})</span></span>
+      <span style="width:25%;text-align:right"><b style="font-size:17px;color:${(r.cagr??0)>=0?"#ff5a5a":"#2ecc71"}">${r.cagr==null?"--":r.cagr.toFixed(1)+"%"}</b><br><span style="color:#9a8f74;font-size:13px">(成立${r.years.toFixed(1)}年)</span></span>
     </div>`).join("") + `</div>`
   + `<div style="color:#9a8f74;font-size:13px;padding:12px 8px">年殖利率＝近12個月配息合計÷股價；年化報酬＝上市以來股價年化漲幅（未含配息再投入）。資料：證交所ETF清單、Yahoo Finance，${esc(ETF.updated||"")}更新，共${rows.length}檔。</div>`;
+  if(bodyOnly){ const b=document.getElementById("etfBody"); if(b){ const inp=document.getElementById("etfSearch");
+      b.innerHTML=etfBodyHTML; const slot2=document.getElementById("etfSearchSlot");
+      if(slot2&&inp) slot2.appendChild(inp); return; } }
+  $("#main").innerHTML = `<div id="etfBody">${etfBodyHTML}</div>`;
+  const slot=document.getElementById("etfSearchSlot");
+  if(slot&&etfKind==="自選ETF") slot.innerHTML=`<div style="padding:10px 2px 0"><input id="etfSearch" value="${esc(etfQuery)}" placeholder="查詢ETF代號或名稱" style="width:100%;padding:12px;border-radius:10px;border:1px solid #c9a86a;background:#1c1710;color:#fff;font-size:17px;box-sizing:border-box"></div>`;
+  const es=document.getElementById("etfSearch");
+  if(es) es.oninput=()=>{ etfQuery=es.value.trim(); renderETF(true); };
 }
 function bindGlbCross(){
   document.querySelectorAll(".glb-chartbox").forEach(box=>{
@@ -3349,13 +3461,18 @@ function closePePage(fromPopState){
   }
 }
 $("#radarPageBody").addEventListener("click", e => {
+  const etfStar = e.target.closest("[data-etf-page-star]");
+  if(etfStar){ const c=etfStar.dataset.etfPageStar;
+    etfWatch.has(c) ? etfWatch.delete(c) : etfWatch.add(c);
+    localStorage.setItem("etfWatch", JSON.stringify([...etfWatch]));
+    openRadarPage(c); return; }
   const star = e.target.closest("[data-radar-star]");
   if(star){ toggleWatch(star.dataset.radarStar); openRadarPage(star.dataset.radarStar); return; }
   const mode = e.target.closest("[data-radar-period]");
-  if(mode){ radarPeriod = mode.dataset.radarPeriod; radarView=null; openRadarPage(radarPageCode); return; }
+  if(mode){ radarPeriod = mode.dataset.radarPeriod; radarView=null; etfDivMode=false; etfHoldMode=false; openRadarPage(radarPageCode); return; }
   const zoom = e.target.closest("[data-radar-zoom]");
-  if(zoom){
-    const st = SCREEN?.stocks.find(x=>x.code===radarPageCode); if(!st) return;
+  if(zoom && !etfDivMode && !etfHoldMode){
+    const st = SCREEN?.stocks.find(x=>x.code===radarPageCode) || etfStock(radarPageCode) || emergingStock(radarPageCode); if(!st) return;
     const N = radarRows(st).length;
     if(zoom.dataset.radarZoom==="reset" || !radarView) radarView=null;
     else{

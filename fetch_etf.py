@@ -77,7 +77,20 @@ def fetch_one(etf):
         price = meta.get("regularMarketPrice") or last_c
         prev = meta.get("chartPreviousClose") or meta.get("previousClose")
         chg_pct = (price / prev - 1) * 100 if prev else None
-        return {**etf, "price": round(price, 2),
+        bars = []
+        try:
+            jd = get_json(f"https://query2.finance.yahoo.com/v8/finance/chart/{sym}?range=5y&interval=1d")
+            rd = jd["chart"]["result"][0]; q = rd["indicators"]["quote"][0]
+            for t, o, h, l, c, v in zip(rd["timestamp"], q["open"], q["high"], q["low"], q["close"], q["volume"]):
+                if None in (o, h, l, c):
+                    continue
+                bars.append([dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%d"),
+                             round(o, 2), round(h, 2), round(l, 2), round(c, 2), int((v or 0) / 1000)])
+            bars = bars[-750:]
+        except Exception:
+            bars = []
+        div_list = sorted([[dt.datetime.fromtimestamp(v["date"], dt.timezone.utc).strftime("%Y-%m-%d"), round(v["amount"], 3)] for v in divs.values()])
+        return {**etf, "divs": div_list, "bars": bars, "price": round(price, 2),
                 "chgPct": round(chg_pct, 2) if chg_pct is not None else None,
                 "yield12": round(yield12, 2), "freq": freq,
                 "cagr": round(cagr, 1) if cagr is not None else None,
@@ -95,6 +108,15 @@ def main():
         print("清單不完整（上櫃抓取失敗），保留舊檔不覆寫"); return
     with ThreadPoolExecutor(max_workers=6) as ex:
         rows = [r for r in ex.map(fetch_one, etfs) if r]
+    # 保留舊欄位（holdings/chip/expense/holders/divPay/listDate/units 等手動或他支腳本補的）
+    try:
+        old = {r["code"]: r for r in json.loads(
+            (BASE / "data" / "etf.json").read_text())["rows"]}
+    except Exception:
+        old = {}
+    for r in rows:
+        for k, v in (old.get(r["code"]) or {}).items():
+            r.setdefault(k, v)
     rows.sort(key=lambda r: -r["yield12"])
     out = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
            "rows": rows}
