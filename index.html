@@ -752,7 +752,6 @@
 <div class="pe-page" id="pePage" role="dialog" aria-modal="true">
   <div class="pe-page-inner">
     <div class="pe-page-bar">
-      <button type="button" class="pe-back" id="peBack">← 返回列表</button>
       <span class="t" id="pePageTitle"></span>
     </div>
     <div id="pePageBody" style="padding-top:14px"></div>
@@ -763,7 +762,6 @@
 <div class="pe-page" id="radarPage" role="dialog" aria-modal="true">
   <div class="pe-page-inner">
     <div class="pe-page-bar">
-      <button type="button" class="pe-back" id="radarBack">← 返回飆股雷達</button>
       <span class="t" id="radarPageTitle"></span>
     </div>
     <div id="radarPageBody" style="padding-top:6px"></div>
@@ -772,7 +770,6 @@
 <div class="pe-page" id="watchPage" role="dialog" aria-modal="true">
   <div class="pe-page-inner">
     <div class="pe-page-bar">
-      <button type="button" class="pe-back" id="watchBack">← 返回自選股</button>
       <span class="t" id="watchPageTitle"></span>
     </div>
     <div id="watchPageBody" style="padding-top:14px"></div>
@@ -782,6 +779,7 @@
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
+function navPush(){ try{ history.pushState({nav:Date.now()},""); }catch(e){ location.hash="n"+Math.random().toString(36).slice(2,8); } }
 let DATA = null;          // data/stocks.json
 let FILINGS = null;       // data/filings.json（季報追蹤）
 let filingsMarket = "全部"; let filingsIndustry = "全部產業";
@@ -1043,7 +1041,7 @@ document.addEventListener("change", e => {
 $("#tabs").addEventListener("click", e => {
   const btn = e.target.closest("button[data-tab]");
   if(!btn) return;
-  currentTab = btn.dataset.tab;
+  currentTab = btn.dataset.tab; navPush();
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b === btn));
   btn.scrollIntoView({behavior:"smooth", inline:"nearest", block:"nearest"});
   render();
@@ -1158,7 +1156,7 @@ $("#main").addEventListener("click", e => {
       calcRows = codes.map(x => ({code:x, pct: Math.max(10, Math.round(100/codes.length))})); }
     const y = window.scrollY; renderETF(); window.scrollTo(0, y); return; }
   const usRow = e.target.closest("[data-usstock]");
-  if(usRow){ usDetail = usRow.dataset.usstock; usDetailTab = "k"; renderUSDetail(); return; }
+  if(usRow){ usDetail = usRow.dataset.usstock; usDetailTab = "k"; try{navPush();}catch(e){} renderUSDetail(); return; }
   if(e.target.closest("[data-usdetail-back]")){ usDetail = null; renderUS(); return; }
   const usTab = e.target.closest("[data-usdetail-tab]");
   if(usTab){ usDetailTab = usTab.dataset.usdetailTab; renderUSDetail(window.scrollY); return; }
@@ -1606,6 +1604,7 @@ function radarChartSVG(st){
       const arr=view.map(vw=>{
         const key=keyOf(vw.d); let val=null;
         for(const [d,v] of series){ if(d<=key) val=v; else break; }
+        if(pn.kind!=="rev" && (val==null || val<0 || val>100)) val=null;
         return val;
       });
       const vals=arr.filter(v=>v!=null);
@@ -1802,7 +1801,6 @@ function openRadarPage(code, fromWatch){
   if(radarPageCode!==code){ radarPeriod="day"; radarView=null; }
   radarPageCode = code;
   radarListScrollY = window.scrollY;
-  $("#radarBack").textContent = fromWatch ? "← 返回自選股" : "← 返回飆股雷達";
   $("#radarPageTitle").textContent = `${st.name} ${st.code}`;
   const watch = new Set(JSON.parse(localStorage.getItem("watchlist")||"[]"));
   const matches = (st.sig&&st.sig.length)?radarMatchDates(st):[];
@@ -1841,7 +1839,7 @@ function openRadarPage(code, fromWatch){
   page.classList.add("open");
   page.scrollTop = 0;
   document.body.style.overflow = "hidden";
-  try{ history.pushState({radarPage: code}, ""); radarPageHistoryPushed = true; }catch(e){}
+  try{ navPush(); radarPageHistoryPushed = true; }catch(e){}
 }
 function closeRadarPage(fromPopState){
   const page = $("#radarPage");
@@ -2451,7 +2449,7 @@ function renderUSDetail(keepScroll){
       ${kd}</div>`;
   }
   $("#main").innerHTML = `<div>
-    <div style="display:flex;align-items:center;gap:14px"><button data-usdetail-back style="background:#141a2e;border:none;color:#fff;font-size:17px;font-weight:700;padding:7px 14px;border-radius:10px;font-size:15px">← 返回美股行情</button><b style="font-size:18px">${esc(r.name)} ${esc(r.code)}</b></div>
+    <div style="display:flex;align-items:center;gap:14px"><b style="font-size:18px">${esc(r.name)} ${esc(r.code)}</b></div>
     <div style="background:rgba(20,16,8,.75);border:1px solid #3a3222;border-radius:14px;padding:12px 16px;margin-top:10px">
       <div style="font-size:19px"><b>${esc(r.name)}</b> <span style="color:#9a8f74;font-size:15px">${esc(r.code)}・${esc(r.exchange||"")}</span></div>
       <div style="display:flex;align-items:baseline;gap:14px;margin-top:4px"><b style="font-size:34px;color:${col}">${r.price.toFixed(2)}</b>
@@ -3230,7 +3228,7 @@ function openPePage(code){
   page.classList.add("open");
   page.scrollTop = 0;
   document.body.style.overflow = "hidden";
-  try{ history.pushState({pePage: code}, ""); pePageHistoryPushed = true; }catch(e){}
+  try{ navPush(); pePageHistoryPushed = true; }catch(e){}
 }
 function closePePage(fromPopState){
   const page = $("#pePage");
@@ -3247,8 +3245,6 @@ function closePePage(fromPopState){
     pePageHistoryPushed = false;
   }
 }
-$("#peBack").addEventListener("click", () => closePePage(false));
-$("#radarBack").addEventListener("click", () => closeRadarPage(false));
 $("#radarPageBody").addEventListener("click", e => {
   const star = e.target.closest("[data-radar-star]");
   if(star){ toggleWatch(star.dataset.radarStar); openRadarPage(star.dataset.radarStar); return; }
@@ -3299,13 +3295,28 @@ $("#pePageBody").addEventListener("click", e => {
 
 /* ---------- 自選股（localStorage，無假資料） ---------- */
 let watchQuery = "";
+function watchCandidatesHTML(){
+  const q=watchQuery.trim().toLowerCase(); if(!q) return "";
+  const watch=getWatchlist();
+  const list=DATA.stocks.filter(s=>s.code.toLowerCase().includes(q)||(s.name||"").toLowerCase().includes(q))
+    .sort((a,b)=>(a.code.startsWith(q)?0:1)-(b.code.startsWith(q)?0:1)||a.code.localeCompare(b.code)).slice(0,20);
+  if(!list.length) return `<div class="empty">查無公司</div>`;
+  return `<div style="border:1px solid #c9a86a;border-radius:12px;overflow:hidden;margin-top:8px;background:#0d0d0d">`+
+    list.map(s=>{const inW=watch.includes(s.code);
+      return `<div data-watch-add="${esc(s.code)}" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #2a2416;cursor:pointer">
+      <span style="font-size:26px;line-height:1;color:${inW?"#f5c518":"#8a8a8a"}">${inW?"★":"☆"}</span>
+      <span style="font-size:18px;font-weight:700;color:#fff">${esc(s.code)}</span>
+      <span style="font-size:17px;color:#fff">${esc(s.name)}</span>
+      <span class="badge">${esc(s.market)}</span></div>`;}).join("")+`</div>`;
+}
 function watchListHTML(){
   const watch = getWatchlist();
   const byCode = Object.fromEntries(DATA.stocks.map(s => [s.code, s]));
   const q = watchQuery.trim().toLowerCase();
   const match = s => !q || s.code.toLowerCase().includes(q) || (s.name||"").toLowerCase().includes(q);
   const items = watch.map(c => byCode[c]).filter(Boolean).filter(match);
-  const others = q ? DATA.stocks.filter(s => !watch.includes(s.code) && match(s)).slice(0, 30) : [];
+  const others = q ? DATA.stocks.filter(s => !watch.includes(s.code) && match(s))
+    .sort((a,b)=> (a.code.startsWith(q)?0:1)-(b.code.startsWith(q)?0:1) || a.code.localeCompare(b.code)).slice(0, 30) : [];
   const row = s => { const sc=SCREEN?.stocks.find(x=>x.code===s.code);
       const em=(EMERGING?.stocks?.[s.code]||[]).filter(r=>r[5]>0);
       const price=sc?sc.close:(em.length?em[em.length-1][4]:s.price);
@@ -3484,11 +3495,32 @@ function bindTaiexChart(){
     if(mode==="cross"){ crossIdx=null; redrawTaiex(); } };
   box.onpointerup=end; box.onpointercancel=end;
 }
+function bindWatchAdd(){
+  document.querySelectorAll("[data-watch-add]").forEach(el=>el.addEventListener("click",()=>{
+    const code=el.dataset.watchAdd, watch=getWatchlist();
+    if(!watch.includes(code)){ watch.push(code); localStorage.setItem("watchlist",JSON.stringify(watch)); }
+    watchQuery=""; renderWatch();
+  }));
+}
 function renderWatch(){
   $("#main").innerHTML = taiexKHTML() + `
+    <div id="watchSearchWrap" style="margin:14px 2px 10px"><input id="watchSearch" type="search" inputmode="numeric" placeholder="查詢：輸入代號數字" value="${esc(watchQuery)}" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid #c9a86a;background:#111;color:#fff;font-size:17px;box-sizing:border-box">
+    <div id="watchCandidates">${watchCandidatesHTML()}</div></div>
     <div id="watchList">${watchListHTML()}</div>`;
   loadSparks();
   bindWatchDrag();
+  const ws=$("#watchSearch");
+  if(ws){ const wrap=$("#watchSearchWrap");
+    ws.addEventListener("focus",()=>{ if(wrap && wrap.parentNode!==document.body){ document.body.appendChild(wrap);
+      const hh=document.querySelector("header")?.offsetHeight||0;
+      wrap.style.cssText=`position:fixed;top:${hh}px;left:0;right:0;z-index:2147483647;margin:0;padding:10px;background:#0d0d0d;box-shadow:0 8px 24px rgba(0,0,0,.7)`;
+      ws.focus(); } });
+    ws.addEventListener("blur",()=>{ setTimeout(()=>{ if(wrap && document.activeElement!==ws){ wrap.style.cssText="margin:14px 2px 10px";
+      const list=$("#watchList"); if(list) list.parentNode.insertBefore(wrap,list); } },150); });
+  }
+  if(ws) ws.addEventListener("input",()=>{ watchQuery=ws.value;
+    const c=$("#watchCandidates"); if(c) c.innerHTML=watchCandidatesHTML(); bindWatchAdd(); });
+  bindWatchAdd();
   document.querySelectorAll("[data-taiex-period]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();taiexPeriod=b.dataset.taiexPeriod;taiexView=null;crossIdx=null;renderWatch();}));
   document.querySelectorAll("[data-taiex-zoom]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();
     const st=taiexStock(); if(!st||!taiexView) return;
@@ -3568,7 +3600,7 @@ function openWatchPage(code){
   page.scrollTop = 0;
   document.body.style.overflow = "hidden";
   // 手機返回鍵／手勢先關新視窗、回自選股列表，而不是離開 App
-  try{ history.pushState({watchPage: code}, ""); watchPageHistoryPushed = true; }catch(e){}
+  try{ navPush(); watchPageHistoryPushed = true; }catch(e){}
 }
 function closeWatchPage(fromPopState){
   const page = $("#watchPage");
@@ -3585,7 +3617,6 @@ function closeWatchPage(fromPopState){
     watchPageHistoryPushed = false;
   }
 }
-$("#watchBack").addEventListener("click", () => closeWatchPage(false));
 $("#watchPageBody").addEventListener("click", e => {
   const rg = e.target.closest("[data-watch-range]");
   if(rg){ watchPageRange = rg.dataset.watchRange; renderWatchPageBody(); return; }
@@ -3636,11 +3667,34 @@ function closeSheet(fromPopState){
     sheetHistoryPushed = false;
   }
 }
+function showExitDialog(){
+  let d=$("#exitDialog");
+  if(!d){ d=document.createElement("div"); d.id="exitDialog";
+    d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center";
+    d.innerHTML=`<div style="background:#141414;border:1px solid #c9a86a;border-radius:18px;padding:26px 22px;width:min(320px,86vw);text-align:center">
+      <div style="color:#fff;font-size:19px;font-weight:700;margin-bottom:22px">離開股市DNA？</div>
+      <div style="display:flex;gap:12px">
+      <button id="exitLeave" style="flex:1;padding:13px;border:none;border-radius:12px;background:#e5484d;color:#fff;font-size:17px;font-weight:700">離開</button>
+      <button id="exitBack" style="flex:1;padding:13px;border:1px solid #c9a86a;border-radius:12px;background:transparent;color:#e8d5a8;font-size:17px;font-weight:700">返回</button>
+      </div></div>`;
+    document.body.appendChild(d);
+    d.querySelector("#exitBack").addEventListener("click",()=>{ d.style.display="none"; });
+    d.querySelector("#exitLeave").addEventListener("click",()=>{ d.style.display="none"; history.go(-2); setTimeout(()=>window.close(),300); });
+  }
+  d.style.display="flex";
+}
+for(let i=0;i<5;i++) navPush();
 window.addEventListener("popstate", () => {
   if($("#radarPage").classList.contains("open")) closeRadarPage(true);
   else if($("#watchPage").classList.contains("open")) closeWatchPage(true);
   else if($("#pePage").classList.contains("open")) closePePage(true);
-  else closeSheet(true);
+  else if($("#overlay").classList.contains("open")) closeSheet(true);
+  else if(usDetail){ usDetail=null; renderUS(); }
+  else if(currentTab!=="watch"){ currentTab="watch";
+    document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab==="watch"));
+    renderWatch(); window.scrollTo(0,0);
+    try{ navPush(); }catch(e){} }
+  else { try{ navPush(); }catch(e){} showExitDialog(); }
 });
 document.addEventListener("keydown", e => {
   if(e.key !== "Escape") return;
@@ -3677,7 +3731,7 @@ function openSheet(code){
     sheetScrollY = window.scrollY;
     document.body.style.overflow = "hidden";
     // 手機返回鍵／手勢先關彈窗、回到原列表，而不是離開 App
-    try{ history.pushState({sheet: code}, ""); sheetHistoryPushed = true; }catch(e){}
+    try{ navPush(); sheetHistoryPushed = true; }catch(e){}
   }
   $("#overlay").classList.add("open");
   try{ drawChart(Math.max(sheetSeries.length - 1, 0)); }
