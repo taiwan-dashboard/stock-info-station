@@ -5,7 +5,13 @@ name: 公司清單每天同步
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 14 * * 1-5"   # UTC 14:00 = 台北 22:00（週一至週五）
+    - cron: "0 8 * * 1-5"
+    - cron: "0 9 * * 1-5"
+    - cron: "0 10 * * 1-5"
+    - cron: "0 11 * * 1-5"
+    - cron: "0 12 * * 1-5"
+    - cron: "0 13 * * 1-5"
+    - cron: "0 14 * * 1-5"
 permissions:
   contents: write
 concurrency:

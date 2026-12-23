@@ -9,7 +9,11 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "0 8 * * 1-5"
+    - cron: "0 9 * * 1-5"
     - cron: "0 10 * * 1-5"
+    - cron: "0 11 * * 1-5"
+    - cron: "0 12 * * 1-5"
+    - cron: "0 13 * * 1-5"
     - cron: "45 13 * * 1-5"
 
 permissions:
