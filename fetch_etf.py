@@ -36,7 +36,9 @@ def etf_list():
             continue
         seen.add(code)
         kind = "債券型" if code.endswith(("B", "D")) else "股票型"
-        out.append({"code": code, "name": name, "kind": kind, "suffix": ".TW"})
+        idx = (r[4] or "").strip() if len(r) > 4 else ""
+        out.append({"code": code, "name": name, "kind": kind, "suffix": ".TW",
+                    "indexName": idx or None})
     # 上櫃：櫃買每日行情中00開頭證券（多為債券ETF）
     j = get_json("https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?response=json", tries=5)
     for t in (j or {}).get("tables", []):
@@ -108,7 +110,7 @@ def main():
         print("清單不完整（上櫃抓取失敗），保留舊檔不覆寫"); return
     with ThreadPoolExecutor(max_workers=6) as ex:
         rows = [r for r in ex.map(fetch_one, etfs) if r]
-    # 保留舊欄位（holdings/chip/expense/holders/divPay/listDate/units 等手動或他支腳本補的）
+    # 保留舊欄位（holdings/chip/expense/holders/divPay/listDate/units/indexName 等；indexName由fetch_etf_index.py補）
     try:
         old = {r["code"]: r for r in json.loads(
             (BASE / "data" / "etf.json").read_text())["rows"]}
