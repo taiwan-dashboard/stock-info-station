@@ -1,6 +1,6 @@
 {
  "meta": {
-  "updated_at": "2026-12-23T09:15:53+08:00",
+  "updated_at": "2026-12-23T15:18:51+08:00",
   "latest_quarter": "3Q26",
   "source": "MOPS / TWSE / TPEx OpenAPI",
   "total_count": 2379,
@@ -2597,9 +2597,9 @@
    "name": "富味鄉",
    "market": "興櫃",
    "industry": "食品工業",
-   "price": 30.75,
-   "change": 0.9,
-   "change_pct": 3.02,
+   "price": 29.35,
+   "change": -1.4,
+   "change_pct": -4.55,
    "capital": 10.21,
    "latest": {
     "quarter": "2Q26",
@@ -2810,8 +2810,8 @@
    "market": "興櫃",
    "industry": "觀光餐旅",
    "price": 55.1,
-   "change": 2.1,
-   "change_pct": 3.96,
+   "change": 2.08,
+   "change_pct": 3.92,
    "capital": 2.09,
    "latest": {
     "quarter": "2Q26",
@@ -2843,9 +2843,9 @@
    "name": "晨暉生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 59.2,
-   "change": -0.04,
-   "change_pct": -0.07,
+   "price": 59.0,
+   "change": -0.01,
+   "change_pct": -0.02,
    "capital": 7.71,
    "latest": {
     "quarter": "2Q26",
@@ -2877,9 +2877,9 @@
    "name": "利統",
    "market": "興櫃",
    "industry": "食品工業",
-   "price": 19.8,
-   "change": 0.26,
-   "change_pct": 1.33,
+   "price": 19.6,
+   "change": 0.09,
+   "change_pct": 0.46,
    "capital": 1.71,
    "latest": {
     "quarter": "2Q26",
@@ -5398,9 +5398,9 @@
    "name": "旭東環保",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 39.55,
-   "change": 0.97,
-   "change_pct": 2.51,
+   "price": 38.1,
+   "change": -2.71,
+   "change_pct": -6.64,
    "capital": 4.05,
    "latest": {
     "quarter": "2Q26",
@@ -9793,9 +9793,9 @@
    "name": "東盟開發",
    "market": "興櫃",
    "industry": "鋼鐵工業",
-   "price": 6.46,
-   "change": 0.22,
-   "change_pct": 3.53,
+   "price": 6.6,
+   "change": 0.01,
+   "change_pct": 0.15,
    "capital": 41.61,
    "latest": {
     "quarter": "2Q26",
@@ -23997,9 +23997,9 @@
    "name": "震南鐵",
    "market": "興櫃",
    "industry": "鋼鐵工業",
-   "price": 19.0,
-   "change": -0.01,
-   "change_pct": -0.05,
+   "price": 18.3,
+   "change": -0.61,
+   "change_pct": -3.23,
    "capital": 6.9,
    "latest": {
     "quarter": "2Q26",
@@ -26760,9 +26760,9 @@
    "name": "詠勝昌*",
    "market": "興櫃",
    "industry": "電機機械",
-   "price": 20.0,
-   "change": -0.04,
-   "change_pct": -0.2,
+   "price": 20.4,
+   "change": 0.15,
+   "change_pct": 0.74,
    "capital": 1.78,
    "latest": {
     "quarter": "2Q26",
@@ -27130,9 +27130,9 @@
    "name": "為昇科",
    "market": "興櫃",
    "industry": "其他電子業",
-   "price": 36.5,
-   "change": -0.03,
-   "change_pct": -0.08,
+   "price": 33.3,
+   "change": -3.33,
+   "change_pct": -9.09,
    "capital": 10.66,
    "latest": {
     "quarter": "2Q26",
@@ -27253,9 +27253,9 @@
    "name": "凱銳光電",
    "market": "興櫃",
    "industry": "其他電子業",
-   "price": 12.55,
-   "change": 0.76,
-   "change_pct": 6.45,
+   "price": 12.4,
+   "change": 0.32,
+   "change_pct": 2.65,
    "capital": 6.09,
    "latest": {
     "quarter": "2Q26",
@@ -27287,9 +27287,9 @@
    "name": "歐特明",
    "market": "興櫃",
    "industry": "其他電子業",
-   "price": 48.15,
-   "change": 0.66,
-   "change_pct": 1.39,
+   "price": 46.65,
+   "change": -0.49,
+   "change_pct": -1.04,
    "capital": 3.9,
    "latest": {
     "quarter": "2Q26",
@@ -44231,9 +44231,9 @@
    "name": "中信造船",
    "market": "興櫃",
    "industry": "航運業",
-   "price": 72.2,
-   "change": 1.34,
-   "change_pct": 1.89,
+   "price": 70.0,
+   "change": -1.79,
+   "change_pct": -2.49,
    "capital": 8.3,
    "latest": {
     "quarter": "2Q26",
@@ -46312,9 +46312,9 @@
    "name": "老四川",
    "market": "興櫃",
    "industry": "觀光餐旅",
-   "price": 17.35,
-   "change": 0.52,
-   "change_pct": 3.09,
+   "price": 16.7,
+   "change": -0.65,
+   "change_pct": -3.75,
    "capital": 2.26,
    "latest": {
     "quarter": "2Q26",
@@ -47147,9 +47147,9 @@
    "name": "路易莎咖啡",
    "market": "興櫃",
    "industry": "觀光餐旅",
-   "price": 47.25,
-   "change": 0.27,
-   "change_pct": 0.57,
+   "price": 47.0,
+   "change": 0.05,
+   "change_pct": 0.11,
    "capital": 2.05,
    "latest": {
     "quarter": "2Q26",
@@ -47182,8 +47182,8 @@
    "market": "興櫃",
    "industry": "觀光餐旅",
    "price": 8.9,
-   "change": 0.03,
-   "change_pct": 0.34,
+   "change": 0.11,
+   "change_pct": 1.25,
    "capital": 1.73,
    "latest": {
     "quarter": "2Q26",
@@ -51526,9 +51526,9 @@
    "name": "京站",
    "market": "興櫃",
    "industry": "居家生活",
-   "price": 34.8,
-   "change": 0.13,
-   "change_pct": 0.37,
+   "price": 34.85,
+   "change": 0.05,
+   "change_pct": 0.14,
    "capital": 6.0,
    "latest": {
     "quarter": "2Q26",
@@ -58447,9 +58447,9 @@
    "name": "年程",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 17.0,
-   "change": -0.21,
-   "change_pct": -1.22,
+   "price": 16.6,
+   "change": -0.35,
+   "change_pct": -2.06,
    "capital": 2.28,
    "latest": {
     "quarter": "2Q26",
@@ -60414,9 +60414,9 @@
    "name": "微邦",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 11.35,
-   "change": 0.4,
-   "change_pct": 3.65,
+   "price": 11.15,
+   "change": 0.04,
+   "change_pct": 0.36,
    "capital": 6.31,
    "latest": {
     "quarter": "2Q26",
@@ -60715,9 +60715,9 @@
    "name": "圓方科技",
    "market": "興櫃",
    "industry": "資訊服務業",
-   "price": 27.85,
-   "change": 2.55,
-   "change_pct": 10.08,
+   "price": 34.7,
+   "change": 8.02,
+   "change_pct": 30.06,
    "capital": 1.39,
    "latest": {
     "quarter": "2Q26",
@@ -68937,9 +68937,9 @@
    "name": "智通聯網",
    "market": "興櫃",
    "industry": "通信網路業",
-   "price": 69.0,
-   "change": 3.0,
-   "change_pct": 4.55,
+   "price": 66.0,
+   "change": -3.0,
+   "change_pct": -4.35,
    "capital": 2.25,
    "latest": {
     "quarter": "2Q26",
@@ -73940,9 +73940,9 @@
    "name": "聯致",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 38.5,
-   "change": 0.09,
-   "change_pct": 0.23,
+   "price": 36.45,
+   "change": -1.71,
+   "change_pct": -4.48,
    "capital": 11.17,
    "latest": {
     "quarter": "2Q26",
@@ -74508,9 +74508,9 @@
    "name": "山太士",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 486.5,
-   "change": -1.99,
-   "change_pct": -0.41,
+   "price": 455.0,
+   "change": -33.78,
+   "change_pct": -6.91,
    "capital": 4.07,
    "latest": {
     "quarter": "3Q26",
@@ -74730,9 +74730,9 @@
    "name": "建祥國際",
    "market": "興櫃",
    "industry": "電子通路業",
-   "price": null,
-   "change": null,
-   "change_pct": null,
+   "price": 5.0,
+   "change": -0.05,
+   "change_pct": -0.99,
    "capital": 2.48,
    "latest": {
     "quarter": "2Q26",
@@ -76099,9 +76099,9 @@
    "name": "云光",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 123.5,
-   "change": 1.49,
-   "change_pct": 1.22,
+   "price": 123.0,
+   "change": 1.17,
+   "change_pct": 0.96,
    "capital": 3.4,
    "latest": {
     "quarter": "2Q26",
@@ -76133,9 +76133,9 @@
    "name": "凌嘉科",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 304.5,
-   "change": -4.52,
-   "change_pct": -1.46,
+   "price": 296.0,
+   "change": -10.3,
+   "change_pct": -3.36,
    "capital": 8.33,
    "latest": {
     "quarter": "3Q26",
@@ -77334,9 +77334,9 @@
    "name": "聯享",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 38.7,
-   "change": -0.1,
-   "change_pct": -0.26,
+   "price": 38.8,
+   "change": 0.1,
+   "change_pct": 0.26,
    "capital": 2.64,
    "latest": {
     "quarter": "2Q26",
@@ -80646,8 +80646,8 @@
    "market": "興櫃",
    "industry": "生技醫療業",
    "price": 7.0,
-   "change": 0.21,
-   "change_pct": 3.09,
+   "change": 0.0,
+   "change_pct": 0.0,
    "capital": 6.0,
    "latest": {
     "quarter": "2Q26",
@@ -80768,9 +80768,9 @@
    "name": "普生",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 7.78,
-   "change": 0.24,
-   "change_pct": 3.18,
+   "price": 7.7,
+   "change": 0.15,
+   "change_pct": 1.99,
    "capital": 7.08,
    "latest": {
     "quarter": "2Q26",
@@ -83359,8 +83359,8 @@
    "market": "興櫃",
    "industry": "生技醫療業",
    "price": 10.4,
-   "change": 0.31,
-   "change_pct": 3.07,
+   "change": 0.0,
+   "change_pct": 0.0,
    "capital": 4.38,
    "latest": {
     "quarter": "2Q26",
@@ -83481,9 +83481,9 @@
    "name": "因華",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 8.35,
-   "change": 0.3,
-   "change_pct": 3.73,
+   "price": 8.16,
+   "change": 0.1,
+   "change_pct": 1.24,
    "capital": 11.96,
    "latest": {
     "quarter": "2Q26",
@@ -83945,9 +83945,9 @@
    "name": "尖端醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 5.25,
-   "change": 0.03,
-   "change_pct": 0.57,
+   "price": 5.46,
+   "change": 0.22,
+   "change_pct": 4.2,
    "capital": 9.0,
    "latest": {
     "quarter": "2Q26",
@@ -84246,9 +84246,9 @@
    "name": "禾生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 6.48,
+   "price": 6.53,
    "change": 0.29,
-   "change_pct": 4.68,
+   "change_pct": 4.65,
    "capital": 14.6,
    "latest": {
     "quarter": "2Q26",
@@ -84354,9 +84354,9 @@
    "name": "暐世",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 7.1,
-   "change": -0.32,
-   "change_pct": -4.31,
+   "price": 7.06,
+   "change": -0.02,
+   "change_pct": -0.28,
    "capital": 3.02,
    "latest": {
     "quarter": "2Q26",
@@ -85990,9 +85990,9 @@
    "name": "敏成健康",
    "market": "興櫃",
    "industry": "其他",
-   "price": 20.45,
-   "change": 0.22,
-   "change_pct": 1.09,
+   "price": 20.0,
+   "change": -0.24,
+   "change_pct": -1.19,
    "capital": 3.65,
    "latest": {
     "quarter": "2Q26",
@@ -88056,9 +88056,9 @@
    "name": "旭東",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 93.2,
-   "change": -1.67,
-   "change_pct": -1.76,
+   "price": 92.3,
+   "change": -1.23,
+   "change_pct": -1.32,
    "capital": 7.88,
    "latest": {
     "quarter": "3Q26",
@@ -88693,9 +88693,9 @@
    "name": "名超",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 66.0,
-   "change": 0.34,
-   "change_pct": 0.52,
+   "price": 64.5,
+   "change": -0.24,
+   "change_pct": -0.37,
    "capital": 4.42,
    "latest": {
     "quarter": "2Q26",
@@ -89562,9 +89562,9 @@
    "name": "久裕興",
    "market": "興櫃",
    "industry": "運動休閒",
-   "price": 7.13,
-   "change": 0.29,
-   "change_pct": 4.24,
+   "price": 6.84,
+   "change": -0.11,
+   "change_pct": -1.58,
    "capital": 6.0,
    "latest": {
     "quarter": "2Q26",
@@ -90382,9 +90382,9 @@
    "name": "傑生",
    "market": "興櫃",
    "industry": "電機機械",
-   "price": 70.4,
-   "change": 0.9,
-   "change_pct": 1.29,
+   "price": 70.0,
+   "change": 0.55,
+   "change_pct": 0.79,
    "capital": 4.4,
    "latest": {
     "quarter": "2Q26",
@@ -90594,9 +90594,9 @@
    "name": "高明鐵",
    "market": "興櫃",
    "industry": "電機機械",
-   "price": 345.0,
-   "change": -15.96,
-   "change_pct": -4.42,
+   "price": 330.0,
+   "change": -21.37,
+   "change_pct": -6.08,
    "capital": 4.57,
    "latest": {
     "quarter": "2Q26",
@@ -90628,9 +90628,9 @@
    "name": "銓寶",
    "market": "興櫃",
    "industry": "電機機械",
-   "price": 20.4,
-   "change": 1.32,
-   "change_pct": 6.92,
+   "price": 20.5,
+   "change": 0.72,
+   "change_pct": 3.64,
    "capital": 3.87,
    "latest": {
     "quarter": "2Q26",
@@ -91349,9 +91349,9 @@
    "name": "寶元數控",
    "market": "興櫃",
    "industry": "電機機械",
-   "price": 34.9,
-   "change": 0.47,
-   "change_pct": 1.37,
+   "price": 33.4,
+   "change": -0.8,
+   "change_pct": -2.34,
    "capital": 3.3,
    "latest": {
     "quarter": "2Q26",
@@ -91472,9 +91472,9 @@
    "name": "碩陽電機",
    "market": "興櫃",
    "industry": "電機機械",
-   "price": 34.25,
-   "change": 1.48,
-   "change_pct": 4.52,
+   "price": 32.9,
+   "change": -0.85,
+   "change_pct": -2.52,
    "capital": 2.6,
    "latest": {
     "quarter": "2Q26",
@@ -92470,9 +92470,9 @@
    "name": "宣捷幹細胞",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 7.2,
-   "change": 0.08,
-   "change_pct": 1.12,
+   "price": 6.95,
+   "change": -0.23,
+   "change_pct": -3.2,
    "capital": 9.6,
    "latest": {
     "quarter": "2Q26",
@@ -92771,9 +92771,9 @@
    "name": "彥臣",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 14.0,
-   "change": -0.05,
-   "change_pct": -0.36,
+   "price": 14.1,
+   "change": 0.07,
+   "change_pct": 0.5,
    "capital": 4.96,
    "latest": {
     "quarter": "2Q26",
@@ -93073,8 +93073,8 @@
    "market": "興櫃",
    "industry": "化學工業",
    "price": 14.8,
-   "change": 0.37,
-   "change_pct": 2.56,
+   "change": -0.05,
+   "change_pct": -0.34,
    "capital": 7.76,
    "latest": {
     "quarter": "2Q26",
@@ -94488,11 +94488,6 @@
    },
    "history": [
     {
-     "quarter": "1Q23",
-     "cl": 0.03,
-     "capital": 3.69
-    },
-    {
      "quarter": "2Q23",
      "cl": 0.06,
      "capital": 3.88
@@ -94523,6 +94518,16 @@
      "capital": 4.52
     },
     {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 4.52
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.0,
+     "capital": 4.52
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.0,
      "capital": 4.75
@@ -94534,6 +94539,11 @@
     },
     {
      "quarter": "4Q25",
+     "cl": 0.0,
+     "capital": 4.75
+    },
+    {
+     "quarter": "1Q26",
      "cl": 0.0,
      "capital": 4.75
     },
@@ -96334,9 +96344,9 @@
    "name": "智微",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 76.8,
-   "change": -1.48,
-   "change_pct": -1.89,
+   "price": 78.3,
+   "change": 0.69,
+   "change_pct": 0.89,
    "capital": 7.07,
    "latest": {
     "quarter": "2Q26",
@@ -99038,9 +99048,9 @@
    "name": "佐臻",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 27.45,
-   "change": -0.86,
-   "change_pct": -3.04,
+   "price": 27.0,
+   "change": -0.35,
+   "change_pct": -1.28,
    "capital": 4.52,
    "latest": {
     "quarter": "2Q26",
@@ -101831,9 +101841,9 @@
    "name": "金運",
    "market": "興櫃",
    "industry": "電腦及週邊設備業",
-   "price": 59.5,
-   "change": 0.94,
-   "change_pct": 1.61,
+   "price": 59.9,
+   "change": 0.96,
+   "change_pct": 1.63,
    "capital": 6.6,
    "latest": {
     "quarter": "2Q26",
@@ -101954,9 +101964,9 @@
    "name": "建騰",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 13.3,
-   "change": -0.5,
-   "change_pct": -3.62,
+   "price": 13.2,
+   "change": -0.02,
+   "change_pct": -0.15,
    "capital": 2.66,
    "latest": {
     "quarter": "2Q26",
@@ -102255,9 +102265,9 @@
    "name": "勵威",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 78.3,
-   "change": -1.08,
-   "change_pct": -1.36,
+   "price": 74.0,
+   "change": -4.49,
+   "change_pct": -5.72,
    "capital": 4.48,
    "latest": {
     "quarter": "2Q26",
@@ -102289,9 +102299,9 @@
    "name": "景傳",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 18.2,
-   "change": 0.07,
-   "change_pct": 0.39,
+   "price": 17.7,
+   "change": -0.37,
+   "change_pct": -2.05,
    "capital": 2.45,
    "latest": {
     "quarter": "2Q26",
@@ -102412,9 +102422,9 @@
    "name": "欣訊科技",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 37.25,
-   "change": 0.12,
-   "change_pct": 0.32,
+   "price": 37.3,
+   "change": -0.66,
+   "change_pct": -1.74,
    "capital": 2.26,
    "latest": {
     "quarter": "2Q26",
@@ -102535,9 +102545,9 @@
    "name": "立達",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 39.5,
-   "change": -0.25,
-   "change_pct": -0.63,
+   "price": 39.2,
+   "change": 0.07,
+   "change_pct": 0.18,
    "capital": 5.27,
    "latest": {
     "quarter": "3Q26",
@@ -102668,9 +102678,9 @@
    "name": "龍翩",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 29.8,
-   "change": 0.05,
-   "change_pct": 0.17,
+   "price": 30.05,
+   "change": 0.2,
+   "change_pct": 0.67,
    "capital": 2.53,
    "latest": {
     "quarter": "2Q26",
@@ -102791,9 +102801,9 @@
    "name": "紘通",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 11.15,
-   "change": -0.15,
-   "change_pct": -1.33,
+   "price": 10.55,
+   "change": -0.63,
+   "change_pct": -5.64,
    "capital": 6.35,
    "latest": {
     "quarter": "2Q26",
@@ -103893,9 +103903,9 @@
    "name": "廣化",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 41.95,
-   "change": -1.22,
-   "change_pct": -2.83,
+   "price": 40.05,
+   "change": -1.81,
+   "change_pct": -4.32,
    "capital": 3.77,
    "latest": {
     "quarter": "2Q26",
@@ -108301,11 +108311,6 @@
    },
    "history": [
     {
-     "quarter": "1Q23",
-     "cl": 0.03,
-     "capital": 7.34
-    },
-    {
      "quarter": "2Q23",
      "cl": 0.03,
      "capital": 7.14
@@ -108328,6 +108333,11 @@
     {
      "quarter": "2Q24",
      "cl": 0.03,
+     "capital": 7.14
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.04,
      "capital": 7.14
     },
     {
@@ -108568,6 +108578,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.01,
+     "capital": 2.41
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.01,
+     "capital": 2.43
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.02,
+     "capital": 2.42
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.02,
+     "capital": 2.42
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.02,
+     "capital": 2.42
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.01,
+     "capital": 2.42
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.01,
+     "capital": 2.42
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.01,
+     "capital": 2.42
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.01,
      "capital": 2.42
@@ -108580,6 +108630,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.01,
+     "capital": 2.42
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.02,
      "capital": 2.42
     },
     {
@@ -108612,12 +108667,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 9.16
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 9.16
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 9.16
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 9.16
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 9.16
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 9.16
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 9.16
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 9.16
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 9.16
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 9.16
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 9.16
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 9.16
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 9.16
     },
@@ -108646,12 +108756,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 10.27
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 10.27
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 10.27
     },
@@ -108680,12 +108845,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 9.62
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 9.62
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 9.62
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 9.62
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 9.62
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 9.62
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 9.62
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 9.62
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 9.62
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 9.62
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 9.62
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 9.62
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 9.62
     },
@@ -108803,6 +109023,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 19.23
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 19.23
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 19.23
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 19.24
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 19.24
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 19.25
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 19.24
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 19.24
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 19.24
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 19.33
@@ -108811,6 +109076,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 19.36
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 19.35
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 19.35
     },
     {
      "quarter": "3Q26",
@@ -108837,6 +109112,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 2.46,
+     "capital": 21.74
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 4.42,
+     "capital": 21.74
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 4.24,
+     "capital": 21.74
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 3.65,
+     "capital": 21.74
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 3.66,
+     "capital": 21.74
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 1.92,
+     "capital": 21.74
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.89,
+     "capital": 21.74
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.56,
+     "capital": 21.74
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.3,
      "capital": 21.74
@@ -108849,6 +109164,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.81,
+     "capital": 21.74
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 1.04,
      "capital": 21.74
     },
     {
@@ -108970,6 +109290,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 7.81,
+     "capital": 74.4
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 5.06,
+     "capital": 74.4
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 7.59,
+     "capital": 74.4
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 3.42,
+     "capital": 74.4
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 5.13,
+     "capital": 76.63
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 4.56,
+     "capital": 76.63
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 7.12,
+     "capital": 76.63
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 8.86,
+     "capital": 76.63
+    },
+    {
      "quarter": "2Q25",
      "cl": 7.57,
      "capital": 76.63
@@ -108982,6 +109342,11 @@
     {
      "quarter": "4Q25",
      "cl": 11.09,
+     "capital": 76.63
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 10.97,
      "capital": 76.63
     },
     {
@@ -109014,6 +109379,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 11.4,
+     "capital": 21.62
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 12.1,
+     "capital": 21.62
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 12.57,
+     "capital": 21.62
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 12.93,
+     "capital": 21.62
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 13.61,
+     "capital": 22.7
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 14.29,
+     "capital": 22.7
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 9.7,
+     "capital": 22.7
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 9.71,
+     "capital": 22.7
+    },
+    {
      "quarter": "2Q25",
      "cl": 9.9,
      "capital": 23.61
@@ -109026,6 +109431,11 @@
     {
      "quarter": "4Q25",
      "cl": 11.12,
+     "capital": 23.61
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 10.23,
      "capital": 23.61
     },
     {
@@ -109325,12 +109735,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 6.0
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 6.0
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 6.0
     },
@@ -109537,6 +110002,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 2.91,
+     "capital": 15.5
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 5.93,
+     "capital": 15.5
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 2.27,
+     "capital": 15.5
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.89,
+     "capital": 15.5
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.72,
+     "capital": 15.5
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 2.07,
+     "capital": 15.5
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 2.45,
+     "capital": 15.5
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 2.69,
+     "capital": 15.5
+    },
+    {
      "quarter": "2Q25",
      "cl": 2.98,
      "capital": 15.5
@@ -109549,6 +110054,11 @@
     {
      "quarter": "4Q25",
      "cl": 3.4,
+     "capital": 15.5
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 3.44,
      "capital": 15.5
     },
     {
@@ -109759,6 +110269,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 417.2,
+     "capital": 42.01
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 417.55,
+     "capital": 42.01
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 417.98,
+     "capital": 42.01
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 419.18,
+     "capital": 42.01
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 421.61,
+     "capital": 42.01
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 422.05,
+     "capital": 42.01
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 419.94,
+     "capital": 42.01
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 419.21,
+     "capital": 42.01
+    },
+    {
      "quarter": "2Q25",
      "cl": 418.12,
      "capital": 42.01
@@ -109771,6 +110321,11 @@
     {
      "quarter": "4Q25",
      "cl": 423.14,
+     "capital": 42.01
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 424.21,
      "capital": 42.01
     },
     {
@@ -110070,6 +110625,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 28.54,
+     "capital": 6.13
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 32.53,
+     "capital": 6.2
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 34.65,
+     "capital": 6.2
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 43.45,
+     "capital": 6.2
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 33.39,
+     "capital": 6.2
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 35.31,
+     "capital": 6.2
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 40.43,
+     "capital": 6.2
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 47.07,
+     "capital": 6.2
+    },
+    {
      "quarter": "2Q25",
      "cl": 53.91,
      "capital": 6.2
@@ -110082,6 +110677,11 @@
     {
      "quarter": "4Q25",
      "cl": 59.46,
+     "capital": 6.2
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 69.34,
      "capital": 6.2
     },
     {
@@ -110203,6 +110803,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 1.51,
+     "capital": 3.93
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.2,
+     "capital": 3.93
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 1.32,
+     "capital": 3.93
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.79,
+     "capital": 3.93
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.71,
+     "capital": 4.05
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.87,
+     "capital": 4.05
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.85,
+     "capital": 4.3
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.63,
+     "capital": 4.55
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.92,
      "capital": 4.55
@@ -110215,6 +110855,11 @@
     {
      "quarter": "4Q25",
      "cl": 1.38,
+     "capital": 4.67
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.81,
      "capital": 4.67
     },
     {
@@ -110415,6 +111060,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.3,
+     "capital": 3.6
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.21,
+     "capital": 3.6
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.58,
+     "capital": 3.6
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 1.19,
+     "capital": 3.97
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 2.28,
+     "capital": 4.07
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 1.9,
+     "capital": 4.15
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 1.55,
+     "capital": 5.65
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.95,
+     "capital": 5.65
+    },
+    {
      "quarter": "2Q25",
      "cl": 3.62,
      "capital": 5.79
@@ -110427,6 +111112,11 @@
     {
      "quarter": "4Q25",
      "cl": 3.65,
+     "capital": 5.78
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 2.4,
      "capital": 5.78
     },
     {
@@ -110459,12 +111149,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 6.48
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 6.48
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 6.48
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 6.48
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 6.48
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 6.48
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 6.48
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 6.48
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 6.48
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 6.48
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 6.48
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 6.48
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 6.48
     },
@@ -110493,6 +111238,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.02,
+     "capital": 10.49
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.08,
+     "capital": 10.49
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.07,
+     "capital": 10.49
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.07,
+     "capital": 10.49
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.02,
+     "capital": 10.49
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.02,
+     "capital": 10.49
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.1,
+     "capital": 10.49
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.04,
+     "capital": 10.49
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.02,
      "capital": 10.49
@@ -110505,6 +111290,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.11,
+     "capital": 10.49
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.02,
      "capital": 10.49
     },
     {
@@ -110537,6 +111327,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.0,
+     "capital": 10.88
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.0,
+     "capital": 10.88
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.0,
+     "capital": 10.88
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.0,
+     "capital": 10.88
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.0,
+     "capital": 10.88
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.0,
+     "capital": 10.88
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.0,
+     "capital": 10.88
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.0,
+     "capital": 10.88
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.0,
      "capital": 10.88
@@ -110548,6 +111378,11 @@
     },
     {
      "quarter": "4Q25",
+     "cl": 0.0,
+     "capital": 10.88
+    },
+    {
+     "quarter": "1Q26",
      "cl": 0.0,
      "capital": 10.88
     },
@@ -110759,12 +111594,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 14.29
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 14.29
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 14.29
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 14.29
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 14.29
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 14.29
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 14.29
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 14.29
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 14.29
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 14.29
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 14.29
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 14.29
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 14.29
     },
@@ -110793,6 +111683,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.71,
+     "capital": 14.3
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.68,
+     "capital": 14.3
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.66,
+     "capital": 14.3
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.62,
+     "capital": 14.3
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.58,
+     "capital": 14.3
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.55,
+     "capital": 14.3
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.51,
+     "capital": 14.3
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.51,
+     "capital": 14.3
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.42,
      "capital": 14.3
@@ -110805,6 +111735,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.39,
+     "capital": 14.3
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.41,
      "capital": 14.3
     },
     {
@@ -110837,6 +111772,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.48,
+     "capital": 7.02
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.49,
+     "capital": 7.02
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.58,
+     "capital": 7.02
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.49,
+     "capital": 7.02
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.48,
+     "capital": 7.02
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.48,
+     "capital": 7.02
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.54,
+     "capital": 7.02
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.49,
+     "capital": 7.02
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.48,
      "capital": 7.02
@@ -110849,6 +111824,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.56,
+     "capital": 7.02
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.51,
      "capital": 7.02
     },
     {
@@ -111046,9 +112026,9 @@
    "name": "遠壽",
    "market": "興櫃",
    "industry": "金融保險",
-   "price": 13.5,
-   "change": 0.35,
-   "change_pct": 2.66,
+   "price": 13.0,
+   "change": -0.03,
+   "change_pct": -0.23,
    "capital": 145.03,
    "latest": {
     "quarter": "2Q26",
@@ -111080,9 +112060,9 @@
    "name": "瑞興銀",
    "market": "興櫃",
    "industry": "金融保險",
-   "price": 11.15,
-   "change": 0.14,
-   "change_pct": 1.27,
+   "price": 11.1,
+   "change": 0.0,
+   "change_pct": 0.0,
    "capital": 32.66,
    "latest": {
     "quarter": "2Q26",
@@ -111127,6 +112107,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 27.22
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 27.22
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 30.85
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 30.85
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 33.93
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 33.93
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 42.08
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 42.08
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 45.45
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 45.45
@@ -111135,6 +112160,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 45.45
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 45.45
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 50.45
     },
     {
      "quarter": "3Q26",
@@ -111339,12 +112374,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 2.5
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 2.5
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 2.5
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 2.5
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 2.5
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 2.5
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 2.5
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 2.5
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 2.5
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 2.5
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 2.5
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 2.5
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 2.5
     },
@@ -111551,6 +112641,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 33.91,
+     "capital": 22.32
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 33.42,
+     "capital": 22.32
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 34.04,
+     "capital": 22.32
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 35.46,
+     "capital": 22.32
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 33.98,
+     "capital": 22.32
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 34.17,
+     "capital": 22.32
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 34.15,
+     "capital": 22.32
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 34.92,
+     "capital": 22.32
+    },
+    {
      "quarter": "2Q25",
      "cl": 35.17,
      "capital": 22.32
@@ -111563,6 +112693,11 @@
     {
      "quarter": "4Q25",
      "cl": 37.62,
+     "capital": 22.32
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 39.16,
      "capital": 22.32
     },
     {
@@ -111595,6 +112730,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.92,
+     "capital": 11.97
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.88,
+     "capital": 10.35
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.91,
+     "capital": 10.35
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.89,
+     "capital": 10.35
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.87,
+     "capital": 10.49
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.88,
+     "capital": 10.49
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.88,
+     "capital": 10.49
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.9,
+     "capital": 10.49
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.89,
      "capital": 12.85
@@ -111607,6 +112782,11 @@
     {
      "quarter": "4Q25",
      "cl": 1.21,
+     "capital": 10.64
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 1.15,
      "capital": 10.64
     },
     {
@@ -111639,6 +112819,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 2.58,
+     "capital": 24.98
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 2.56,
+     "capital": 24.98
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 2.52,
+     "capital": 24.98
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 2.87,
+     "capital": 24.98
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 3.08,
+     "capital": 24.98
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 3.13,
+     "capital": 27.17
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 3.14,
+     "capital": 27.2
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 3.09,
+     "capital": 28.16
+    },
+    {
      "quarter": "2Q25",
      "cl": 3.21,
      "capital": 28.16
@@ -111651,6 +112871,11 @@
     {
      "quarter": "4Q25",
      "cl": 3.51,
+     "capital": 28.16
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 3.64,
      "capital": 28.16
     },
     {
@@ -111950,6 +113175,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 35.13
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 35.13
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 35.13
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 35.13
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 38.49
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 38.92
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 39.19
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 39.19
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 39.19
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 39.16
@@ -111958,6 +113228,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 39.16
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 39.31
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 40.36
     },
     {
      "quarter": "3Q26",
@@ -111984,6 +113264,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 59.45
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 59.45
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 59.45
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 59.45
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 62.42
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 62.42
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 62.42
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 62.42
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 68.66
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 68.66
@@ -111992,6 +113317,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 68.66
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 68.66
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 77.24
     },
     {
      "quarter": "3Q26",
@@ -112018,12 +113353,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 25.24
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 25.24
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 25.24
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 25.24
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 25.24
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 25.24
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 25.24
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 25.24
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 25.24
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 25.24
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 25.24
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 25.24
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 25.24
     },
@@ -112052,6 +113442,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 31.1
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 31.21
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 31.18
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 31.15
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 31.12
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 31.1
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 31.09
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 31.26
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 31.26
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 31.25
@@ -112060,6 +113495,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 31.24
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 31.24
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 31.22
     },
     {
      "quarter": "3Q26",
@@ -112086,6 +113531,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 29.0
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 29.0
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 29.0
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 29.0
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 29.0
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 29.0
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 29.0
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 32.0
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 32.0
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 32.0
@@ -112094,6 +113584,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 32.0
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 32.0
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 36.8
     },
     {
      "quarter": "3Q26",
@@ -112209,12 +113709,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 39.62
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 39.62
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 39.62
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 39.62
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 39.62
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 39.62
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 39.62
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 39.62
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 39.62
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 39.62
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 39.62
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 39.62
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 39.62
     },
@@ -112230,9 +113785,9 @@
    "name": "德信",
    "market": "興櫃",
    "industry": "金融保險",
-   "price": 11.45,
-   "change": -0.33,
-   "change_pct": -2.8,
+   "price": 11.35,
+   "change": -0.11,
+   "change_pct": -0.96,
    "capital": 16.35,
    "latest": {
     "quarter": "2Q26",
@@ -112277,6 +113832,36 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 2.0
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 2.0
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 2.0
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 2.0
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 2.0
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 2.2
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 2.2
@@ -112285,6 +113870,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 2.2
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 2.5
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 2.5
     },
     {
      "quarter": "3Q26",
@@ -112298,9 +113893,9 @@
    "name": "悠遊卡",
    "market": "興櫃",
    "industry": "金融保險",
-   "price": 47.5,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "price": 48.0,
+   "change": 1.17,
+   "change_pct": 2.5,
    "capital": 7.14,
    "latest": {
     "quarter": "2Q26",
@@ -112434,6 +114029,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.06,
+     "capital": 1.36
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.06,
+     "capital": 1.36
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.06,
+     "capital": 1.36
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.06,
+     "capital": 1.36
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.0,
+     "capital": 1.36
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.0,
+     "capital": 1.36
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.0,
+     "capital": 1.36
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.0,
+     "capital": 1.36
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.01,
      "capital": 1.36
@@ -112445,6 +114080,11 @@
     },
     {
      "quarter": "4Q25",
+     "cl": 0.0,
+     "capital": 1.36
+    },
+    {
+     "quarter": "1Q26",
      "cl": 0.0,
      "capital": 1.36
     },
@@ -112478,12 +114118,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 9.03
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 9.03
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 9.03
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 9.07
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 9.07
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 9.07
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 9.09
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 9.1
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 9.12
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 9.11
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 9.11
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 9.11
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 9.11
     },
@@ -112601,6 +114296,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 6.73
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 6.77
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 6.76
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 6.76
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 6.76
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 6.79
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 6.78
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 6.78
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 6.78
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 6.78
@@ -112609,6 +114349,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 6.78
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 7.19
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 8.78
     },
     {
      "quarter": "3Q26",
@@ -112635,6 +114385,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 2.98,
+     "capital": 10.22
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 3.3,
+     "capital": 10.39
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 3.14,
+     "capital": 10.39
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 3.51,
+     "capital": 10.39
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 3.52,
+     "capital": 10.38
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 4.28,
+     "capital": 10.92
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 3.73,
+     "capital": 10.92
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 3.83,
+     "capital": 10.91
+    },
+    {
      "quarter": "2Q25",
      "cl": 3.02,
      "capital": 10.91
@@ -112647,6 +114437,11 @@
     {
      "quarter": "4Q25",
      "cl": 4.1,
+     "capital": 10.91
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 5.94,
      "capital": 10.91
     },
     {
@@ -112768,12 +114563,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 5.0
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 5.0
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 5.0
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 5.0
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 5.25
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 5.25
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 5.25
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 5.25
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 5.25
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 5.25
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 5.25
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 5.25
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 5.25
     },
@@ -112802,6 +114652,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.08,
+     "capital": 4.39
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.06,
+     "capital": 4.39
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.03,
+     "capital": 4.39
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.06,
+     "capital": 4.39
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.04,
+     "capital": 4.39
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.11,
+     "capital": 4.39
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.05,
+     "capital": 4.39
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.05,
+     "capital": 4.39
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.0,
      "capital": 4.39
@@ -112814,6 +114704,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.02,
+     "capital": 4.39
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.01,
      "capital": 4.39
     },
     {
@@ -113113,12 +115008,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 9.09
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 9.09
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 9.09
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 9.09
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 9.09
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 9.09
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 9.09
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 9.09
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 9.09
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 9.09
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 9.09
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 9.09
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 9.09
     },
@@ -113236,12 +115186,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 18.5
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 18.5
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 18.5
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 18.5
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 18.5
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 18.5
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 18.5
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 18.5
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 18.5
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 18.5
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 18.5
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 18.5
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 18.5
     },
@@ -113270,6 +115275,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 10.71,
+     "capital": 7.44
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 8.69,
+     "capital": 7.44
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 3.71,
+     "capital": 7.44
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 10.81,
+     "capital": 7.44
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 15.08,
+     "capital": 7.81
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 15.63,
+     "capital": 7.81
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 13.38,
+     "capital": 7.81
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 9.55,
+     "capital": 7.81
+    },
+    {
      "quarter": "2Q25",
      "cl": 7.26,
      "capital": 7.81
@@ -113282,6 +115327,11 @@
     {
      "quarter": "4Q25",
      "cl": 11.48,
+     "capital": 7.81
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 11.32,
      "capital": 7.81
     },
     {
@@ -113314,6 +115364,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 1.52,
+     "capital": 6.21
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.17,
+     "capital": 6.21
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.72,
+     "capital": 6.21
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.89,
+     "capital": 6.21
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.61,
+     "capital": 6.21
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 1.05,
+     "capital": 6.21
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 1.0,
+     "capital": 6.21
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 1.29,
+     "capital": 6.21
+    },
+    {
      "quarter": "2Q25",
      "cl": 1.71,
      "capital": 6.21
@@ -113326,6 +115416,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.69,
+     "capital": 6.21
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.74,
      "capital": 6.21
     },
     {
@@ -113358,12 +115453,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 18.25
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 18.25
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 18.25
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 18.25
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 18.25
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 18.25
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 18.25
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 18.25
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 18.25
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 18.25
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 18.25
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 18.25
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 18.25
     },
@@ -113481,6 +115631,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.03,
+     "capital": 11.73
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.1,
+     "capital": 11.73
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.02,
+     "capital": 11.73
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.03,
+     "capital": 12.58
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.05,
+     "capital": 12.58
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.01,
+     "capital": 12.78
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.04,
+     "capital": 12.78
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.05,
+     "capital": 12.78
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.01,
      "capital": 12.78
@@ -113494,6 +115684,11 @@
      "quarter": "4Q25",
      "cl": 0.04,
      "capital": 12.78
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.05,
+     "capital": 12.98
     },
     {
      "quarter": "2Q26",
@@ -113525,12 +115720,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 10.81
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 10.81
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 10.81
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 10.81
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 10.81
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 10.81
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 10.81
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 10.81
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 10.81
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 10.81
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 10.81
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 10.81
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 10.81
     },
@@ -113648,6 +115898,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.09,
+     "capital": 18.09
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.09,
+     "capital": 18.09
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.08,
+     "capital": 18.09
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.06,
+     "capital": 18.09
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.06,
+     "capital": 18.09
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.06,
+     "capital": 18.09
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.05,
+     "capital": 18.09
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.05,
+     "capital": 18.09
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.07,
      "capital": 18.09
@@ -113659,6 +115949,11 @@
     },
     {
      "quarter": "4Q25",
+     "cl": 0.07,
+     "capital": 18.09
+    },
+    {
+     "quarter": "1Q26",
      "cl": 0.07,
      "capital": 18.09
     },
@@ -113692,6 +115987,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.16,
+     "capital": 4.43
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.07,
+     "capital": 4.43
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.06,
+     "capital": 4.43
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.08,
+     "capital": 4.43
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.06,
+     "capital": 4.43
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.08,
+     "capital": 4.43
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.13,
+     "capital": 4.43
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.1,
+     "capital": 4.43
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.07,
      "capital": 4.43
@@ -113704,6 +116039,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.06,
+     "capital": 4.43
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.02,
      "capital": 4.43
     },
     {
@@ -113825,6 +116165,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 7.26
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 7.26
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 7.26
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 7.26
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 7.26
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 7.42
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 8.11
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.0,
+     "capital": 8.19
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.0,
      "capital": 8.19
@@ -113837,6 +116217,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.0,
+     "capital": 8.19
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.07,
      "capital": 8.19
     },
     {
@@ -113958,6 +116343,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 7.41
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 7.46
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 7.46
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 7.5
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 7.5
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 7.5
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 7.51
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 7.51
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 7.47
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 7.47
@@ -113966,6 +116396,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 7.53
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 7.56
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 7.56
     },
     {
      "quarter": "3Q26",
@@ -114081,6 +116521,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.64,
+     "capital": 4.64
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.62,
+     "capital": 4.64
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.79,
+     "capital": 4.64
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.72,
+     "capital": 4.64
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.67,
+     "capital": 4.99
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.62,
+     "capital": 4.99
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.44,
+     "capital": 4.99
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.46,
+     "capital": 4.99
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.46,
      "capital": 5.49
@@ -114093,6 +116573,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.39,
+     "capital": 5.49
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.46,
      "capital": 5.49
     },
     {
@@ -114481,6 +116966,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.23,
+     "capital": 10.19
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.09,
+     "capital": 10.19
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 1.06,
+     "capital": 10.19
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 1.37,
+     "capital": 10.19
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.74,
+     "capital": 10.19
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.88,
+     "capital": 10.19
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 1.29,
+     "capital": 10.19
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 1.66,
+     "capital": 10.19
+    },
+    {
      "quarter": "2Q25",
      "cl": 1.29,
      "capital": 10.19
@@ -114493,6 +117018,11 @@
     {
      "quarter": "4Q25",
      "cl": 1.86,
+     "capital": 10.19
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 1.5,
      "capital": 10.19
     },
     {
@@ -114525,12 +117055,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 73.87
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 74.47
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 74.47
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 74.47
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 74.47
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 74.47
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 74.47
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 74.47
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 74.46
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 74.46
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 74.46
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 74.46
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 74.46
     },
@@ -114559,6 +117144,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.39,
+     "capital": 4.66
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.48,
+     "capital": 4.66
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.27,
+     "capital": 4.66
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.3,
+     "capital": 4.66
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.34,
+     "capital": 4.66
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.29,
+     "capital": 4.66
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.13,
+     "capital": 4.66
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.13,
+     "capital": 4.66
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.14,
      "capital": 4.66
@@ -114571,6 +117196,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.34,
+     "capital": 4.66
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.12,
      "capital": 4.66
     },
     {
@@ -114603,6 +117233,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.5,
+     "capital": 4.83
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.79,
+     "capital": 4.83
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.9,
+     "capital": 4.83
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.9,
+     "capital": 4.83
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.87,
+     "capital": 4.83
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.72,
+     "capital": 4.83
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.64,
+     "capital": 4.83
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.66,
+     "capital": 4.83
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.71,
      "capital": 4.83
@@ -114615,6 +117285,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.75,
+     "capital": 4.83
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.89,
      "capital": 4.83
     },
     {
@@ -114647,6 +117322,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.01,
+     "capital": 5.53
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.03,
+     "capital": 5.53
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.02,
+     "capital": 5.53
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.01,
+     "capital": 5.53
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.02,
+     "capital": 5.53
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.02,
+     "capital": 5.53
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.02,
+     "capital": 5.53
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.03,
+     "capital": 5.53
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.0,
      "capital": 5.53
@@ -114659,6 +117374,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.01,
+     "capital": 5.53
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.03,
      "capital": 5.53
     },
     {
@@ -114869,6 +117589,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.33,
+     "capital": 8.01
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.31,
+     "capital": 8.01
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.3,
+     "capital": 8.01
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.29,
+     "capital": 8.01
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.36,
+     "capital": 8.01
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.29,
+     "capital": 8.01
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.34,
+     "capital": 8.01
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.32,
+     "capital": 8.01
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.35,
      "capital": 8.01
@@ -114881,6 +117641,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.32,
+     "capital": 8.01
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.3,
      "capital": 8.01
     },
     {
@@ -115002,6 +117767,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.01,
+     "capital": 7.8
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.03,
+     "capital": 7.8
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.03,
+     "capital": 8.08
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.02,
+     "capital": 9.68
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.03,
+     "capital": 9.68
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.03,
+     "capital": 10.31
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.02,
+     "capital": 10.64
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.04,
+     "capital": 10.79
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.04,
      "capital": 10.79
@@ -115014,6 +117819,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.14,
+     "capital": 10.79
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.08,
      "capital": 10.79
     },
     {
@@ -115046,12 +117856,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 5.5
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 5.5
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 5.5
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 5.5
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 5.5
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 5.5
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 5.5
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 5.5
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 5.5
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 5.57
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 5.57
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 5.57
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 5.57
     },
@@ -115080,6 +117945,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 6.85
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 6.85
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 6.85
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 6.85
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 6.85
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 6.85
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 6.85
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 1.08,
+     "capital": 6.85
+    },
+    {
      "quarter": "2Q25",
      "cl": 1.02,
      "capital": 6.85
@@ -115092,6 +117997,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.88,
+     "capital": 6.85
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.86,
      "capital": 6.85
     },
     {
@@ -115213,6 +118123,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 10.29,
+     "capital": 14.04
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 7.72,
+     "capital": 14.08
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 7.41,
+     "capital": 14.11
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 6.45,
+     "capital": 14.11
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 7.38,
+     "capital": 14.11
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 8.11,
+     "capital": 14.11
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 9.4,
+     "capital": 14.11
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 9.33,
+     "capital": 14.2
+    },
+    {
      "quarter": "2Q25",
      "cl": 9.92,
      "capital": 14.2
@@ -115226,6 +118176,11 @@
      "quarter": "4Q25",
      "cl": 11.36,
      "capital": 14.2
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 9.27,
+     "capital": 14.73
     },
     {
      "quarter": "2Q26",
@@ -115524,12 +118479,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 16.22
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 16.22
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 16.22
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 16.22
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 16.22
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 16.22
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 16.22
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 16.22
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 16.22
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 14.6
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 14.6
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 14.6
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 14.6
     },
@@ -115736,12 +118746,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 8.97
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 9.97
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 9.97
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 9.97
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 9.97
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 9.97
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 9.73
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 9.73
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 9.73
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 9.73
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 9.73
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 9.73
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 9.73
     },
@@ -115770,6 +118835,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 5.69,
+     "capital": 10.0
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 6.5,
+     "capital": 10.0
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 3.98,
+     "capital": 10.0
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 4.83,
+     "capital": 10.0
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 7.6,
+     "capital": 10.0
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 7.22,
+     "capital": 10.0
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 5.46,
+     "capital": 10.0
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 6.52,
+     "capital": 10.0
+    },
+    {
      "quarter": "2Q25",
      "cl": 6.38,
      "capital": 10.0
@@ -115782,6 +118887,11 @@
     {
      "quarter": "4Q25",
      "cl": 5.84,
+     "capital": 10.0
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 6.05,
      "capital": 10.0
     },
     {
@@ -115814,6 +118924,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 17.2
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 17.2
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 17.2
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 17.2
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 17.2
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 17.2
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 17.2
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 17.2
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 17.2
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 17.2
@@ -115822,6 +118977,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 17.2
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 17.2
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 17.12
     },
     {
      "quarter": "3Q26",
@@ -115848,6 +119013,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.07,
+     "capital": 5.0
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.06,
+     "capital": 5.0
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.05,
+     "capital": 5.0
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.03,
+     "capital": 5.0
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.03,
+     "capital": 5.0
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.02,
+     "capital": 5.0
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.02,
+     "capital": 5.0
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.04,
+     "capital": 5.0
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.02,
      "capital": 5.0
@@ -115860,6 +119065,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.01,
+     "capital": 5.0
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.02,
      "capital": 5.0
     },
     {
@@ -116159,6 +119369,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 3.92,
+     "capital": 8.82
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 3.7,
+     "capital": 9.97
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 1.47,
+     "capital": 10.97
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.52,
+     "capital": 11.45
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.37,
+     "capital": 11.67
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 1.74,
+     "capital": 11.67
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 2.92,
+     "capital": 11.67
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 1.15,
+     "capital": 11.67
+    },
+    {
      "quarter": "2Q25",
      "cl": 2.52,
      "capital": 11.67
@@ -116172,6 +119422,11 @@
      "quarter": "4Q25",
      "cl": 2.3,
      "capital": 12.73
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 16.58,
+     "capital": 17.73
     },
     {
      "quarter": "2Q26",
@@ -116203,6 +119458,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 3.34,
+     "capital": 17.55
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 3.28,
+     "capital": 17.55
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 3.28,
+     "capital": 17.55
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 3.88,
+     "capital": 17.55
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 6.02,
+     "capital": 17.55
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 3.33,
+     "capital": 17.55
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 3.92,
+     "capital": 17.55
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 4.77,
+     "capital": 17.55
+    },
+    {
      "quarter": "2Q25",
      "cl": 3.81,
      "capital": 17.55
@@ -116215,6 +119510,11 @@
     {
      "quarter": "4Q25",
      "cl": 3.69,
+     "capital": 17.55
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 4.47,
      "capital": 17.55
     },
     {
@@ -116247,6 +119547,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 5.67,
+     "capital": 54.19
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 5.33,
+     "capital": 54.19
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 4.97,
+     "capital": 54.19
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 5.0,
+     "capital": 54.27
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 4.78,
+     "capital": 54.27
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 4.51,
+     "capital": 54.27
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 4.29,
+     "capital": 57.32
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 4.11,
+     "capital": 57.4
+    },
+    {
      "quarter": "2Q25",
      "cl": 3.27,
      "capital": 57.38
@@ -116259,6 +119599,11 @@
     {
      "quarter": "4Q25",
      "cl": 2.71,
+     "capital": 57.36
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 2.67,
      "capital": 57.36
     },
     {
@@ -116469,12 +119814,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 14.99
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 14.99
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 14.99
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 14.99
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 14.99
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 14.99
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 14.99
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 14.99
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 14.99
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 14.99
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 14.99
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 14.99
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 14.99
     },
@@ -116592,6 +119992,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 1.63,
+     "capital": 8.33
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.53,
+     "capital": 8.33
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.75,
+     "capital": 8.33
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.88,
+     "capital": 8.94
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.88,
+     "capital": 9.04
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.94,
+     "capital": 9.69
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.2,
+     "capital": 9.76
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 1.52,
+     "capital": 9.78
+    },
+    {
      "quarter": "2Q25",
      "cl": 2.19,
      "capital": 9.7
@@ -116605,6 +120045,11 @@
      "quarter": "4Q25",
      "cl": 0.26,
      "capital": 9.71
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.74,
+     "capital": 9.76
     },
     {
      "quarter": "2Q26",
@@ -116814,6 +120259,51 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 16.17
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 16.18
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 16.18
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 16.2
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 16.27
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 16.37
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 16.37
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 17.06
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 17.26
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 18.56
@@ -116822,6 +120312,16 @@
      "quarter": "4Q25",
      "cl": null,
      "capital": 18.65
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 18.65
+    },
+    {
+     "quarter": "2Q26",
+     "cl": null,
+     "capital": 19.54
     },
     {
      "quarter": "3Q26",
@@ -117026,12 +120526,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.0,
+     "capital": 4.8
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.01,
+     "capital": 4.8
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.0,
+     "capital": 4.8
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 4.8
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.0,
+     "capital": 4.8
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.0,
+     "capital": 4.8
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 4.8
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.0,
+     "capital": 4.8
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 4.8
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 4.8
     },
     {
      "quarter": "4Q25",
+     "cl": 0.0,
+     "capital": 4.8
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.0,
+     "capital": 4.8
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 4.8
     },
@@ -117060,6 +120615,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 2.93,
+     "capital": 5.02
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 2.77,
+     "capital": 5.02
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 3.44,
+     "capital": 5.02
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 2.76,
+     "capital": 5.02
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 2.97,
+     "capital": 5.02
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 2.97,
+     "capital": 5.02
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 3.37,
+     "capital": 5.02
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 2.64,
+     "capital": 5.02
+    },
+    {
      "quarter": "2Q25",
      "cl": 2.62,
      "capital": 5.02
@@ -117072,6 +120667,11 @@
     {
      "quarter": "4Q25",
      "cl": 3.35,
+     "capital": 5.02
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 2.36,
      "capital": 5.02
     },
     {
@@ -117638,6 +121238,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.08,
+     "capital": 8.09
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.09,
+     "capital": 8.24
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.31,
+     "capital": 8.24
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.31,
+     "capital": 8.24
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.13,
+     "capital": 8.24
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.25,
+     "capital": 8.24
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.21,
+     "capital": 8.24
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.07,
+     "capital": 8.24
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.15,
      "capital": 8.24
@@ -117650,6 +121290,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.13,
+     "capital": 8.24
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.05,
      "capital": 8.24
     },
     {
@@ -117682,6 +121327,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.12,
+     "capital": 2.31
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 0.07,
+     "capital": 2.31
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.1,
+     "capital": 2.31
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 0.09,
+     "capital": 2.31
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.08,
+     "capital": 2.31
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 0.07,
+     "capital": 2.31
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.1,
+     "capital": 2.31
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 0.12,
+     "capital": 2.31
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.1,
      "capital": 2.31
@@ -117694,6 +121379,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.12,
+     "capital": 2.31
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 0.15,
      "capital": 2.31
     },
     {
@@ -117993,6 +121683,46 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 1.53,
+     "capital": 11.82
+    },
+    {
+     "quarter": "3Q23",
+     "cl": 1.21,
+     "capital": 11.82
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 1.31,
+     "capital": 11.82
+    },
+    {
+     "quarter": "1Q24",
+     "cl": 1.07,
+     "capital": 11.82
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 1.02,
+     "capital": 11.82
+    },
+    {
+     "quarter": "3Q24",
+     "cl": 1.34,
+     "capital": 9.46
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 1.9,
+     "capital": 9.46
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 2.0,
+     "capital": 9.46
+    },
+    {
      "quarter": "2Q25",
      "cl": 2.17,
      "capital": 9.46
@@ -118005,6 +121735,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.57,
+     "capital": 9.45
+    },
+    {
+     "quarter": "1Q26",
+     "cl": 1.07,
      "capital": 9.45
     },
     {
@@ -118126,12 +121861,67 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": null,
+     "capital": 3.5
+    },
+    {
+     "quarter": "3Q23",
+     "cl": null,
+     "capital": 3.5
+    },
+    {
+     "quarter": "4Q23",
+     "cl": null,
+     "capital": 3.5
+    },
+    {
+     "quarter": "1Q24",
+     "cl": null,
+     "capital": 3.5
+    },
+    {
+     "quarter": "2Q24",
+     "cl": null,
+     "capital": 3.5
+    },
+    {
+     "quarter": "3Q24",
+     "cl": null,
+     "capital": 3.5
+    },
+    {
+     "quarter": "4Q24",
+     "cl": null,
+     "capital": 3.5
+    },
+    {
+     "quarter": "1Q25",
+     "cl": null,
+     "capital": 3.5
+    },
+    {
+     "quarter": "2Q25",
+     "cl": null,
+     "capital": 3.5
+    },
+    {
      "quarter": "3Q25",
      "cl": null,
      "capital": 3.5
     },
     {
      "quarter": "4Q25",
+     "cl": null,
+     "capital": 3.5
+    },
+    {
+     "quarter": "1Q26",
+     "cl": null,
+     "capital": 3.5
+    },
+    {
+     "quarter": "2Q26",
      "cl": null,
      "capital": 3.5
     },
@@ -122171,9 +125961,9 @@
    "name": "相互",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 15.3,
-   "change": -0.66,
-   "change_pct": -4.14,
+   "price": 14.65,
+   "change": -0.58,
+   "change_pct": -3.81,
    "capital": 7.51,
    "latest": {
     "quarter": "2Q26",
@@ -123240,9 +127030,9 @@
    "name": "達輝光電",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 9.59,
-   "change": -0.2,
-   "change_pct": -2.04,
+   "price": 9.24,
+   "change": -0.44,
+   "change_pct": -4.55,
    "capital": 46.36,
    "latest": {
     "quarter": "2Q26",
@@ -124582,9 +128372,9 @@
    "name": "美賣*",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 6.05,
-   "change": -0.26,
-   "change_pct": -4.12,
+   "price": 6.0,
+   "change": -0.23,
+   "change_pct": -3.69,
    "capital": 3.0,
    "latest": {
     "quarter": "2Q26",
@@ -124695,9 +128485,9 @@
    "name": "智賦科",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 66.8,
-   "change": -1.92,
-   "change_pct": -2.79,
+   "price": 65.0,
+   "change": -4.73,
+   "change_pct": -6.78,
    "capital": 3.48,
    "latest": {
     "quarter": "2Q26",
@@ -124862,9 +128652,9 @@
    "name": "原創生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 13.0,
-   "change": -0.01,
-   "change_pct": -0.08,
+   "price": 12.75,
+   "change": -0.26,
+   "change_pct": -2.0,
    "capital": 6.68,
    "latest": {
     "quarter": "2Q26",
@@ -125196,9 +128986,9 @@
    "name": "雷虎生",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 29.1,
-   "change": 3.24,
-   "change_pct": 12.53,
+   "price": 27.75,
+   "change": -0.17,
+   "change_pct": -0.61,
    "capital": 3.0,
    "latest": {
     "quarter": "2Q26",
@@ -126855,9 +130645,9 @@
    "name": "普惠醫工",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 14.8,
-   "change": -0.6,
-   "change_pct": -3.9,
+   "price": 15.1,
+   "change": 0.24,
+   "change_pct": 1.62,
    "capital": 5.89,
    "latest": {
     "quarter": "2Q26",
@@ -127101,9 +130891,9 @@
    "name": "景凱",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 5.77,
-   "change": 0.28,
-   "change_pct": 5.1,
+   "price": 5.79,
+   "change": 0.12,
+   "change_pct": 2.12,
    "capital": 8.01,
    "latest": {
     "quarter": "2Q26",
@@ -127313,9 +131103,9 @@
    "name": "榮炭",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 9.2,
-   "change": -0.25,
-   "change_pct": -2.65,
+   "price": 9.24,
+   "change": -0.02,
+   "change_pct": -0.22,
    "capital": 11.92,
    "latest": {
     "quarter": "2Q26",
@@ -127480,9 +131270,9 @@
    "name": "研晶",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 12.15,
-   "change": 0.67,
-   "change_pct": 5.84,
+   "price": 12.0,
+   "change": 0.12,
+   "change_pct": 1.01,
    "capital": 2.32,
    "latest": {
     "quarter": "2Q26",
@@ -127592,9 +131382,9 @@
    "name": "映智",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 12.95,
-   "change": 0.3,
-   "change_pct": 2.37,
+   "price": 12.5,
+   "change": -0.23,
+   "change_pct": -1.81,
    "capital": 2.97,
    "latest": {
     "quarter": "2Q26",
@@ -127626,9 +131416,9 @@
    "name": "安特羅",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 14.75,
-   "change": 0.22,
-   "change_pct": 1.51,
+   "price": 14.5,
+   "change": -0.05,
+   "change_pct": -0.34,
    "capital": 7.21,
    "latest": {
     "quarter": "2Q26",
@@ -127660,9 +131450,9 @@
    "name": "物聯",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 23.85,
-   "change": -0.45,
-   "change_pct": -1.85,
+   "price": 25.15,
+   "change": 1.09,
+   "change_pct": 4.53,
    "capital": 2.71,
    "latest": {
     "quarter": "2Q26",
@@ -127816,9 +131606,9 @@
    "name": "博錸",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 5.04,
-   "change": 0.12,
-   "change_pct": 2.44,
+   "price": 5.24,
+   "change": 0.31,
+   "change_pct": 6.29,
    "capital": 10.36,
    "latest": {
     "quarter": "2Q26",
@@ -128204,9 +131994,9 @@
    "name": "台睿",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 10.1,
-   "change": -0.2,
-   "change_pct": -1.94,
+   "price": 10.3,
+   "change": 0.07,
+   "change_pct": 0.68,
    "capital": 11.21,
    "latest": {
     "quarter": "2Q26",
@@ -128573,9 +132363,9 @@
    "name": "醣基",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 75.8,
-   "change": 4.79,
-   "change_pct": 6.75,
+   "price": 72.1,
+   "change": -2.13,
+   "change_pct": -2.87,
    "capital": 21.4,
    "latest": {
     "quarter": "2Q26",
@@ -129096,9 +132886,9 @@
    "name": "光禹國際",
    "market": "興櫃",
    "industry": "文化創意業",
-   "price": 27.0,
-   "change": 0.65,
-   "change_pct": 2.47,
+   "price": 26.8,
+   "change": 1.15,
+   "change_pct": 4.48,
    "capital": 4.99,
    "latest": {
     "quarter": "2Q26",
@@ -129352,9 +133142,9 @@
    "name": "普達系統",
    "market": "興櫃",
    "industry": "電腦及週邊設備業",
-   "price": 28.45,
-   "change": -0.15,
-   "change_pct": -0.52,
+   "price": 28.1,
+   "change": -0.35,
+   "change_pct": -1.23,
    "capital": 2.1,
    "latest": {
     "quarter": "3Q26",
@@ -129716,9 +133506,9 @@
    "name": "安成生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 15.3,
-   "change": 0.39,
-   "change_pct": 2.62,
+   "price": 14.95,
+   "change": -0.33,
+   "change_pct": -2.16,
    "capital": 20.56,
    "latest": {
     "quarter": "2Q26",
@@ -130078,9 +133868,9 @@
    "name": "華宇藥",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 9.56,
-   "change": -0.45,
-   "change_pct": -4.5,
+   "price": 9.02,
+   "change": -0.74,
+   "change_pct": -7.58,
    "capital": 3.55,
    "latest": {
     "quarter": "2Q26",
@@ -130112,9 +133902,9 @@
    "name": "百聿數碼",
    "market": "興櫃",
    "industry": "文化創意業",
-   "price": 8.37,
-   "change": 0.26,
-   "change_pct": 3.21,
+   "price": 9.06,
+   "change": 0.76,
+   "change_pct": 9.16,
    "capital": 3.53,
    "latest": {
     "quarter": "2Q26",
@@ -130146,9 +133936,9 @@
    "name": "施吉生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 63.0,
-   "change": 0.39,
-   "change_pct": 0.62,
+   "price": 62.0,
+   "change": -0.18,
+   "change_pct": -0.29,
    "capital": 2.28,
    "latest": {
     "quarter": "2Q26",
@@ -130392,9 +134182,9 @@
    "name": "欣耀",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 62.0,
-   "change": 2.8,
-   "change_pct": 4.73,
+   "price": 50.0,
+   "change": -9.54,
+   "change_pct": -16.02,
    "capital": 7.13,
    "latest": {
     "quarter": "2Q26",
@@ -130849,9 +134639,9 @@
    "name": "斯其大",
    "market": "興櫃",
    "industry": "其他電子業",
-   "price": 12.25,
-   "change": -0.21,
-   "change_pct": -1.69,
+   "price": 12.2,
+   "change": -0.08,
+   "change_pct": -0.65,
    "capital": 5.0,
    "latest": {
     "quarter": "2Q26",
@@ -131361,9 +135151,9 @@
    "name": "天明製藥",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 18.2,
-   "change": -0.06,
-   "change_pct": -0.33,
+   "price": 17.9,
+   "change": -0.32,
+   "change_pct": -1.76,
    "capital": 8.59,
    "latest": {
     "quarter": "2Q26",
@@ -131395,9 +135185,9 @@
    "name": "厚美德",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 8.95,
-   "change": 0.24,
-   "change_pct": 2.76,
+   "price": 8.5,
+   "change": -0.57,
+   "change_pct": -6.28,
    "capital": 4.26,
    "latest": {
     "quarter": "2Q26",
@@ -131606,9 +135396,9 @@
    "name": "康聯生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 18.0,
-   "change": 0.86,
-   "change_pct": 5.02,
+   "price": 18.95,
+   "change": 1.0,
+   "change_pct": 5.57,
    "capital": 4.54,
    "latest": {
     "quarter": "2Q26",
@@ -132263,9 +136053,9 @@
    "name": "和詮",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 9.66,
-   "change": -0.18,
-   "change_pct": -1.83,
+   "price": 9.39,
+   "change": -0.49,
+   "change_pct": -4.96,
    "capital": 2.66,
    "latest": {
     "quarter": "2Q26",
@@ -132386,9 +136176,9 @@
    "name": "祥翊",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 7.6,
-   "change": 0.69,
-   "change_pct": 9.99,
+   "price": 7.79,
+   "change": 0.36,
+   "change_pct": 4.85,
    "capital": 16.97,
    "latest": {
     "quarter": "2Q26",
@@ -132420,9 +136210,9 @@
    "name": "瑩碩生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 18.8,
-   "change": 0.5,
-   "change_pct": 2.73,
+   "price": 19.15,
+   "change": 0.47,
+   "change_pct": 2.52,
    "capital": 5.6,
    "latest": {
     "quarter": "2Q26",
@@ -132632,9 +136422,9 @@
    "name": "華旭先進",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 20.5,
-   "change": 0.23,
-   "change_pct": 1.13,
+   "price": 19.85,
+   "change": -0.44,
+   "change_pct": -2.17,
    "capital": 14.8,
    "latest": {
     "quarter": "2Q26",
@@ -133243,9 +137033,9 @@
    "name": "仁新*",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 113.0,
-   "change": -4.87,
-   "change_pct": -4.13,
+   "price": 114.0,
+   "change": 1.64,
+   "change_pct": 1.46,
    "capital": 8.29,
    "latest": {
     "quarter": "2Q26",
@@ -133454,9 +137244,9 @@
    "name": "國璽幹細胞",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 17.55,
-   "change": 0.44,
-   "change_pct": 2.57,
+   "price": 17.0,
+   "change": -0.01,
+   "change_pct": -0.06,
    "capital": 11.79,
    "latest": {
     "quarter": "2Q26",
@@ -133488,9 +137278,9 @@
    "name": "振躍精密",
    "market": "興櫃",
    "industry": "電機機械",
-   "price": 88.5,
-   "change": -5.19,
-   "change_pct": -5.54,
+   "price": 88.3,
+   "change": -1.26,
+   "change_pct": -1.41,
    "capital": 1.8,
    "latest": {
     "quarter": "2Q26",
@@ -133611,9 +137401,9 @@
    "name": "富基電通",
    "market": "興櫃",
    "industry": "電子通路業",
-   "price": 23.2,
-   "change": -0.22,
-   "change_pct": -0.94,
+   "price": 23.5,
+   "change": 0.19,
+   "change_pct": 0.82,
    "capital": 7.0,
    "latest": {
     "quarter": "2Q26",
@@ -133679,9 +137469,9 @@
    "name": "昱厚生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 24.8,
-   "change": 0.83,
-   "change_pct": 3.46,
+   "price": 24.7,
+   "change": 0.8,
+   "change_pct": 3.35,
    "capital": 6.94,
    "latest": {
     "quarter": "2Q26",
@@ -134166,9 +137956,9 @@
    "name": "傑智環境",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 21.5,
-   "change": -0.4,
-   "change_pct": -1.83,
+   "price": 22.3,
+   "change": 0.64,
+   "change_pct": 2.95,
    "capital": 3.0,
    "latest": {
     "quarter": "2Q26",
@@ -134458,8 +138248,8 @@
    "market": "興櫃",
    "industry": "光電業",
    "price": 42.4,
-   "change": -0.72,
-   "change_pct": -1.67,
+   "change": 0.13,
+   "change_pct": 0.31,
    "capital": 2.77,
    "latest": {
     "quarter": "2Q26",
@@ -134593,9 +138383,9 @@
    "name": "安盛生",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 4.79,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "price": 4.78,
+   "change": -0.01,
+   "change_pct": -0.21,
    "capital": 4.2,
    "latest": {
     "quarter": "2Q26",
@@ -134716,9 +138506,9 @@
    "name": "秀育",
    "market": "興櫃",
    "industry": "電腦及週邊設備業",
-   "price": 24.35,
-   "change": 0.12,
-   "change_pct": 0.5,
+   "price": 24.4,
+   "change": 0.06,
+   "change_pct": 0.25,
    "capital": 6.01,
    "latest": {
     "quarter": "2Q26",
@@ -134751,8 +138541,8 @@
    "market": "興櫃",
    "industry": "資訊服務業",
    "price": 74.0,
-   "change": 0.03,
-   "change_pct": 0.04,
+   "change": 0.46,
+   "change_pct": 0.63,
    "capital": 3.68,
    "latest": {
     "quarter": "2Q26",
@@ -135050,9 +138840,9 @@
    "name": "豐技生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 11.95,
-   "change": 0.45,
-   "change_pct": 3.91,
+   "price": 11.55,
+   "change": -0.15,
+   "change_pct": -1.28,
    "capital": 1.54,
    "latest": {
     "quarter": "2Q26",
@@ -135084,9 +138874,9 @@
    "name": "亞果生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 182.0,
-   "change": -5.63,
-   "change_pct": -3.0,
+   "price": 206.0,
+   "change": 22.51,
+   "change_pct": 12.27,
    "capital": 7.12,
    "latest": {
     "quarter": "2Q26",
@@ -135118,9 +138908,9 @@
    "name": "泰創工程",
    "market": "興櫃",
    "industry": "其他電子業",
-   "price": 51.1,
-   "change": 0.87,
-   "change_pct": 1.73,
+   "price": 49.6,
+   "change": -0.7,
+   "change_pct": -1.39,
    "capital": 4.47,
    "latest": {
     "quarter": "2Q26",
@@ -135418,9 +139208,9 @@
    "name": "連鋐科技",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 7.61,
-   "change": -0.1,
-   "change_pct": -1.3,
+   "price": 8.0,
+   "change": 0.35,
+   "change_pct": 4.58,
    "capital": 3.98,
    "latest": {
     "quarter": "2Q26",
@@ -136152,9 +139942,9 @@
    "name": "穎台科技",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 22.85,
-   "change": 0.33,
-   "change_pct": 1.47,
+   "price": 23.95,
+   "change": 0.97,
+   "change_pct": 4.22,
    "capital": 10.95,
    "latest": {
     "quarter": "2Q26",
@@ -136275,9 +140065,9 @@
    "name": "學習王",
    "market": "興櫃",
    "industry": "文化創意業",
-   "price": null,
-   "change": null,
-   "change_pct": null,
+   "price": 29.8,
+   "change": -1.23,
+   "change_pct": -3.96,
    "capital": 1.65,
    "latest": {
     "quarter": "2Q26",
@@ -136487,9 +140277,9 @@
    "name": "天凱科技",
    "market": "興櫃",
    "industry": "通信網路業",
-   "price": 21.1,
-   "change": 0.63,
-   "change_pct": 3.08,
+   "price": 20.9,
+   "change": 0.32,
+   "change_pct": 1.55,
    "capital": 2.01,
    "latest": {
     "quarter": "2Q26",
@@ -136555,9 +140345,9 @@
    "name": "芯測",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 38.0,
-   "change": -0.69,
-   "change_pct": -1.78,
+   "price": 38.45,
+   "change": 0.76,
+   "change_pct": 2.02,
    "capital": 3.08,
    "latest": {
     "quarter": "2Q26",
@@ -136589,9 +140379,9 @@
    "name": "晶瑞光",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 14.05,
-   "change": -0.19,
-   "change_pct": -1.33,
+   "price": 13.9,
+   "change": -0.25,
+   "change_pct": -1.77,
    "capital": 8.1,
    "latest": {
     "quarter": "2Q26",
@@ -136978,9 +140768,9 @@
    "name": "天力離岸",
    "market": "興櫃",
    "industry": "其他",
-   "price": 5.36,
-   "change": 0.22,
-   "change_pct": 4.28,
+   "price": 5.0,
+   "change": -0.25,
+   "change_pct": -4.76,
    "capital": 7.56,
    "latest": {
     "quarter": "2Q26",
@@ -137191,8 +140981,8 @@
    "market": "興櫃",
    "industry": "生技醫療業",
    "price": 9.19,
-   "change": 0.28,
-   "change_pct": 3.14,
+   "change": 0.06,
+   "change_pct": 0.66,
    "capital": 3.07,
    "latest": {
     "quarter": "2Q26",
@@ -137224,9 +141014,9 @@
    "name": "展逸",
    "market": "興櫃",
    "industry": "運動休閒",
-   "price": 47.1,
-   "change": -0.83,
-   "change_pct": -1.73,
+   "price": 47.5,
+   "change": -0.55,
+   "change_pct": -1.14,
    "capital": 1.96,
    "latest": {
     "quarter": "3Q26",
@@ -137683,9 +141473,9 @@
    "name": "三鼎生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 22.0,
-   "change": -0.62,
-   "change_pct": -2.74,
+   "price": 22.4,
+   "change": 0.62,
+   "change_pct": 2.85,
    "capital": 7.78,
    "latest": {
     "quarter": "2Q26",
@@ -137717,9 +141507,9 @@
    "name": "新穎生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 18.4,
-   "change": 0.15,
-   "change_pct": 0.82,
+   "price": 18.25,
+   "change": 0.2,
+   "change_pct": 1.11,
    "capital": 4.94,
    "latest": {
     "quarter": "2Q26",
@@ -137795,9 +141585,9 @@
    "name": "梭特",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 62.8,
-   "change": -3.35,
-   "change_pct": -5.06,
+   "price": 64.0,
+   "change": -1.21,
+   "change_pct": -1.86,
    "capital": 3.06,
    "latest": {
     "quarter": "2Q26",
@@ -137829,9 +141619,9 @@
    "name": "路迦生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 24.0,
-   "change": 1.33,
-   "change_pct": 5.87,
+   "price": 23.2,
+   "change": -0.36,
+   "change_pct": -1.53,
    "capital": 4.19,
    "latest": {
     "quarter": "2Q26",
@@ -137863,9 +141653,9 @@
    "name": "晶鑽生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 20.6,
-   "change": 0.64,
-   "change_pct": 3.21,
+   "price": 20.15,
+   "change": 0.12,
+   "change_pct": 0.6,
    "capital": 3.97,
    "latest": {
     "quarter": "2Q26",
@@ -137897,9 +141687,9 @@
    "name": "捷智商訊",
    "market": "興櫃",
    "industry": "資訊服務業",
-   "price": 52.7,
-   "change": 12.8,
-   "change_pct": 32.08,
+   "price": 55.1,
+   "change": 4.19,
+   "change_pct": 8.23,
    "capital": 1.22,
    "latest": {
     "quarter": "2Q26",
@@ -137931,9 +141721,9 @@
    "name": "溫士頓",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 32.85,
-   "change": -0.14,
-   "change_pct": -0.42,
+   "price": 32.95,
+   "change": 0.86,
+   "change_pct": 2.68,
    "capital": 1.84,
    "latest": {
     "quarter": "2Q26",
@@ -137965,9 +141755,9 @@
    "name": "連騰",
    "market": "興櫃",
    "industry": "通信網路業",
-   "price": 27.95,
-   "change": 0.35,
-   "change_pct": 1.27,
+   "price": 27.7,
+   "change": 0.69,
+   "change_pct": 2.55,
    "capital": 2.55,
    "latest": {
     "quarter": "2Q26",
@@ -137999,9 +141789,9 @@
    "name": "眾智",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 38.5,
-   "change": 2.31,
-   "change_pct": 6.38,
+   "price": 36.0,
+   "change": -2.56,
+   "change_pct": -6.64,
    "capital": 3.4,
    "latest": {
     "quarter": "2Q26",
@@ -138033,9 +141823,9 @@
    "name": "連訊",
    "market": "興櫃",
    "industry": "通信網路業",
-   "price": 168.0,
-   "change": -4.13,
-   "change_pct": -2.4,
+   "price": 160.0,
+   "change": -6.37,
+   "change_pct": -3.83,
    "capital": 2.22,
    "latest": {
     "quarter": "2Q26",
@@ -138214,9 +142004,9 @@
    "name": "和淞",
    "market": "興櫃",
    "industry": "其他電子業",
-   "price": 303.0,
-   "change": 2.06,
-   "change_pct": 0.68,
+   "price": 300.0,
+   "change": -2.21,
+   "change_pct": -0.73,
    "capital": 8.55,
    "latest": {
     "quarter": "2Q26",
@@ -138248,9 +142038,9 @@
    "name": "巨生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 28.0,
-   "change": -0.36,
-   "change_pct": -1.27,
+   "price": 27.0,
+   "change": -0.19,
+   "change_pct": -0.7,
    "capital": 7.93,
    "latest": {
     "quarter": "2Q26",
@@ -138489,9 +142279,9 @@
    "name": "金鼎科",
    "market": "興櫃",
    "industry": "其他",
-   "price": 55.0,
-   "change": -0.01,
-   "change_pct": -0.02,
+   "price": 54.5,
+   "change": 0.1,
+   "change_pct": 0.18,
    "capital": 2.64,
    "latest": {
     "quarter": "2Q26",
@@ -138523,9 +142313,9 @@
    "name": "太康精密",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 16.75,
-   "change": 0.5,
-   "change_pct": 3.08,
+   "price": 18.15,
+   "change": 1.34,
+   "change_pct": 7.97,
    "capital": 5.0,
    "latest": {
     "quarter": "2Q26",
@@ -138824,9 +142614,9 @@
    "name": "開陽能源",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 11.8,
-   "change": 0.13,
-   "change_pct": 1.11,
+   "price": 11.75,
+   "change": 0.03,
+   "change_pct": 0.26,
    "capital": 8.2,
    "latest": {
     "quarter": "2Q26",
@@ -138991,9 +142781,9 @@
    "name": "瑞宇",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 62.2,
-   "change": 10.54,
-   "change_pct": 20.4,
+   "price": 66.9,
+   "change": 7.06,
+   "change_pct": 11.8,
    "capital": 2.43,
    "latest": {
     "quarter": "3Q26",
@@ -139257,9 +143047,9 @@
    "name": "普瑞博",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 61.1,
-   "change": 0.87,
-   "change_pct": 1.44,
+   "price": 61.3,
+   "change": 1.74,
+   "change_pct": 2.92,
    "capital": 1.42,
    "latest": {
     "quarter": "2Q26",
@@ -139291,9 +143081,9 @@
    "name": "拉法醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 19.4,
-   "change": 0.33,
-   "change_pct": 1.73,
+   "price": 19.2,
+   "change": -0.2,
+   "change_pct": -1.03,
    "capital": 1.43,
    "latest": {
     "quarter": "3Q26",
@@ -139350,9 +143140,9 @@
    "name": "奇鼎科技",
    "market": "興櫃",
    "industry": "其他電子業",
-   "price": 116.5,
-   "change": -1.91,
-   "change_pct": -1.61,
+   "price": 112.0,
+   "change": -4.48,
+   "change_pct": -3.85,
    "capital": 4.19,
    "latest": {
     "quarter": "2Q26",
@@ -139384,9 +143174,9 @@
    "name": "光鼎生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 27.4,
-   "change": 1.18,
-   "change_pct": 4.5,
+   "price": 29.2,
+   "change": 1.81,
+   "change_pct": 6.61,
    "capital": 3.31,
    "latest": {
     "quarter": "2Q26",
@@ -139640,9 +143430,9 @@
    "name": "宏碁智醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 85.9,
-   "change": 1.39,
-   "change_pct": 1.64,
+   "price": 87.3,
+   "change": 1.4,
+   "change_pct": 1.63,
    "capital": 1.52,
    "latest": {
     "quarter": "3Q26",
@@ -140045,8 +143835,8 @@
    "market": "興櫃",
    "industry": "生技醫療業",
    "price": 38.6,
-   "change": 0.23,
-   "change_pct": 0.6,
+   "change": 0.42,
+   "change_pct": 1.1,
    "capital": 3.79,
    "latest": {
     "quarter": "2Q26",
@@ -140168,8 +143958,8 @@
    "market": "興櫃",
    "industry": "光電業",
    "price": 20.45,
-   "change": -0.05,
-   "change_pct": -0.24,
+   "change": 0.8,
+   "change_pct": 4.07,
    "capital": 2.45,
    "latest": {
     "quarter": "2Q26",
@@ -140201,9 +143991,9 @@
    "name": "采威國際",
    "market": "興櫃",
    "industry": "資訊服務業",
-   "price": 27.5,
-   "change": 0.63,
-   "change_pct": 2.34,
+   "price": 29.85,
+   "change": 2.53,
+   "change_pct": 9.26,
    "capital": 2.5,
    "latest": {
     "quarter": "2Q26",
@@ -140635,8 +144425,8 @@
    "market": "興櫃",
    "industry": "生技醫療業",
    "price": 14.0,
-   "change": -0.01,
-   "change_pct": -0.07,
+   "change": -0.13,
+   "change_pct": -0.92,
    "capital": 11.91,
    "latest": {
     "quarter": "2Q26",
@@ -140758,8 +144548,8 @@
    "market": "興櫃",
    "industry": "金融保險",
    "price": 14.5,
-   "change": 0.02,
-   "change_pct": 0.14,
+   "change": 0.09,
+   "change_pct": 0.62,
    "capital": 7.26,
    "latest": {
     "quarter": "2Q26",
@@ -140791,9 +144581,9 @@
    "name": "大江基因",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 30.5,
-   "change": 0.31,
-   "change_pct": 1.03,
+   "price": 30.0,
+   "change": -0.5,
+   "change_pct": -1.64,
    "capital": 2.65,
    "latest": {
     "quarter": "2Q26",
@@ -140914,9 +144704,9 @@
    "name": "甲尚",
    "market": "興櫃",
    "industry": "資訊服務業",
-   "price": 15.55,
-   "change": -0.38,
-   "change_pct": -2.39,
+   "price": 15.85,
+   "change": 0.37,
+   "change_pct": 2.39,
    "capital": 2.32,
    "latest": {
     "quarter": "2Q26",
@@ -141081,9 +144871,9 @@
    "name": "遠東生技",
    "market": "興櫃",
    "industry": "食品工業",
-   "price": 41.5,
-   "change": 1.23,
-   "change_pct": 3.05,
+   "price": 41.45,
+   "change": -0.05,
+   "change_pct": -0.12,
    "capital": 3.5,
    "latest": {
     "quarter": "2Q26",
@@ -141283,9 +145073,9 @@
    "name": "樂迦再生",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 28.4,
-   "change": 0.19,
-   "change_pct": 0.67,
+   "price": 28.35,
+   "change": 0.1,
+   "change_pct": 0.35,
    "capital": 20.06,
    "latest": {
     "quarter": "2Q26",
@@ -141317,9 +145107,9 @@
    "name": "台寶生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 31.95,
-   "change": -0.13,
-   "change_pct": -0.41,
+   "price": 33.5,
+   "change": 1.79,
+   "change_pct": 5.64,
    "capital": 9.4,
    "latest": {
     "quarter": "3Q26",
@@ -142188,9 +145978,9 @@
    "name": "群運",
    "market": "興櫃",
    "industry": "其他",
-   "price": 24.05,
-   "change": 0.32,
-   "change_pct": 1.35,
+   "price": 24.1,
+   "change": 0.05,
+   "change_pct": 0.21,
    "capital": 2.2,
    "latest": {
     "quarter": "2Q26",
@@ -142222,9 +146012,9 @@
    "name": "益鈞環科*",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 6.83,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "price": 6.61,
+   "change": -0.12,
+   "change_pct": -1.78,
    "capital": 1.44,
    "latest": {
     "quarter": "2Q26",
@@ -142389,9 +146179,9 @@
    "name": "美強光",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 32.0,
-   "change": 1.26,
-   "change_pct": 4.1,
+   "price": 30.5,
+   "change": -0.42,
+   "change_pct": -1.36,
    "capital": 3.53,
    "latest": {
     "quarter": "2Q26",
@@ -142512,9 +146302,9 @@
    "name": "竟天",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 30.8,
-   "change": 1.14,
-   "change_pct": 3.84,
+   "price": 28.8,
+   "change": -1.6,
+   "change_pct": -5.26,
    "capital": 5.53,
    "latest": {
     "quarter": "2Q26",
@@ -142719,9 +146509,9 @@
    "name": "恆勁科技",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 58.8,
-   "change": -1.07,
-   "change_pct": -1.79,
+   "price": 54.0,
+   "change": -4.59,
+   "change_pct": -7.83,
    "capital": 20.72,
    "latest": {
     "quarter": "2Q26",
@@ -143123,9 +146913,9 @@
    "name": "聖安生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 48.4,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "price": 50.4,
+   "change": 1.4,
+   "change_pct": 2.86,
    "capital": 4.98,
    "latest": {
     "quarter": "2Q26",
@@ -143157,9 +146947,9 @@
    "name": "聯合聚晶",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 52.0,
-   "change": 0.67,
-   "change_pct": 1.31,
+   "price": 52.1,
+   "change": 0.08,
+   "change_pct": 0.15,
    "capital": 3.82,
    "latest": {
     "quarter": "2Q26",
@@ -143324,9 +147114,9 @@
    "name": "盛新",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 27.6,
-   "change": 0.75,
-   "change_pct": 2.79,
+   "price": 25.7,
+   "change": -1.12,
+   "change_pct": -4.18,
    "capital": 9.0,
    "latest": {
     "quarter": "2Q26",
@@ -143442,9 +147232,9 @@
    "name": "水星生醫*",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 4.43,
-   "change": 0.11,
-   "change_pct": 2.55,
+   "price": 4.28,
+   "change": -0.05,
+   "change_pct": -1.15,
    "capital": 1.08,
    "latest": {
     "quarter": "2Q26",
@@ -143639,9 +147429,9 @@
    "name": "王子製藥",
    "market": "興櫃",
    "industry": "食品工業",
-   "price": 24.85,
-   "change": 1.1,
-   "change_pct": 4.63,
+   "price": 25.75,
+   "change": 0.9,
+   "change_pct": 3.62,
    "capital": 3.74,
    "latest": {
     "quarter": "2Q26",
@@ -143920,9 +147710,9 @@
    "name": "啟弘生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 18.2,
-   "change": 0.22,
-   "change_pct": 1.22,
+   "price": 16.7,
+   "change": -1.5,
+   "change_pct": -8.24,
    "capital": 3.54,
    "latest": {
     "quarter": "2Q26",
@@ -143954,9 +147744,9 @@
    "name": "格斯科技*",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 9.99,
-   "change": -0.22,
-   "change_pct": -2.15,
+   "price": 9.77,
+   "change": -0.28,
+   "change_pct": -2.79,
    "capital": 7.8,
    "latest": {
     "quarter": "2Q26",
@@ -144107,8 +147897,8 @@
    "market": "興櫃",
    "industry": "綠能環保",
    "price": 7.0,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "change": 0.19,
+   "change_pct": 2.79,
    "capital": 32.38,
    "latest": {
     "quarter": "2Q26",
@@ -144303,9 +148093,9 @@
    "name": "科科科技-KY",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 20.75,
-   "change": 0.17,
-   "change_pct": 0.83,
+   "price": 20.45,
+   "change": -0.22,
+   "change_pct": -1.06,
    "capital": 17.29,
    "latest": {
     "quarter": "2Q26",
@@ -144826,9 +148616,9 @@
    "name": "兆捷科技",
    "market": "興櫃",
    "industry": "化學工業",
-   "price": 94.2,
-   "change": 4.8,
-   "change_pct": 5.37,
+   "price": 89.8,
+   "change": -4.23,
+   "change_pct": -4.5,
    "capital": 3.92,
    "latest": {
     "quarter": "3Q26",
@@ -145327,9 +149117,9 @@
    "name": "博瑞達應材",
    "market": "興櫃",
    "industry": "化學工業",
-   "price": 16.8,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "price": 16.35,
+   "change": -0.45,
+   "change_pct": -2.68,
    "capital": 2.29,
    "latest": {
     "quarter": "2Q26",
@@ -145361,9 +149151,9 @@
    "name": "永立榮",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 55.4,
-   "change": 1.77,
-   "change_pct": 3.3,
+   "price": 57.1,
+   "change": 1.23,
+   "change_pct": 2.2,
    "capital": 4.08,
    "latest": {
     "quarter": "2Q26",
@@ -145395,9 +149185,9 @@
    "name": "育世博-KY",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 8.09,
-   "change": 0.22,
-   "change_pct": 2.8,
+   "price": 7.95,
+   "change": -0.07,
+   "change_pct": -0.87,
    "capital": 58.29,
    "latest": {
     "quarter": "2Q26",
@@ -145439,9 +149229,9 @@
    "name": "聯純",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 156.5,
-   "change": -2.16,
-   "change_pct": -1.36,
+   "price": 156.0,
+   "change": 0.05,
+   "change_pct": 0.03,
    "capital": 1.68,
    "latest": {
     "quarter": "2Q26",
@@ -145473,9 +149263,9 @@
    "name": "勝釩",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 48.0,
-   "change": 1.86,
-   "change_pct": 4.03,
+   "price": 45.6,
+   "change": -0.12,
+   "change_pct": -0.26,
    "capital": 1.2,
    "latest": {
     "quarter": "2Q26",
@@ -145507,9 +149297,9 @@
    "name": "鐳洋科技",
    "market": "興櫃",
    "industry": "通信網路業",
-   "price": 108.0,
-   "change": 4.85,
-   "change_pct": 4.7,
+   "price": 106.5,
+   "change": -0.98,
+   "change_pct": -0.91,
    "capital": 3.0,
    "latest": {
     "quarter": "2Q26",
@@ -145704,9 +149494,9 @@
    "name": "ACpay",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 12.7,
-   "change": 0.87,
-   "change_pct": 7.35,
+   "price": 12.75,
+   "change": 0.38,
+   "change_pct": 3.07,
    "capital": 1.92,
    "latest": {
     "quarter": "2Q26",
@@ -145807,9 +149597,9 @@
    "name": "寶晶能源*",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 19.6,
-   "change": 0.14,
-   "change_pct": 0.72,
+   "price": 19.45,
+   "change": -0.12,
+   "change_pct": -0.61,
    "capital": 37.78,
    "latest": {
     "quarter": "2Q26",
@@ -145930,9 +149720,9 @@
    "name": "華鉬",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 63.9,
-   "change": 0.13,
-   "change_pct": 0.2,
+   "price": 60.5,
+   "change": -3.56,
+   "change_pct": -5.56,
    "capital": 6.39,
    "latest": {
     "quarter": "2Q26",
@@ -146087,9 +149877,9 @@
    "name": "野獸國",
    "market": "興櫃",
    "industry": "其他",
-   "price": 36.2,
-   "change": 0.29,
-   "change_pct": 0.81,
+   "price": 36.0,
+   "change": -0.07,
+   "change_pct": -0.19,
    "capital": 2.7,
    "latest": {
     "quarter": "2Q26",
@@ -146199,9 +149989,9 @@
    "name": "瀚醫生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 23.5,
-   "change": 0.3,
-   "change_pct": 1.29,
+   "price": 22.75,
+   "change": -0.75,
+   "change_pct": -3.19,
    "capital": 2.31,
    "latest": {
     "quarter": "2Q26",
@@ -146277,9 +150067,9 @@
    "name": "元澄半導體",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 297.5,
-   "change": 34.65,
-   "change_pct": 13.18,
+   "price": 279.5,
+   "change": -8.47,
+   "change_pct": -2.94,
    "capital": 3.0,
    "latest": {
     "quarter": "2Q26",
@@ -146312,8 +150102,8 @@
    "market": "興櫃",
    "industry": "觀光餐旅",
    "price": 64.2,
-   "change": 3.13,
-   "change_pct": 5.13,
+   "change": 0.0,
+   "change_pct": 0.0,
    "capital": 2.76,
    "latest": {
     "quarter": "2Q26",
@@ -146345,9 +150135,9 @@
    "name": "達勝",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 40.8,
-   "change": 2.78,
-   "change_pct": 7.31,
+   "price": 37.25,
+   "change": -1.91,
+   "change_pct": -4.88,
    "capital": 4.0,
    "latest": {
     "quarter": "2Q26",
@@ -146379,9 +150169,9 @@
    "name": "鴻林堂",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 25.5,
-   "change": -0.26,
-   "change_pct": -1.01,
+   "price": 26.2,
+   "change": 0.7,
+   "change_pct": 2.75,
    "capital": 2.33,
    "latest": {
     "quarter": "2Q26",
@@ -146413,9 +150203,9 @@
    "name": "華上生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 47.65,
-   "change": 1.87,
-   "change_pct": 4.08,
+   "price": 53.3,
+   "change": 6.13,
+   "change_pct": 13.0,
    "capital": 5.4,
    "latest": {
     "quarter": "3Q26",
@@ -146447,9 +150237,9 @@
    "name": "凡事康",
    "market": "興櫃",
    "industry": "其他",
-   "price": null,
-   "change": null,
-   "change_pct": null,
+   "price": 8.48,
+   "change": -0.07,
+   "change_pct": -0.82,
    "capital": 2.2,
    "latest": {
     "quarter": "2Q26",
@@ -146482,8 +150272,8 @@
    "market": "興櫃",
    "industry": "電腦及週邊設備業",
    "price": 47.05,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "change": 1.53,
+   "change_pct": 3.36,
    "capital": 2.55,
    "latest": {
     "quarter": "2Q26",
@@ -146515,9 +150305,9 @@
    "name": "環拓科技",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 15.0,
-   "change": 0.46,
-   "change_pct": 3.16,
+   "price": 14.8,
+   "change": -0.13,
+   "change_pct": -0.87,
    "capital": 10.21,
    "latest": {
     "quarter": "2Q26",
@@ -146549,9 +150339,9 @@
    "name": "清淨海",
    "market": "興櫃",
    "industry": "其他",
-   "price": 7.18,
+   "price": 6.95,
    "change": -0.07,
-   "change_pct": -0.97,
+   "change_pct": -1.0,
    "capital": 1.93,
    "latest": {
     "quarter": "2Q26",
@@ -146583,9 +150373,9 @@
    "name": "鋒魁科技",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 19.9,
-   "change": 0.64,
-   "change_pct": 3.32,
+   "price": 21.85,
+   "change": 2.39,
+   "change_pct": 12.28,
    "capital": 4.65,
    "latest": {
     "quarter": "2Q26",
@@ -146706,9 +150496,9 @@
    "name": "偉喬生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 64.2,
-   "change": -1.82,
-   "change_pct": -2.76,
+   "price": 64.0,
+   "change": -0.22,
+   "change_pct": -0.34,
    "capital": 2.07,
    "latest": {
     "quarter": "2Q26",
@@ -146808,9 +150598,9 @@
    "name": "群利科技",
    "market": "興櫃",
    "industry": "其他",
-   "price": 16.35,
-   "change": -0.65,
-   "change_pct": -3.82,
+   "price": 16.3,
+   "change": -0.05,
+   "change_pct": -0.31,
    "capital": 1.86,
    "latest": {
     "quarter": "2Q26",
@@ -146876,9 +150666,9 @@
    "name": "博來科技",
    "market": "興櫃",
    "industry": "電腦及週邊設備業",
-   "price": 53.7,
-   "change": -0.59,
-   "change_pct": -1.09,
+   "price": 51.5,
+   "change": -2.35,
+   "change_pct": -4.36,
    "capital": 2.32,
    "latest": {
     "quarter": "3Q26",
@@ -146920,9 +150710,9 @@
    "name": "亞果遊艇",
    "market": "興櫃",
    "industry": "觀光餐旅",
-   "price": 7.95,
-   "change": -0.09,
-   "change_pct": -1.12,
+   "price": 8.05,
+   "change": 0.06,
+   "change_pct": 0.75,
    "capital": 13.98,
    "latest": {
     "quarter": "2Q26",
@@ -146954,9 +150744,9 @@
    "name": "利百景",
    "market": "興櫃",
    "industry": "其他",
-   "price": 22.6,
-   "change": 0.59,
-   "change_pct": 2.68,
+   "price": 23.0,
+   "change": 0.69,
+   "change_pct": 3.09,
    "capital": 6.01,
    "latest": {
     "quarter": "2Q26",
@@ -146989,8 +150779,8 @@
    "market": "興櫃",
    "industry": "綠能環保",
    "price": 26.0,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "change": 0.4,
+   "change_pct": 1.56,
    "capital": 2.46,
    "latest": {
     "quarter": "2Q26",
@@ -147076,9 +150866,9 @@
    "name": "怡和國際",
    "market": "興櫃",
    "industry": "其他",
-   "price": 11.0,
-   "change": 0.13,
-   "change_pct": 1.2,
+   "price": 11.05,
+   "change": 0.05,
+   "change_pct": 0.45,
    "capital": 12.51,
    "latest": {
     "quarter": "2Q26",
@@ -147110,9 +150900,9 @@
    "name": "世基生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 14.75,
-   "change": -1.15,
-   "change_pct": -7.23,
+   "price": 15.1,
+   "change": 0.53,
+   "change_pct": 3.64,
    "capital": 5.05,
    "latest": {
     "quarter": "2Q26",
@@ -147144,9 +150934,9 @@
    "name": "通用幹細胞*",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 11.9,
-   "change": -0.14,
-   "change_pct": -1.16,
+   "price": 13.2,
+   "change": 1.3,
+   "change_pct": 10.92,
    "capital": 2.7,
    "latest": {
     "quarter": "2Q26",
@@ -147430,9 +151220,9 @@
    "name": "碩正科技",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 393.5,
-   "change": -8.3,
-   "change_pct": -2.07,
+   "price": 378.0,
+   "change": -17.65,
+   "change_pct": -4.46,
    "capital": 2.2,
    "latest": {
     "quarter": "3Q26",
@@ -147464,9 +151254,9 @@
    "name": "捷立康",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 603.0,
-   "change": 8.06,
-   "change_pct": 1.35,
+   "price": 581.0,
+   "change": -31.04,
+   "change_pct": -5.07,
    "capital": 4.51,
    "latest": {
     "quarter": "2Q26",
@@ -147897,9 +151687,9 @@
    "name": "益芯科",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 69.9,
-   "change": -0.33,
-   "change_pct": -0.47,
+   "price": 70.2,
+   "change": -0.09,
+   "change_pct": -0.13,
    "capital": 4.57,
    "latest": {
     "quarter": "2Q26",
@@ -148725,9 +152515,9 @@
    "name": "碳基",
    "market": "興櫃",
    "industry": "其他",
-   "price": 42.0,
-   "change": 1.16,
-   "change_pct": 2.84,
+   "price": 40.05,
+   "change": -1.84,
+   "change_pct": -4.39,
    "capital": 3.6,
    "latest": {
     "quarter": "2Q26",
@@ -148967,8 +152757,8 @@
    "market": "興櫃",
    "industry": "生技醫療業",
    "price": 14.25,
-   "change": -0.12,
-   "change_pct": -0.84,
+   "change": 0.02,
+   "change_pct": 0.14,
    "capital": 3.54,
    "latest": {
     "quarter": "2Q26",
@@ -149000,9 +152790,9 @@
    "name": "列特博",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 23.15,
-   "change": 0.35,
-   "change_pct": 1.54,
+   "price": 23.4,
+   "change": 0.25,
+   "change_pct": 1.08,
    "capital": 4.83,
    "latest": {
     "quarter": "2Q26",
@@ -149157,9 +152947,9 @@
    "name": "仲恩生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 153.5,
-   "change": -9.53,
-   "change_pct": -5.85,
+   "price": 155.0,
+   "change": 0.77,
+   "change_pct": 0.5,
    "capital": 8.07,
    "latest": {
     "quarter": "3Q26",
@@ -149265,9 +153055,9 @@
    "name": "火星生技*",
    "market": "興櫃",
    "industry": "食品工業",
-   "price": 3.99,
-   "change": 0.03,
-   "change_pct": 0.76,
+   "price": 3.87,
+   "change": -0.13,
+   "change_pct": -3.25,
    "capital": 1.3,
    "latest": {
     "quarter": "2Q26",
@@ -149417,9 +153207,9 @@
    "name": "台智雲",
    "market": "興櫃",
    "industry": "資訊服務業",
-   "price": 144.0,
-   "change": 3.22,
-   "change_pct": 2.29,
+   "price": 138.0,
+   "change": -2.88,
+   "change_pct": -2.04,
    "capital": 4.33,
    "latest": {
     "quarter": "3Q26",
@@ -149550,9 +153340,9 @@
    "name": "凱鈿",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 14.7,
-   "change": -1.17,
-   "change_pct": -7.37,
+   "price": 14.15,
+   "change": -0.78,
+   "change_pct": -5.22,
    "capital": 2.98,
    "latest": {
     "quarter": "2Q26",
@@ -149712,9 +153502,9 @@
    "name": "天弘化",
    "market": "興櫃",
    "industry": "化學工業",
-   "price": 60.9,
-   "change": 0.59,
-   "change_pct": 0.98,
+   "price": 56.7,
+   "change": -2.77,
+   "change_pct": -4.66,
    "capital": 6.65,
    "latest": {
     "quarter": "2Q26",
@@ -149869,9 +153659,9 @@
    "name": "紅陽",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 9.82,
-   "change": 0.67,
-   "change_pct": 7.32,
+   "price": 12.75,
+   "change": 3.26,
+   "change_pct": 34.35,
    "capital": 1.79,
    "latest": {
     "quarter": "2Q26",
@@ -150287,9 +154077,9 @@
    "name": "安基生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 74.6,
-   "change": 3.65,
-   "change_pct": 5.14,
+   "price": 71.9,
+   "change": -2.16,
+   "change_pct": -2.92,
    "capital": 10.11,
    "latest": {
     "quarter": "2Q26",
@@ -150321,9 +154111,9 @@
    "name": "多那之",
    "market": "興櫃",
    "industry": "觀光餐旅",
-   "price": 39.0,
-   "change": 1.07,
-   "change_pct": 2.82,
+   "price": 37.1,
+   "change": -1.9,
+   "change_pct": -4.87,
    "capital": 2.13,
    "latest": {
     "quarter": "3Q26",
@@ -150409,9 +154199,9 @@
    "name": "睿騰能源",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 33.1,
-   "change": -0.95,
-   "change_pct": -2.79,
+   "price": 33.5,
+   "change": 0.93,
+   "change_pct": 2.86,
    "capital": 1.61,
    "latest": {
     "quarter": "2Q26",
@@ -150443,9 +154233,9 @@
    "name": "視航生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 49.3,
-   "change": 0.23,
-   "change_pct": 0.47,
+   "price": 51.0,
+   "change": 2.31,
+   "change_pct": 4.74,
    "capital": 7.03,
    "latest": {
     "quarter": "2Q26",
@@ -150551,9 +154341,9 @@
    "name": "三大未來",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 36.5,
-   "change": -1.38,
-   "change_pct": -3.64,
+   "price": 35.05,
+   "change": -1.44,
+   "change_pct": -3.95,
    "capital": 2.89,
    "latest": {
     "quarter": "2Q26",
@@ -150585,9 +154375,9 @@
    "name": "吉晟生",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 44.0,
-   "change": -0.04,
-   "change_pct": -0.09,
+   "price": 43.2,
+   "change": -0.68,
+   "change_pct": -1.55,
    "capital": 5.81,
    "latest": {
     "quarter": "3Q26",
@@ -150629,8 +154419,8 @@
    "name": "崇舜",
    "market": "興櫃",
    "industry": "化學工業",
-   "price": 99.0,
-   "change": -3.35,
+   "price": 97.0,
+   "change": -3.28,
    "change_pct": -3.27,
    "capital": 6.0,
    "latest": {
@@ -150698,9 +154488,9 @@
    "name": "聖州",
    "market": "興櫃",
    "industry": "其他",
-   "price": 9.45,
-   "change": 0.59,
-   "change_pct": 6.66,
+   "price": 10.1,
+   "change": 0.81,
+   "change_pct": 8.72,
    "capital": 6.0,
    "latest": {
     "quarter": "2Q26",
@@ -151042,9 +154832,9 @@
    "name": "綠基",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 40.5,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "price": 39.0,
+   "change": -0.6,
+   "change_pct": -1.52,
    "capital": 2.0,
    "latest": {
     "quarter": "2Q26",
@@ -151120,9 +154910,9 @@
    "name": "富禾生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 20.95,
-   "change": 0.76,
-   "change_pct": 3.76,
+   "price": 21.15,
+   "change": 0.61,
+   "change_pct": 2.97,
    "capital": 3.99,
    "latest": {
     "quarter": "2Q26",
@@ -151154,9 +154944,9 @@
    "name": "奧孟亞",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 18.1,
-   "change": 1.58,
-   "change_pct": 9.56,
+   "price": 20.25,
+   "change": 3.81,
+   "change_pct": 23.18,
    "capital": 4.91,
    "latest": {
     "quarter": "2Q26",
@@ -151222,9 +155012,9 @@
    "name": "鍇睿國際",
    "market": "興櫃",
    "industry": "運動休閒",
-   "price": 24.55,
-   "change": -1.56,
-   "change_pct": -5.97,
+   "price": 24.15,
+   "change": -1.04,
+   "change_pct": -4.13,
    "capital": 1.61,
    "latest": {
     "quarter": "2Q26",
@@ -151340,9 +155130,9 @@
    "name": "昕力資*",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 19.6,
-   "change": 2.39,
-   "change_pct": 13.89,
+   "price": 20.35,
+   "change": 1.16,
+   "change_pct": 6.04,
    "capital": 3.25,
    "latest": {
     "quarter": "3Q26",
@@ -151463,9 +155253,9 @@
    "name": "佳運",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 64.4,
-   "change": -0.19,
-   "change_pct": -0.29,
+   "price": 64.2,
+   "change": -0.3,
+   "change_pct": -0.47,
    "capital": 6.24,
    "latest": {
     "quarter": "2Q26",
@@ -151497,9 +155287,9 @@
    "name": "安邦生技*",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 8.51,
-   "change": -0.25,
-   "change_pct": -2.85,
+   "price": 8.55,
+   "change": -0.07,
+   "change_pct": -0.81,
    "capital": 11.45,
    "latest": {
     "quarter": "2Q26",
@@ -151531,9 +155321,9 @@
    "name": "北祥科服",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 41.2,
-   "change": 4.34,
-   "change_pct": 11.77,
+   "price": 38.95,
+   "change": -1.96,
+   "change_pct": -4.79,
    "capital": 3.33,
    "latest": {
     "quarter": "3Q26",
@@ -151767,9 +155557,9 @@
    "name": "思必瑞特",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 30.0,
-   "change": -2.58,
-   "change_pct": -7.92,
+   "price": 28.55,
+   "change": -1.8,
+   "change_pct": -5.93,
    "capital": 1.86,
    "latest": {
     "quarter": "2Q26",
@@ -152072,9 +155862,9 @@
    "name": "擷發科",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 47.1,
-   "change": -3.3,
-   "change_pct": -6.55,
+   "price": 47.15,
+   "change": -2.37,
+   "change_pct": -4.79,
    "capital": 2.3,
    "latest": {
     "quarter": "2Q26",
@@ -152106,9 +155896,9 @@
    "name": "Q Burger",
    "market": "興櫃",
    "industry": "觀光餐旅",
-   "price": 50.0,
-   "change": -0.25,
-   "change_pct": -0.5,
+   "price": 48.3,
+   "change": -1.48,
+   "change_pct": -2.97,
    "capital": 2.22,
    "latest": {
     "quarter": "2Q26",
@@ -152140,9 +155930,9 @@
    "name": "將捷",
    "market": "興櫃",
    "industry": "建材營造",
-   "price": 15.0,
-   "change": 0.07,
-   "change_pct": 0.47,
+   "price": 14.95,
+   "change": -0.05,
+   "change_pct": -0.33,
    "capital": 32.41,
    "latest": {
     "quarter": "2Q26",
@@ -152519,9 +156309,9 @@
    "name": "訊聯智藥",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 31.4,
-   "change": 1.71,
-   "change_pct": 5.76,
+   "price": 32.0,
+   "change": 1.5,
+   "change_pct": 4.92,
    "capital": 7.0,
    "latest": {
     "quarter": "3Q26",
@@ -152740,9 +156530,9 @@
    "name": "宇辰系統",
    "market": "興櫃",
    "industry": "其他電子業",
-   "price": 96.3,
-   "change": 3.67,
-   "change_pct": 3.96,
+   "price": 93.9,
+   "change": -1.84,
+   "change_pct": -1.92,
    "capital": 1.92,
    "latest": {
     "quarter": "2Q26",
@@ -152818,9 +156608,9 @@
    "name": "新特",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 211.5,
-   "change": 0.68,
-   "change_pct": 0.32,
+   "price": 206.5,
+   "change": -9.68,
+   "change_pct": -4.48,
    "capital": 3.3,
    "latest": {
     "quarter": "3Q26",
@@ -152852,9 +156642,9 @@
    "name": "來穎",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 25.3,
-   "change": -1.32,
-   "change_pct": -4.96,
+   "price": 25.2,
+   "change": -0.01,
+   "change_pct": -0.04,
    "capital": 2.93,
    "latest": {
     "quarter": "2Q26",
@@ -153260,9 +157050,9 @@
    "name": "智寶",
    "market": "興櫃",
    "industry": "其他",
-   "price": 26.3,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "price": 25.5,
+   "change": -0.8,
+   "change_pct": -3.04,
    "capital": 3.13,
    "latest": {
     "quarter": "2Q26",
@@ -153338,9 +157128,9 @@
    "name": "極風雲創",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 37.45,
-   "change": 3.6,
-   "change_pct": 10.64,
+   "price": 36.45,
+   "change": -1.9,
+   "change_pct": -4.95,
    "capital": 1.2,
    "latest": {
     "quarter": "2Q26",
@@ -153500,9 +157290,9 @@
    "name": "思捷優達-KY",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 46.25,
-   "change": 0.17,
-   "change_pct": 0.37,
+   "price": 47.0,
+   "change": 1.03,
+   "change_pct": 2.24,
    "capital": 9.94,
    "latest": {
     "quarter": "2Q26",
@@ -153569,8 +157359,8 @@
    "market": "興櫃",
    "industry": "生技醫療業",
    "price": 12.35,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "change": 0.1,
+   "change_pct": 0.82,
    "capital": 5.8,
    "latest": {
     "quarter": "2Q26",
@@ -153603,8 +157393,8 @@
    "market": "興櫃",
    "industry": "綠能環保",
    "price": 13.55,
-   "change": 0.42,
-   "change_pct": 3.2,
+   "change": 0.35,
+   "change_pct": 2.65,
    "capital": 4.3,
    "latest": {
     "quarter": "2Q26",
@@ -153701,8 +157491,8 @@
    "market": "興櫃",
    "industry": "其他",
    "price": 41.05,
-   "change": 0.56,
-   "change_pct": 1.38,
+   "change": 0.0,
+   "change_pct": 0.0,
    "capital": 5.12,
    "latest": {
     "quarter": "2Q26",
@@ -153866,9 +157656,9 @@
    "name": "經貿聯網",
    "market": "興櫃",
    "industry": "資訊服務業",
-   "price": 31.6,
-   "change": 4.64,
-   "change_pct": 17.21,
+   "price": 37.3,
+   "change": 8.43,
+   "change_pct": 29.2,
    "capital": 2.42,
    "latest": {
     "quarter": "2Q26",
@@ -153998,9 +157788,9 @@
    "name": "德揚",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 81.7,
-   "change": 4.19,
-   "change_pct": 5.41,
+   "price": 82.5,
+   "change": 1.61,
+   "change_pct": 1.99,
    "capital": 3.44,
    "latest": {
     "quarter": "2Q26",
@@ -154032,9 +157822,9 @@
    "name": "豊漁",
    "market": "興櫃",
    "industry": "觀光餐旅",
-   "price": 11.1,
-   "change": 0.32,
-   "change_pct": 2.97,
+   "price": 10.7,
+   "change": 0.01,
+   "change_pct": 0.09,
    "capital": 2.9,
    "latest": {
     "quarter": "2Q26",
@@ -154131,8 +157921,8 @@
    "market": "興櫃",
    "industry": "其他電子業",
    "price": 167.5,
-   "change": 6.94,
-   "change_pct": 4.32,
+   "change": 0.25,
+   "change_pct": 0.15,
    "capital": 1.19,
    "latest": {
     "quarter": "3Q26",
@@ -154174,9 +157964,9 @@
    "name": "寶泰生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 18.05,
-   "change": 0.21,
-   "change_pct": 1.18,
+   "price": 17.95,
+   "change": -0.01,
+   "change_pct": -0.06,
    "capital": 9.77,
    "latest": {
     "quarter": "2Q26",
@@ -154208,9 +157998,9 @@
    "name": "慧康生技*-KY",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 22.9,
-   "change": 0.11,
-   "change_pct": 0.48,
+   "price": 22.8,
+   "change": 0.61,
+   "change_pct": 2.75,
    "capital": 3.38,
    "latest": {
     "quarter": "2Q26",
@@ -154242,9 +158032,9 @@
    "name": "政美應用",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 294.0,
-   "change": 3.13,
-   "change_pct": 1.08,
+   "price": 283.5,
+   "change": -13.56,
+   "change_pct": -4.56,
    "capital": 4.82,
    "latest": {
     "quarter": "3Q26",
@@ -154276,9 +158066,9 @@
    "name": "佐茂",
    "market": "興櫃",
    "industry": "電腦及週邊設備業",
-   "price": 49.5,
-   "change": 0.98,
-   "change_pct": 2.02,
+   "price": 48.5,
+   "change": -0.7,
+   "change_pct": -1.42,
    "capital": 4.03,
    "latest": {
     "quarter": "2Q26",
@@ -154438,9 +158228,9 @@
    "name": "合水先進",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 18.1,
-   "change": 0.1,
-   "change_pct": 0.56,
+   "price": 17.25,
+   "change": -0.8,
+   "change_pct": -4.43,
    "capital": 6.9,
    "latest": {
     "quarter": "2Q26",
@@ -154472,9 +158262,9 @@
    "name": "芝普",
    "market": "興櫃",
    "industry": "化學工業",
-   "price": 81.8,
-   "change": -0.04,
-   "change_pct": -0.05,
+   "price": 77.0,
+   "change": -5.61,
+   "change_pct": -6.79,
    "capital": 2.22,
    "latest": {
     "quarter": "2Q26",
@@ -154506,9 +158296,9 @@
    "name": "翰可能源",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 31.0,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "price": 31.55,
+   "change": 0.55,
+   "change_pct": 1.77,
    "capital": 3.62,
    "latest": {
     "quarter": "2Q26",
@@ -154638,9 +158428,9 @@
    "name": "聚泰",
    "market": "興櫃",
    "industry": "紡織纖維",
-   "price": 14.1,
-   "change": -0.18,
-   "change_pct": -1.26,
+   "price": 13.95,
+   "change": 0.04,
+   "change_pct": 0.29,
    "capital": 4.0,
    "latest": {
     "quarter": "2Q26",
@@ -154673,8 +158463,8 @@
    "market": "興櫃",
    "industry": "航運業",
    "price": 64.3,
-   "change": 2.4,
-   "change_pct": 3.88,
+   "change": 0.03,
+   "change_pct": 0.05,
    "capital": 3.0,
    "latest": {
     "quarter": "3Q26",
@@ -154707,8 +158497,8 @@
    "market": "興櫃",
    "industry": "綠能環保",
    "price": 29.45,
-   "change": 0.09,
-   "change_pct": 0.31,
+   "change": 0.25,
+   "change_pct": 0.86,
    "capital": 1.87,
    "latest": {
     "quarter": "2Q26",
@@ -154740,9 +158530,9 @@
    "name": "丹立",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 89.0,
-   "change": -0.04,
-   "change_pct": -0.04,
+   "price": 82.2,
+   "change": -7.48,
+   "change_pct": -8.34,
    "capital": 5.42,
    "latest": {
     "quarter": "2Q26",
@@ -154843,9 +158633,9 @@
    "name": "聖育",
    "market": "興櫃",
    "industry": "資訊服務業",
-   "price": 58.2,
-   "change": 1.68,
-   "change_pct": 2.97,
+   "price": 57.9,
+   "change": 0.45,
+   "change_pct": 0.78,
    "capital": 2.22,
    "latest": {
     "quarter": "3Q26",
@@ -154931,9 +158721,9 @@
    "name": "聯剛科技",
    "market": "興櫃",
    "industry": "其他電子業",
-   "price": 57.3,
-   "change": 0.14,
-   "change_pct": 0.24,
+   "price": 55.9,
+   "change": -1.23,
+   "change_pct": -2.15,
    "capital": 1.84,
    "latest": {
     "quarter": "2Q26",
@@ -154965,9 +158755,9 @@
    "name": "安立璽榮-KY",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 90.7,
-   "change": 0.98,
-   "change_pct": 1.09,
+   "price": 97.7,
+   "change": 7.67,
+   "change_pct": 8.52,
    "capital": 13.43,
    "latest": {
     "quarter": "3Q26",
@@ -155043,9 +158833,9 @@
    "name": "瑞峰",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 74.8,
-   "change": 1.57,
-   "change_pct": 2.14,
+   "price": 73.0,
+   "change": 0.3,
+   "change_pct": 0.41,
    "capital": 14.99,
    "latest": {
     "quarter": "2Q26",
@@ -155111,9 +158901,9 @@
    "name": "鼎晉生技",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 58.3,
-   "change": 0.75,
-   "change_pct": 1.3,
+   "price": 56.6,
+   "change": -1.51,
+   "change_pct": -2.6,
    "capital": 10.73,
    "latest": {
     "quarter": "2Q26",
@@ -155145,9 +158935,9 @@
    "name": "海利普",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 29.6,
-   "change": 0.67,
-   "change_pct": 2.32,
+   "price": 29.8,
+   "change": 1.15,
+   "change_pct": 4.01,
    "capital": 3.89,
    "latest": {
     "quarter": "2Q26",
@@ -155179,9 +158969,9 @@
    "name": "藥祇",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 95.4,
-   "change": 2.48,
-   "change_pct": 2.67,
+   "price": 93.0,
+   "change": -2.4,
+   "change_pct": -2.52,
    "capital": 5.5,
    "latest": {
     "quarter": "2Q26",
@@ -155213,9 +159003,9 @@
    "name": "益材科技",
    "market": "興櫃",
    "industry": "電機機械",
-   "price": 39.1,
-   "change": -0.15,
-   "change_pct": -0.38,
+   "price": 39.2,
+   "change": -0.2,
+   "change_pct": -0.51,
    "capital": 4.0,
    "latest": {
     "quarter": "3Q26",
@@ -155257,9 +159047,9 @@
    "name": "聖凰",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 102.5,
-   "change": 13.64,
-   "change_pct": 15.35,
+   "price": 92.4,
+   "change": -7.11,
+   "change_pct": -7.15,
    "capital": 2.65,
    "latest": {
     "quarter": "3Q26",
@@ -155301,9 +159091,9 @@
    "name": "科明",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 56.5,
-   "change": -0.21,
-   "change_pct": -0.37,
+   "price": 55.5,
+   "change": -1.4,
+   "change_pct": -2.46,
    "capital": 2.7,
    "latest": {
     "quarter": "3Q26",
@@ -155345,9 +159135,9 @@
    "name": "倍利創投",
    "market": "興櫃",
    "industry": "其他",
-   "price": 22.3,
-   "change": 0.55,
-   "change_pct": 2.53,
+   "price": 22.6,
+   "change": 0.44,
+   "change_pct": 1.99,
    "capital": 21.25,
    "latest": {
     "quarter": "2Q26",
@@ -155379,9 +159169,9 @@
    "name": "饗賓",
    "market": "興櫃",
    "industry": "觀光餐旅",
-   "price": 240.5,
-   "change": -2.12,
-   "change_pct": -0.87,
+   "price": 228.5,
+   "change": -10.64,
+   "change_pct": -4.45,
    "capital": 6.1,
    "latest": {
     "quarter": "3Q26",
@@ -155423,9 +159213,9 @@
    "name": "宏羚",
    "market": "興櫃",
    "industry": "其他電子業",
-   "price": 28.95,
-   "change": 2.76,
-   "change_pct": 10.54,
+   "price": 27.45,
+   "change": -1.11,
+   "change_pct": -3.89,
    "capital": 2.92,
    "latest": {
     "quarter": "2Q26",
@@ -155458,8 +159248,8 @@
    "market": "興櫃",
    "industry": "半導體業",
    "price": 79.6,
-   "change": -1.81,
-   "change_pct": -2.22,
+   "change": -1.24,
+   "change_pct": -1.53,
    "capital": 2.5,
    "latest": {
     "quarter": "2Q26",
@@ -155491,9 +159281,9 @@
    "name": "宇川精材",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 84.8,
-   "change": 2.04,
-   "change_pct": 2.46,
+   "price": 81.4,
+   "change": -2.63,
+   "change_pct": -3.13,
    "capital": 8.17,
    "latest": {
     "quarter": "2Q26",
@@ -155525,9 +159315,9 @@
    "name": "麗寶新藥",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 24.5,
-   "change": 0.52,
-   "change_pct": 2.17,
+   "price": 23.65,
+   "change": -0.89,
+   "change_pct": -3.63,
    "capital": 7.52,
    "latest": {
     "quarter": "2Q26",
@@ -155604,8 +159394,8 @@
    "market": "興櫃",
    "industry": "綠能環保",
    "price": 49.45,
-   "change": 1.14,
-   "change_pct": 2.36,
+   "change": 0.0,
+   "change_pct": 0.0,
    "capital": 2.08,
    "latest": {
     "quarter": "2Q26",
@@ -155671,9 +159461,9 @@
    "name": "元鈦科",
    "market": "興櫃",
    "industry": "電腦及週邊設備業",
-   "price": 323.5,
-   "change": -1.04,
-   "change_pct": -0.32,
+   "price": 316.0,
+   "change": -7.64,
+   "change_pct": -2.36,
    "capital": 6.0,
    "latest": {
     "quarter": "2Q26",
@@ -155705,9 +159495,9 @@
    "name": "睿信",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 117.0,
-   "change": 7.29,
-   "change_pct": 6.64,
+   "price": 117.5,
+   "change": 4.28,
+   "change_pct": 3.78,
    "capital": 4.08,
    "latest": {
     "quarter": "3Q26",
@@ -155749,9 +159539,9 @@
    "name": "瀚軒",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 112.0,
-   "change": 2.37,
-   "change_pct": 2.16,
+   "price": 108.5,
+   "change": -2.87,
+   "change_pct": -2.58,
    "capital": 2.4,
    "latest": {
     "quarter": "2Q26",
@@ -155783,9 +159573,9 @@
    "name": "元進莊",
    "market": "興櫃",
    "industry": "農業科技業",
-   "price": 61.8,
-   "change": 0.17,
-   "change_pct": 0.28,
+   "price": 61.3,
+   "change": 0.04,
+   "change_pct": 0.07,
    "capital": 3.88,
    "latest": {
     "quarter": "3Q26",
@@ -155827,9 +159617,9 @@
    "name": "喬越",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 126.0,
-   "change": 3.76,
-   "change_pct": 3.08,
+   "price": 123.5,
+   "change": -1.33,
+   "change_pct": -1.07,
    "capital": 2.79,
    "latest": {
     "quarter": "2Q26",
@@ -155861,9 +159651,9 @@
    "name": "禾迅綠電",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 27.0,
-   "change": 0.0,
-   "change_pct": 0.0,
+   "price": 26.0,
+   "change": -0.84,
+   "change_pct": -3.13,
    "capital": 13.36,
    "latest": {
     "quarter": "2Q26",
@@ -155895,9 +159685,9 @@
    "name": "乾瞻",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 235.0,
-   "change": 16.51,
-   "change_pct": 7.56,
+   "price": 231.5,
+   "change": 1.53,
+   "change_pct": 0.67,
    "capital": 3.0,
    "latest": {
     "quarter": "2Q26",
@@ -155929,9 +159719,9 @@
    "name": "景美",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 290.0,
-   "change": -19.98,
-   "change_pct": -6.45,
+   "price": 270.0,
+   "change": -20.39,
+   "change_pct": -7.02,
    "capital": 2.29,
    "latest": {
     "quarter": "2Q26",
@@ -156017,9 +159807,9 @@
    "name": "宇越生醫*",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 28.95,
-   "change": 0.43,
-   "change_pct": 1.51,
+   "price": 28.15,
+   "change": 0.02,
+   "change_pct": 0.07,
    "capital": 2.01,
    "latest": {
     "quarter": "3Q26",
@@ -156085,9 +159875,9 @@
    "name": "錸恩帕斯",
    "market": "興櫃",
    "industry": "其他電子業",
-   "price": 191.0,
-   "change": 3.2,
-   "change_pct": 1.7,
+   "price": 175.0,
+   "change": -16.3,
+   "change_pct": -8.52,
    "capital": 3.94,
    "latest": {
     "quarter": "2Q26",
@@ -156119,9 +159909,9 @@
    "name": "鈺祥",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 348.0,
-   "change": 5.62,
-   "change_pct": 1.64,
+   "price": 326.0,
+   "change": -14.51,
+   "change_pct": -4.26,
    "capital": 7.06,
    "latest": {
     "quarter": "3Q26",
@@ -156163,9 +159953,9 @@
    "name": "阿波羅電力",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 62.0,
-   "change": -1.34,
-   "change_pct": -2.12,
+   "price": 63.1,
+   "change": 1.97,
+   "change_pct": 3.22,
    "capital": 4.0,
    "latest": {
     "quarter": "2Q26",
@@ -156197,9 +159987,9 @@
    "name": "新聿科",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 171.0,
-   "change": 3.11,
-   "change_pct": 1.85,
+   "price": 165.5,
+   "change": -5.21,
+   "change_pct": -3.05,
    "capital": 2.22,
    "latest": {
     "quarter": "3Q26",
@@ -156241,9 +160031,9 @@
    "name": "通寶半導體",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 335.0,
-   "change": -22.12,
-   "change_pct": -6.19,
+   "price": 307.0,
+   "change": -29.38,
+   "change_pct": -8.73,
    "capital": 4.51,
    "latest": {
     "quarter": "3Q26",
@@ -156319,9 +160109,9 @@
    "name": "廌家",
    "market": "興櫃",
    "industry": "通信網路業",
-   "price": 206.0,
-   "change": 13.87,
-   "change_pct": 7.22,
+   "price": 197.0,
+   "change": -8.25,
+   "change_pct": -4.02,
    "capital": 4.01,
    "latest": {
     "quarter": "3Q26",
@@ -156363,9 +160153,9 @@
    "name": "源傑科技",
    "market": "興櫃",
    "industry": "通信網路業",
-   "price": 211.5,
-   "change": -5.72,
-   "change_pct": -2.63,
+   "price": 187.0,
+   "change": -23.15,
+   "change_pct": -11.02,
    "capital": 6.69,
    "latest": {
     "quarter": "2Q26",
@@ -156397,9 +160187,9 @@
    "name": "創鉅材料",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 509.0,
-   "change": 31.79,
-   "change_pct": 6.66,
+   "price": 485.0,
+   "change": -6.02,
+   "change_pct": -1.23,
    "capital": 4.31,
    "latest": {
     "quarter": "3Q26",
@@ -156441,9 +160231,9 @@
    "name": "禾蒼",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 31.25,
-   "change": 0.35,
-   "change_pct": 1.13,
+   "price": 31.0,
+   "change": -0.25,
+   "change_pct": -0.8,
    "capital": 1.27,
    "latest": {
     "quarter": "2Q26",
@@ -156475,9 +160265,9 @@
    "name": "瀚陽*",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 5.75,
-   "change": -0.08,
-   "change_pct": -1.37,
+   "price": 5.67,
+   "change": -0.06,
+   "change_pct": -1.05,
    "capital": 11.88,
    "latest": {
     "quarter": "2Q26",
@@ -156509,9 +160299,9 @@
    "name": "台普威",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 49.7,
-   "change": 1.82,
-   "change_pct": 3.8,
+   "price": 49.55,
+   "change": -0.17,
+   "change_pct": -0.34,
    "capital": 4.08,
    "latest": {
     "quarter": "2Q26",
@@ -156543,9 +160333,9 @@
    "name": "源點*",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 95.0,
-   "change": -0.63,
-   "change_pct": -0.66,
+   "price": 99.0,
+   "change": 2.2,
+   "change_pct": 2.27,
    "capital": 9.35,
    "latest": {
     "quarter": "2Q26",
@@ -156577,9 +160367,9 @@
    "name": "TLC-KY",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 313.5,
-   "change": 7.92,
-   "change_pct": 2.59,
+   "price": 306.0,
+   "change": -2.04,
+   "change_pct": -0.66,
    "capital": 13.36,
    "latest": {
     "quarter": "3Q26",
@@ -156655,9 +160445,9 @@
    "name": "中華立鼎",
    "market": "興櫃",
    "industry": "光電業",
-   "price": 355.5,
-   "change": 11.7,
-   "change_pct": 3.4,
+   "price": 333.5,
+   "change": -21.89,
+   "change_pct": -6.16,
    "capital": 1.5,
    "latest": {
     "quarter": "3Q26",
@@ -156699,9 +160489,9 @@
    "name": "連距電機",
    "market": "興櫃",
    "industry": "電機機械",
-   "price": 178.5,
-   "change": 4.68,
-   "change_pct": 2.69,
+   "price": 174.5,
+   "change": 1.7,
+   "change_pct": 0.98,
    "capital": 4.47,
    "latest": {
     "quarter": "3Q26",
@@ -156733,9 +160523,9 @@
    "name": "合聖科技*",
    "market": "興櫃",
    "industry": "通信網路業",
-   "price": 186.0,
-   "change": -4.93,
-   "change_pct": -2.58,
+   "price": 184.0,
+   "change": -4.66,
+   "change_pct": -2.47,
    "capital": 6.35,
    "latest": {
     "quarter": "2Q26",
@@ -156767,9 +160557,9 @@
    "name": "碩通",
    "market": "興櫃",
    "industry": "電腦及週邊設備業",
-   "price": 206.5,
-   "change": 20.57,
-   "change_pct": 11.06,
+   "price": 197.0,
+   "change": -1.36,
+   "change_pct": -0.69,
    "capital": 2.15,
    "latest": {
     "quarter": "2Q26",
@@ -156801,9 +160591,9 @@
    "name": "威世波",
    "market": "興櫃",
    "industry": "通信網路業",
-   "price": 151.5,
-   "change": 0.19,
-   "change_pct": 0.13,
+   "price": 139.0,
+   "change": -19.26,
+   "change_pct": -12.17,
    "capital": 3.38,
    "latest": {
     "quarter": "2Q26",
@@ -156869,9 +160659,9 @@
    "name": "昱鐳應材",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 170.0,
-   "change": -1.43,
-   "change_pct": -0.83,
+   "price": 169.0,
+   "change": 1.58,
+   "change_pct": 0.94,
    "capital": 5.0,
    "latest": {
     "quarter": "2Q26",
@@ -156904,8 +160694,8 @@
    "market": "興櫃",
    "industry": "其他",
    "price": 23.45,
-   "change": 0.72,
-   "change_pct": 3.17,
+   "change": 0.87,
+   "change_pct": 3.85,
    "capital": 2.36,
    "latest": {
     "quarter": "2Q26",
@@ -156937,9 +160727,9 @@
    "name": "鋒霈環境科技",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 457.5,
-   "change": 54.37,
-   "change_pct": 13.49,
+   "price": 422.5,
+   "change": -20.92,
+   "change_pct": -4.72,
    "capital": 2.38,
    "latest": {
     "quarter": "2Q26",
@@ -157005,9 +160795,9 @@
    "name": "寰聖",
    "market": "興櫃",
    "industry": "電子零組件業",
-   "price": 13.1,
-   "change": 0.18,
-   "change_pct": 1.39,
+   "price": 12.4,
+   "change": -0.7,
+   "change_pct": -5.34,
    "capital": 3.6,
    "latest": {
     "quarter": "2Q26",
@@ -157039,9 +160829,9 @@
    "name": "技宸",
    "market": "興櫃",
    "industry": "電腦及週邊設備業",
-   "price": 112.0,
-   "change": 1.11,
-   "change_pct": 1.0,
+   "price": 111.0,
+   "change": 0.18,
+   "change_pct": 0.16,
    "capital": 1.96,
    "latest": {
     "quarter": "2Q26",
@@ -157073,9 +160863,9 @@
    "name": "東佑達",
    "market": "興櫃",
    "industry": "電機機械",
-   "price": 403.0,
-   "change": 7.8,
-   "change_pct": 1.97,
+   "price": 353.5,
+   "change": -41.19,
+   "change_pct": -10.44,
    "capital": 3.18,
    "latest": {
     "quarter": "2Q26",
@@ -157107,9 +160897,9 @@
    "name": "鴻璟科技",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 63.9,
-   "change": 13.17,
-   "change_pct": 25.96,
+   "price": 73.2,
+   "change": 14.13,
+   "change_pct": 23.92,
    "capital": 3.07,
    "latest": {
     "quarter": "2Q26",
@@ -157175,9 +160965,9 @@
    "name": "廣盛科技",
    "market": "興櫃",
    "industry": "電腦及週邊設備業",
-   "price": 167.0,
-   "change": 3.26,
-   "change_pct": 1.99,
+   "price": 170.0,
+   "change": 3.47,
+   "change_pct": 2.08,
    "capital": 1.15,
    "latest": {
     "quarter": "2Q26",
@@ -157243,9 +161033,9 @@
    "name": "補丁科",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 310.5,
-   "change": -9.74,
-   "change_pct": -3.04,
+   "price": 292.0,
+   "change": -25.56,
+   "change_pct": -8.05,
    "capital": 6.04,
    "latest": {
     "quarter": "2Q26",
@@ -157277,9 +161067,9 @@
    "name": "耀寬",
    "market": "興櫃",
    "industry": "建材營造",
-   "price": 75.0,
-   "change": 2.72,
-   "change_pct": 3.76,
+   "price": 76.8,
+   "change": 3.25,
+   "change_pct": 4.42,
    "capital": 6.0,
    "latest": {
     "quarter": "2Q26",
@@ -157311,9 +161101,9 @@
    "name": "盛大資訊",
    "market": "興櫃",
    "industry": "資訊服務業",
-   "price": 44.75,
-   "change": 0.7,
-   "change_pct": 1.59,
+   "price": 43.0,
+   "change": -2.96,
+   "change_pct": -6.44,
    "capital": 1.24,
    "latest": {
     "quarter": "2Q26",
@@ -157346,8 +161136,8 @@
    "market": "興櫃",
    "industry": "其他電子業",
    "price": 395.0,
-   "change": -6.23,
-   "change_pct": -1.55,
+   "change": -1.87,
+   "change_pct": -0.47,
    "capital": 2.59,
    "latest": {
     "quarter": "2Q26",
@@ -157379,9 +161169,9 @@
    "name": "峻佳裝修",
    "market": "興櫃",
    "industry": "其他",
-   "price": 101.0,
-   "change": -1.0,
-   "change_pct": -0.98,
+   "price": 100.5,
+   "change": -0.5,
+   "change_pct": -0.5,
    "capital": 2.0,
    "latest": {
     "quarter": "2Q26",
@@ -157413,9 +161203,9 @@
    "name": "鑫詮科技",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 94.5,
-   "change": -3.7,
-   "change_pct": -3.77,
+   "price": 93.5,
+   "change": -0.4,
+   "change_pct": -0.43,
    "capital": 1.76,
    "latest": {
     "quarter": "2Q26",
@@ -157447,9 +161237,9 @@
    "name": "車麗屋",
    "market": "興櫃",
    "industry": "居家生活",
-   "price": 177.5,
-   "change": 1.7,
-   "change_pct": 0.97,
+   "price": 170.0,
+   "change": -3.05,
+   "change_pct": -1.76,
    "capital": 2.0,
    "latest": {
     "quarter": "2Q26",
@@ -157481,9 +161271,9 @@
    "name": "啟賦",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 131.5,
-   "change": 5.58,
-   "change_pct": 4.43,
+   "price": 127.5,
+   "change": -2.68,
+   "change_pct": -2.06,
    "capital": 2.61,
    "latest": {
     "quarter": "2Q26",
@@ -157516,8 +161306,8 @@
    "market": "興櫃",
    "industry": "電機機械",
    "price": 165.0,
-   "change": -6.88,
-   "change_pct": -4.0,
+   "change": -0.4,
+   "change_pct": -0.24,
    "capital": 6.0,
    "latest": {
     "quarter": "2Q26",
@@ -157549,9 +161339,9 @@
    "name": "六俊",
    "market": "興櫃",
    "industry": "電機機械",
-   "price": 57.8,
-   "change": -3.83,
-   "change_pct": -6.21,
+   "price": 51.3,
+   "change": -6.56,
+   "change_pct": -11.34,
    "capital": 6.27,
    "latest": {
     "quarter": "2Q26",
@@ -157583,9 +161373,9 @@
    "name": "富宸材料",
    "market": "興櫃",
    "industry": "其他",
-   "price": 65.6,
-   "change": -4.07,
-   "change_pct": -5.84,
+   "price": 63.3,
+   "change": -2.92,
+   "change_pct": -4.41,
    "capital": 3.66,
    "latest": {
     "quarter": "2Q26",
@@ -157617,9 +161407,9 @@
    "name": "亞昕科技",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 137.0,
-   "change": 2.68,
-   "change_pct": 2.0,
+   "price": 134.0,
+   "change": -4.78,
+   "change_pct": -3.44,
    "capital": 5.13,
    "latest": {
     "quarter": "2Q26",
@@ -157651,9 +161441,9 @@
    "name": "凱智科技",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 50.0,
-   "change": 4.89,
-   "change_pct": 10.84,
+   "price": 48.85,
+   "change": -0.97,
+   "change_pct": -1.95,
    "capital": 1.53,
    "latest": {
     "quarter": "2Q26",
@@ -157685,9 +161475,9 @@
    "name": "宇田控制",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 45.2,
-   "change": 0.79,
-   "change_pct": 1.78,
+   "price": 44.05,
+   "change": -0.29,
+   "change_pct": -0.65,
    "capital": 2.37,
    "latest": {
     "quarter": "2Q26",
@@ -157719,9 +161509,9 @@
    "name": "安達康",
    "market": "興櫃",
    "industry": "其他電子業",
-   "price": 142.0,
-   "change": 0.74,
-   "change_pct": 0.52,
+   "price": 142.5,
+   "change": 0.1,
+   "change_pct": 0.07,
    "capital": 2.43,
    "latest": {
     "quarter": "2Q26",
@@ -157753,9 +161543,9 @@
    "name": "昆桐",
    "market": "興櫃",
    "industry": "通信網路業",
-   "price": 696.0,
-   "change": -47.02,
-   "change_pct": -6.33,
+   "price": 635.0,
+   "change": -65.1,
+   "change_pct": -9.3,
    "capital": 3.9,
    "latest": {
     "quarter": "2Q26",
@@ -157787,9 +161577,9 @@
    "name": "璦司柏",
    "market": "興櫃",
    "industry": "通信網路業",
-   "price": 140.5,
-   "change": 11.2,
-   "change_pct": 8.66,
+   "price": 130.0,
+   "change": -5.97,
+   "change_pct": -4.39,
    "capital": 3.31,
    "latest": {
     "quarter": "2Q26",
@@ -157826,9 +161616,9 @@
    "name": "旭電馳*",
    "market": "興櫃",
    "industry": "綠能環保",
-   "price": 8.14,
-   "change": -0.03,
-   "change_pct": -0.37,
+   "price": 8.2,
+   "change": 0.03,
+   "change_pct": 0.37,
    "capital": 3.66,
    "latest": {
     "quarter": "2Q26",
@@ -157861,8 +161651,8 @@
    "market": "興櫃",
    "industry": "半導體業",
    "price": 121.0,
-   "change": 0.41,
-   "change_pct": 0.34,
+   "change": 0.0,
+   "change_pct": 0.0,
    "capital": 2.0,
    "latest": {
     "quarter": "2Q26",
@@ -157894,9 +161684,9 @@
    "name": "聚達",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 61.6,
-   "change": 6.41,
-   "change_pct": 11.61,
+   "price": 63.0,
+   "change": 2.56,
+   "change_pct": 4.24,
    "capital": 1.65,
    "latest": {
     "quarter": "2Q26",
@@ -157962,9 +161752,9 @@
    "name": "三福生醫",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 21.55,
-   "change": 0.57,
-   "change_pct": 2.72,
+   "price": 20.55,
+   "change": -1.0,
+   "change_pct": -4.64,
    "capital": 4.26,
    "latest": {
     "quarter": "2Q26",
@@ -157996,9 +161786,9 @@
    "name": "數位至匯",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 104.0,
-   "change": -1.71,
-   "change_pct": -1.62,
+   "price": 104.5,
+   "change": 1.53,
+   "change_pct": 1.49,
    "capital": 1.81,
    "latest": {
     "quarter": "2Q26",
@@ -158030,9 +161820,9 @@
    "name": "數聯資安",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 185.0,
-   "change": 14.16,
-   "change_pct": 8.29,
+   "price": 289.0,
+   "change": 103.08,
+   "change_pct": 55.44,
    "capital": 2.09,
    "latest": {
     "quarter": "2Q26",
@@ -158064,9 +161854,9 @@
    "name": "佳宸",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 915.0,
-   "change": -18.22,
-   "change_pct": -1.95,
+   "price": 935.0,
+   "change": 12.38,
+   "change_pct": 1.34,
    "capital": 2.34,
    "latest": {
     "quarter": "2Q26",
@@ -158103,9 +161893,9 @@
    "name": "亞洲準譯",
    "market": "興櫃",
    "industry": "生技醫療業",
-   "price": 36.0,
-   "change": -4.82,
-   "change_pct": -11.81,
+   "price": 35.0,
+   "change": -1.66,
+   "change_pct": -4.53,
    "capital": 2.15,
    "latest": {
     "quarter": "2Q26",
@@ -158137,9 +161927,9 @@
    "name": "明昌國際",
    "market": "興櫃",
    "industry": "其他",
-   "price": 64.4,
-   "change": -14.01,
-   "change_pct": -17.87,
+   "price": 60.2,
+   "change": -5.21,
+   "change_pct": -7.97,
    "capital": null,
    "latest": {
     "quarter": null,
@@ -158155,9 +161945,9 @@
    "name": "中欣實業",
    "market": "興櫃",
    "industry": "其他",
-   "price": 25.0,
-   "change": 0.97,
-   "change_pct": 4.04,
+   "price": 25.6,
+   "change": 0.23,
+   "change_pct": 0.91,
    "capital": 6.25,
    "latest": {
     "quarter": "2Q26",
@@ -158189,9 +161979,9 @@
    "name": "森森燒肉",
    "market": "興櫃",
    "industry": "觀光餐旅",
-   "price": 49.3,
-   "change": -1.07,
-   "change_pct": -2.12,
+   "price": 50.5,
+   "change": 0.24,
+   "change_pct": 0.48,
    "capital": null,
    "latest": {
     "quarter": null,
@@ -158207,9 +161997,9 @@
    "name": "欣亞",
    "market": "興櫃",
    "industry": "資訊服務業",
-   "price": 80.8,
-   "change": 8.13,
-   "change_pct": 11.19,
+   "price": 74.0,
+   "change": -2.34,
+   "change_pct": -3.07,
    "capital": null,
    "latest": {
     "quarter": null,
@@ -161526,9 +165316,9 @@
    "name": "慶康科技",
    "market": "興櫃",
    "industry": "半導體業",
-   "price": 301.0,
-   "change": -7.64,
-   "change_pct": -2.48,
+   "price": 294.5,
+   "change": -3.49,
+   "change_pct": -1.17,
    "capital": 1.32,
    "latest": {
     "quarter": "2Q26",
@@ -162473,9 +166263,9 @@
    "name": "公信",
    "market": "興櫃",
    "industry": "電腦及週邊設備業",
-   "price": 9.04,
-   "change": 0.62,
-   "change_pct": 7.36,
+   "price": 8.65,
+   "change": -0.03,
+   "change_pct": -0.35,
    "capital": 6.37,
    "latest": {
     "quarter": "2Q26",
@@ -163754,9 +167544,9 @@
    "name": "DIGITIMES",
    "market": "興櫃",
    "industry": "數位雲端",
-   "price": 39.5,
-   "change": -0.41,
-   "change_pct": -1.03,
+   "price": 40.6,
+   "change": 0.51,
+   "change_pct": 1.27,
    "capital": 2.84,
    "latest": {
     "quarter": "2Q26",
@@ -164343,9 +168133,9 @@
    "name": "威睿",
    "market": "興櫃",
    "industry": "資訊服務業",
-   "price": 33.15,
-   "change": 2.5,
-   "change_pct": 8.16,
+   "price": 38.0,
+   "change": 4.63,
+   "change_pct": 13.87,
    "capital": 2.56,
    "latest": {
     "quarter": "2Q26",
@@ -164421,9 +168211,9 @@
    "name": "台視",
    "market": "興櫃",
    "industry": "文化創意業",
-   "price": 9.61,
-   "change": -0.09,
-   "change_pct": -0.93,
+   "price": 9.6,
+   "change": -0.01,
+   "change_pct": -0.1,
    "capital": 28.06,
    "latest": {
     "quarter": "2Q26",
@@ -164589,8 +168379,8 @@
    "market": "興櫃",
    "industry": "農業科技業",
    "price": 41.5,
-   "change": -0.37,
-   "change_pct": -0.88,
+   "change": -0.18,
+   "change_pct": -0.43,
    "capital": 6.0,
    "latest": {
     "quarter": "3Q26",
@@ -164724,9 +168514,9 @@
    "name": "錢櫃",
    "market": "興櫃",
    "industry": "觀光餐旅",
-   "price": 54.0,
-   "change": 0.71,
-   "change_pct": 1.33,
+   "price": 53.9,
+   "change": 0.48,
+   "change_pct": 0.9,
    "capital": 13.65,
    "latest": {
     "quarter": "2Q26",
@@ -166725,9 +170515,9 @@
    "name": "影一",
    "market": "興櫃",
    "industry": "文化創意業",
-   "price": 8.25,
-   "change": 0.41,
-   "change_pct": 5.23,
+   "price": 7.94,
+   "change": 0.0,
+   "change_pct": 0.0,
    "capital": 3.58,
    "latest": {
     "quarter": "2Q26",
@@ -173088,9 +176878,9 @@
    "name": "燁聯",
    "market": "興櫃",
    "industry": "鋼鐵工業",
-   "price": 4.94,
-   "change": 0.08,
-   "change_pct": 1.65,
+   "price": 5.0,
+   "change": -0.06,
+   "change_pct": -1.19,
    "capital": 322.04,
    "latest": {
     "quarter": "2Q26",
