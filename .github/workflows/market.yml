@@ -34,9 +34,15 @@ jobs:
           python-version: "3.12"
 
       - name: 抓取證交所/期交所最新資料合併更新圖表數據
+        run: python3 fetch_market.py --days 40
+
+      # fetch_market_pe.py 需要 requests（非標準函式庫），未安裝會 ModuleNotFoundError
+      # 導致整個 workflow 失敗；失敗不擋主資料提交，舊檔保留、下一班補抓
+      - name: 抓取大盤本益比河流圖資料
         run: |
-          python3 fetch_market.py --days 40
+          pip install requests
           python3 fetch_market_pe.py
+        continue-on-error: true
 
       # 櫃買指數／台指期（自選股上方指數K線切換）與大盤分頁副圖
       # （外資期貨未平倉在 market.json；借券/融資維持率/三大法人買賣超/融資/融券在 market_extra.json）
