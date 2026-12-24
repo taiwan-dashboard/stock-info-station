@@ -2,13 +2,8 @@ name: 飆股雷達每天更新
 on:
   workflow_dispatch:
   schedule:
-    - cron: "40 7 * * 1-5"
-    - cron: "40 8 * * 1-5"
-    - cron: "40 9 * * 1-5"
-    - cron: "40 10 * * 1-5"
-    - cron: "40 11 * * 1-5"
-    - cron: "40 12 * * 1-5"
-    - cron: "40 13 * * 1-5"
+    - cron: "42 5 * * 1-5"   # 台北13:42盤後快跑（當日價量/大盤）
+    - cron: "30 8 * * 1-5"   # 台北16:30籌碼補跑（法人/融資券/官股齊全後）
 
 permissions:
   contents: write

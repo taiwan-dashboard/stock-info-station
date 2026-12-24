@@ -2,19 +2,13 @@ name: ETF精選每天更新
 
 # 每天重抓證交所＋櫃買中心ETF清單（fetch_etf.py -> data/etf.json）：
 # 新上市ETF自動加入、下市自動移除，殖利率/年化報酬/歷史月收盤一起更新。
-# 台北時間週一至週五 21:45 跑（收盤資料齊全後）。GitHub cron 用 UTC：
-# 13:45 UTC = 21:45 台北（週一至週五）。
+# 台北13:42盤後快跑（當日價）＋16:30補跑（淨值/基本資料/成分股）。
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 8 * * 1-5"
-    - cron: "0 9 * * 1-5"
-    - cron: "0 10 * * 1-5"
-    - cron: "0 11 * * 1-5"
-    - cron: "0 12 * * 1-5"
-    - cron: "0 13 * * 1-5"
-    - cron: "45 13 * * 1-5"
+    - cron: "42 5 * * 1-5"   # 台北13:42盤後快跑（當日價量/大盤）
+    - cron: "30 8 * * 1-5"   # 台北16:30籌碼補跑（法人/融資券/官股齊全後）
 
 permissions:
   contents: write
@@ -39,8 +33,8 @@ jobs:
       - name: 抓取ETF清單與殖利率年化報酬
         run: python3 fetch_etf.py
 
-      - name: 抓取ETF成分股（各投信官網，失敗保留舊資料）
-        if: always()
+      - name: 抓取ETF成分股（各投信官網，16:30補跑才抓，失敗保留舊資料）
+        if: ${{ always() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '30 8 * * 1-5') }}
         run: python3 fetch_etf_holdings.py || true
 
       - name: 有變更才 commit data/etf.json
