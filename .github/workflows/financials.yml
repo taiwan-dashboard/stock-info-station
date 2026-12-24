@@ -1,0 +1,73 @@
+name: 季報財務副圖全市場分批補齊與每天更新
+
+# 資料來源：公開資訊觀測站 MOPS 合併財報（t164sb03 資產負債表、
+# t164sb04 綜合損益表、t164sb05 現金流量表），不用 FinMind。
+# fetch_financials.py -> data/financials.json（+ data/financials_state.json 進度）
+# 每天台北時間 23:10 補下一批 300 家未完成公司（上市→上櫃→興櫃，
+# 並行 4 家、逐家存檔）；全市場約 2,381 家約 8 批補完，之後每天只補
+# 新季別尚未申報/失敗的公司（已完成自動跳過）。最新季未申報者 3 天內
+# 不重抓、不佔批次優先序。中途失敗/逾時也把已存檔進度 commit 回來。
+# 也可手動觸發指定代號：Actions 分頁選本 workflow 按 Run workflow 輸入 codes。
+# GitHub cron 用 UTC：15:10 UTC = 23:10 台北（排程可能延遲數分鐘）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      codes:
+        description: "指定補抓代號（逗號分隔，留空＝自動補下一批）"
+        required: false
+        default: ""
+      limit:
+        description: "自動補抓家數（留空＝300）"
+        required: false
+        default: ""
+  schedule:
+    - cron: "10 15 * * *"    # 台北23:10每日一次（低頻，MOPS季報）
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  financials:
+    runs-on: ubuntu-latest
+    # 300 家 × 每家約 30 次 MOPS 請求 ÷ 並行 4 家，實測約 1 小時上下；
+    # 給 240 分鐘緩衝（上限 360），逾時已存檔進度仍會 commit。
+    timeout-minutes: 240
+    steps:
+      - name: 取出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 分批補齊季報財務資料（只用標準函式庫，免安裝套件）
+        env:
+          CODES: ${{ inputs.codes }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          if [ -n "$CODES" ]; then
+            python3 fetch_financials.py --codes "$CODES" --workers 4 --interval 0.25
+          else
+            python3 fetch_financials.py --limit "${LIMIT:-300}" --workers 4 --interval 0.25
+          fi
+
+      - name: 有變更才 commit data/financials.json 與補抓進度
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/financials.json
+          [ -f data/financials_state.json ] && git add data/financials_state.json
+          if git diff --cached --quiet; then
+            echo "資料無變更（可能已全部補完），不 commit"
+          else
+            git commit -m "季報財務副圖分批補齊 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
+            git pull --rebase
+            git push
+          fi

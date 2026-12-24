@@ -22,13 +22,15 @@ jobs:
           gunzip -kf data/extras.json.gz || true
           python3 fetch_retail_history.py --limit 4000 || true
           python3 fetch_insider_history.py --limit 4000 || true
+          # 大戶/散戶只有1期（興櫃+新上市櫃）週歷史回補，TDCC官方逐週
+          python3 fetch_holders_history.py --limit 3000 || true
           gzip -9 -f data/extras.json
       - name: commit
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/extras.json.gz data/retail_history_state.json data/insider_history_state.json 2>/dev/null || git add data/extras.json.gz
+          git add data/extras.json.gz data/retail_history_state.json data/insider_history_state.json data/holders_history_state.json 2>/dev/null || git add data/extras.json.gz
           if git diff --cached --quiet; then echo "無變更"; else
             git commit -m "散戶內部人歷史回補 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
             git pull --rebase && git push

@@ -20,7 +20,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - run: python3 fetch_screen.py --days 750 && gzip -9 -f data/screen.json
+      - run: python3 fetch_screen.py --days 750
+      # 當沖歷史分批回補（逐日存 state、可中斷；補齊後自動只印已補齊）
+      - run: python3 fetch_screen.py --backfill-daytrade 10
+        continue-on-error: true
+      - run: gzip -9 -f data/screen.json
       # 興櫃日K跟著同一排程更新；抓取大面積失敗時腳本會保留舊檔並報錯，不擋上市櫃資料提交
       - run: python3 fetch_emerging.py
         continue-on-error: true
@@ -29,7 +33,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/screen.json.gz data/emerging.json.gz
+          git add data/screen.json.gz data/emerging.json.gz data/daytrade_backfill_state.json
           if git diff --cached --quiet; then echo "無變更"; else
             git commit -m "飆股雷達資料更新 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
             git pull --rebase && git push
