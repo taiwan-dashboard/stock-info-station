@@ -1,6 +1,6 @@
 {
  "meta": {
-  "updated_at": "2026-12-23T20:37:33+08:00",
+  "updated_at": "2026-12-24T19:43:05+08:00",
   "latest_quarter": "3Q26",
   "source": "TWSE / TPEx OpenAPI 財務報表彙總（t187ap06）每日比對＋MOPS 電子文件上傳日期",
   "date_note": "filing_date 為 MOPS 電子文件（t57sb01）中文版（AI1/AI2）財報上傳日期，即季報申報日；英文版（AIA/AIB，12 月上傳）與出表日期都不是申報日，不採用；抓不到者為 null",
@@ -10,14 +10,9 @@
    "上市": 1092,
    "上櫃": 896
   },
-  "new_today_count": 2,
-  "new_today": [
-   "7874",
-   "7929"
-  ],
-  "chart_updated": [
-   "7929"
-  ],
+  "new_today_count": 0,
+  "new_today": [],
+  "chart_updated": [],
   "chart_failed": {
    "7874": "stocks.json 無此公司"
   }
@@ -12345,6 +12340,15 @@
    "first_seen": "2026-12-19"
   },
   {
+   "code": "7874",
+   "name": "禾碩康-KY",
+   "market": "上市",
+   "industry": null,
+   "quarter": "3Q26",
+   "filing_date": "2026-11-11",
+   "first_seen": "2026-12-23"
+  },
+  {
    "code": "7889",
    "name": "騰勢",
    "market": "上櫃",
@@ -18337,15 +18341,6 @@
    "quarter": "3Q26",
    "filing_date": "2026-10-22",
    "first_seen": "2026-12-19"
-  },
-  {
-   "code": "7874",
-   "name": "禾碩康-KY",
-   "market": "上市",
-   "industry": null,
-   "quarter": "3Q26",
-   "filing_date": null,
-   "first_seen": "2026-12-23"
   },
   {
    "code": "7929",
