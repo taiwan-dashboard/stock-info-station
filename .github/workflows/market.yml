@@ -48,7 +48,9 @@ jobs:
       # （外資期貨未平倉在 market.json；借券/融資維持率/三大法人買賣超/融資/融券在 market_extra.json）
       # 兩支失敗不擋重點資訊主資料提交，舊檔保留、下一班排程補抓
       - name: 抓取櫃買指數與台指期
-        run: python3 fetch_indices.py
+        run: |
+          pip install requests
+          python3 fetch_indices.py
         continue-on-error: true
 
       - name: 抓取大盤副圖資料
