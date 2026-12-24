@@ -57,12 +57,16 @@ jobs:
           python3 fetch_market_extra.py
         continue-on-error: true
 
+      - name: 抓取十大交易人多空
+        run: python3 fetch_large_trader.py
+        continue-on-error: true
+
       - name: 有變更才 commit data/market.json
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/market.json data/market_pe.json data/indices.json data/market_extra.json
+          git add data/market.json data/market_pe.json data/indices.json data/market_extra.json data/large_trader.json
           if git diff --cached --quiet; then
             echo "資料無變更，不 commit"
           else
