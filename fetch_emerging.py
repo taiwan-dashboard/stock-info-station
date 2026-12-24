@@ -42,6 +42,13 @@ for i, code in enumerate(codes):
     except Exception as e:
         print(code, 'err', e)
     if rows:
+        # Yahoo 偶爾只回 1 筆（或遠少於舊歷史），直接覆寫會洗掉整段歷史；
+        # 新資料明顯較短時依日期合併舊歷史，新資料同日優先。
+        if code in old and len(rows) < len(old[code]) * 0.5:
+            merged = {r[0]: r for r in old[code]}
+            merged.update({r[0]: r for r in rows})
+            rows = [merged[d] for d in sorted(merged)]
+            print(code, 'short response, merged with old history ->', len(rows))
         out[code] = rows
         fetched += 1
     elif code in old:
