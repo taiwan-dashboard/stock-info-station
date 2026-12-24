@@ -63,7 +63,7 @@ def etf_list():
 def fetch_one(etf):
     sym = etf["code"] + etf.get("suffix", ".TW")
     j = get_json(f"https://query2.finance.yahoo.com/v8/finance/chart/{sym}"
-                 "?range=max&interval=1mo&events=div")
+                 "?range=20y&interval=1mo&events=div")
     try:
         res = j["chart"]["result"][0]
         ts = res["timestamp"]
@@ -104,8 +104,9 @@ def fetch_one(etf):
                 "yield12": round(yield12, 2), "freq": freq,
                 "cagr": round(cagr, 1) if cagr is not None else None,
                 "years": round(years, 1),
-                "hist": [[dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m"), round(c, 2)]
-                         for t, c in pairs[-61:]]}
+                # 月K時間戳是台北時間月初，用UTC轉會標成上個月（2026-12-24發現hist標籤慢一個月）
+                "hist": [[dt.datetime.fromtimestamp(t, dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m"), round(c, 2)]
+                         for t, c in pairs[-121:]]}
     except Exception:
         return None
 
