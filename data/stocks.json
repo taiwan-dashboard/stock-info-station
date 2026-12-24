@@ -1,13 +1,13 @@
 {
  "meta": {
-  "updated_at": "2026-12-24T18:01:24+08:00",
+  "updated_at": "2026-12-24T19:00:46+08:00",
   "latest_quarter": "3Q26",
   "source": "MOPS / TWSE / TPEx OpenAPI",
-  "total_count": 2379,
+  "total_count": 2380,
   "market_counts": {
    "上市": 1101,
    "上櫃": 903,
-   "興櫃": 375
+   "興櫃": 376
   }
  },
  "stocks": [
@@ -169650,6 +169650,24 @@
    "price": 79.5,
    "change": 2.99,
    "change_pct": 3.91,
+   "capital": null,
+   "latest": {
+    "quarter": null,
+    "cl": null,
+    "cl_qoq": null,
+    "cl_yoy": null,
+    "cl_to_capital": null
+   },
+   "history": []
+  },
+  {
+   "code": "7986",
+   "name": "長聯科技",
+   "market": "興櫃",
+   "industry": "生技醫療業",
+   "price": 65.9,
+   "change": null,
+   "change_pct": null,
    "capital": null,
    "latest": {
     "quarter": null,
