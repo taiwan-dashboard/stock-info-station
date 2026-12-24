@@ -39,9 +39,18 @@ KEEP_DAYS = 365 * 3 + 45
 
 
 def fetch_bytes(url, timeout=60, tries=3):
+    # requests 對期交所較穩（urllib 常被中斷連線），無則退回 urllib
+    try:
+        import requests
+    except ImportError:
+        requests = None
     last = None
     for i in range(tries):
         try:
+            if requests is not None:
+                r = requests.get(url, headers=UA, timeout=timeout)
+                r.raise_for_status()
+                return r.content
             req = urllib.request.Request(url, headers=UA)
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()

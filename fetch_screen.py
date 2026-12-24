@@ -213,11 +213,13 @@ def adjust_events(start,end):
             ev.setdefault(code,[]).append((d,ref/prev,ref))
     j=get_json(f"https://www.twse.com.tw/exchangeReport/TWT49U?response=json"
                f"&startDate={start:%Y%m%d}&endDate={end:%Y%m%d}")
-    if not j or j.get("stat")!="OK": raise SystemExit("證交所除權除息表抓取失敗，中止更新")
+    if not j or (j.get("stat")!="OK" and "沒有符合條件" not in str(j.get("stat"))):
+        raise SystemExit("證交所除權除息表抓取失敗，中止更新")
     for r in j.get("data") or []: add(r[0],r[1],r[3],r[4])
     j=get_json(f"https://www.twse.com.tw/exchangeReport/TWTAUU?response=json"
                f"&startDate={start:%Y%m%d}&endDate={end:%Y%m%d}")
-    if not j or j.get("stat")!="OK": raise SystemExit("證交所減資參考價抓取失敗，中止更新")
+    if not j or (j.get("stat")!="OK" and "沒有符合條件" not in str(j.get("stat"))):
+        raise SystemExit("證交所減資參考價抓取失敗，中止更新")
     for r in j.get("data") or []:
         add(r[0],r[1],r[3],r[4])
         if num(r[8]): add(r[0],r[1],r[4],r[8])  # 減資並現金增資：再乘除權段
@@ -453,13 +455,15 @@ def incremental_screen(args):
     new_days = sorted(day_data)
     stocks_old = old["stocks"]
     need_backfill = not any("foreignHist" in s for s in stocks_old[:50])
-    # 上一交易日法人歷史大面積缺漏（當天抓取失敗）時補抓那一天
+    # 上一交易日法人/融資/借券歷史大面積缺漏（當天抓取失敗或尚未公布）時補抓那一天
     patch_days = []
     if not need_backfill and stocks_old:
-        miss = sum(1 for s in stocks_old
-                   if not s.get("instHist") or s["instHist"][-1] is None)
-        if miss > len(stocks_old) * 0.5:
-            patch_days = [last]
+        for field in ("instHist", "marginHist", "sbl"):
+            miss = sum(1 for s in stocks_old
+                       if not s.get(field) or s[field][-1] is None)
+            if miss > len(stocks_old) * 0.5:
+                patch_days = [last]
+                break
     if not new_days and not need_backfill and not patch_days:
         print(f"已是最新（{last}），不需更新", flush=True)
         return True
