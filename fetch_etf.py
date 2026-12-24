@@ -3,9 +3,13 @@
 年殖利率 = 近12個月配息合計 / 最新收盤；年化報酬 = 上市以來股價年化漲幅（未含配息再投入）。
 輸出 data/etf.json。"""
 import datetime as dt
+import html
+import http.cookiejar
 import json
 import pathlib
+import re
 import time
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -37,8 +41,11 @@ def etf_list():
         seen.add(code)
         kind = "債券型" if code.endswith(("B", "D")) else "股票型"
         idx = (r[4] or "").strip() if len(r) > 4 else ""
+        listed = re.search(r"(\d{4})\.(\d{2})\.(\d{2})", r[0] or "")
         out.append({"code": code, "name": name, "kind": kind, "suffix": ".TW",
-                    "indexName": idx or None})
+                    "indexName": idx or None,
+                    "manager": (r[3] or "").strip() or None,
+                    "listDate": "".join(listed.groups()) if listed else None})
     # 上櫃：櫃買每日行情中00開頭證券（多為債券ETF）
     j = get_json("https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?response=json", tries=5)
     for t in (j or {}).get("tables", []):
@@ -103,6 +110,314 @@ def fetch_one(etf):
         return None
 
 
+FUND_TYPES = {
+    "AH11": "國內投資指數股票型_股票型", "AH12": "國內投資指數股票型_債券型",
+    "AH13": "國內投資指數股票型_槓桿型/反向型", "AH14": "國內投資指數股票型_其他",
+    "AH15": "國內投資指數股票型_平衡型", "AH21": "跨國投資指數股票型_股票型",
+    "AH22": "跨國投資指數股票型_債券型", "AH23": "跨國投資指數股票型_槓桿型/反向型_股票",
+    "AH24": "跨國投資指數股票型_槓桿型/反向型_債券",
+    "AH25": "跨國投資指數股票型_不動產證券化/其他", "AH26": "跨國投資指數股票型_平衡型",
+    "AL11": "國內投資主動式交易所交易基金_股票型",
+    "AL12": "國內投資主動式交易所交易基金_債券型",
+    "AL19": "國內投資主動式交易所交易基金_其他",
+    "AL21": "跨國投資主動式交易所交易基金_股票型",
+    "AL22": "跨國投資主動式交易所交易基金_債券型",
+    "AL29": "跨國投資主動式交易所交易基金_其他",
+}
+BASIC_FIELDS = ("assetsYi", "inceptionDate", "expense", "holders", "divFreq",
+                "fundType", "indexCurrency", "fundName", "manager", "custodian",
+                "basicMonth")
+
+
+def get_text(url, timeout=60):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", "ignore")
+
+
+def table_rows(s):
+    out = []
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", s, re.S | re.I):
+        cells = [re.sub(r"\s+", " ", html.unescape(
+            re.sub(r"<[^>]+>", " ", c))).strip()
+            for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S | re.I)]
+        if cells:
+            out.append(cells)
+    return out
+
+
+def clean_fund_name(name):
+    name = re.sub(r"\s*[（(]本基金.*$", "", name or "").strip()
+    name = re.sub(r"\s*[（(]基金之.*$", "", name).strip()
+    if name.endswith("ETF基金"):
+        name = name[:-2] + "證券投資信託基金"
+    return name or None
+
+
+def div_freq(text):
+    m = re.search(r"(月配|季配|半年配|年配|雙月配|不分配|不配息)", text or "")
+    if not m:
+        return None
+    return "不配息" if m.group(1) in ("不分配", "不配息") else m.group(1)
+
+
+def index_currency(index_name):
+    # 只認指數名稱明寫的幣別，不用投資地區推測，避免造假。
+    if re.search(r"美元|\bUSD\b", index_name or "", re.I):
+        return "USD"
+    if re.search(r"日圓|日幣|\bJPY\b", index_name or "", re.I):
+        return "JPY"
+    if re.search(r"人民幣|\bCNY\b|\bCNH\b", index_name or "", re.I):
+        return "CNY"
+    if re.search(r"歐元|\bEUR\b", index_name or "", re.I):
+        return "EUR"
+    return None
+
+
+def sitca_monthly(page, code_idx):
+    """SITCA ETF專區月表；最新月未公布往前找，回傳 (yyyymm, {code: row})。"""
+    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+    for back in range(5):
+        y, m = now.year, now.month - back
+        while m <= 0:
+            m += 12; y -= 1
+        ym = f"{y}{m:02d}"
+        try:
+            rows = table_rows(get_text(
+                f"https://www.sitca.org.tw/ROC/SITCA_ETF/{page}?txtYM={ym}&txtR1=0"))
+        except Exception:
+            continue
+        out = {r[code_idx]: r for r in rows
+               if len(r) > code_idx and re.fullmatch(r"[0-9A-Z]{4,6}", r[code_idx] or "")}
+        if len(out) > 200:
+            return ym, out
+    return None, {}
+
+
+def sitca_export(page, pid, fields):
+    """SITCA 境內基金明細匯出（ASP.NET postback），回傳表格列。"""
+    url = f"https://www.sitca.org.tw/ROC/Industry/{page}?pid={pid}"
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    with opener.open(urllib.request.Request(url, headers=UA), timeout=60) as r:
+        s = r.read().decode("utf-8", "ignore")
+    data = {}
+    for name in ("__VIEWSTATE", "__VIEWSTATEGENERATOR", "__EVENTVALIDATION"):
+        m = re.search(rf'name="{name}"[^>]*value="([^"]*)"', s)
+        data[name] = html.unescape(m.group(1)) if m else ""
+    data.update(fields)
+    data["ctl00$ContentPlaceHolder1$BtnExport"] = "匯出"
+    req = urllib.request.Request(url, data=urllib.parse.urlencode(data).encode(),
+                                 headers=UA)
+    with opener.open(req, timeout=180) as r:
+        return table_rows(r.read().decode("utf-8", "ignore"))
+
+
+def manager_names():
+    """SITCA 會員名錄：會員代碼 -> 投信公司全名。"""
+    try:
+        s = get_text("https://www.sitca.org.tw/ROC/MemData/MD2001N.aspx?PGMID=AS0701")
+    except Exception:
+        return {}
+    text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s)))
+    return {code: name for code, name in re.findall(
+        r"(A\d{4})\s+([^\s]+證券投資信託股份有限公司)", text)}
+
+
+def enrich_basic(rows, old):
+    """補 ETF 基本資料（SITCA ETF專區/基金基本資料表/各項費用比率＋證交所清單）。
+    月資料同月已齊就跳過重抓；任一來源失敗保留舊值，抓不到不造假。"""
+    ym, info = sitca_monthly("etf_info2.aspx", 3)
+    if not ym:
+        print("SITCA ETF基本資料抓取失敗，保留舊欄位"); return
+    have = sum(1 for r in rows if (old.get(r["code"]) or {}).get("basicMonth") == ym
+               and (old.get(r["code"]) or {}).get("custodian"))
+    if have > 300:
+        print(f"ETF基本資料已是 {ym}（{have}檔），跳過重抓"); return
+    _, statement = sitca_monthly("etf_statement2.aspx", 2)
+    managers = manager_names()
+    standard, custodian, expense = {}, {}, {}
+    try:
+        for r in sitca_export("IN2105.aspx", "IN2212_02", {
+                "ctl00$ContentPlaceHolder1$ddlQ_YYYYMM": ym,
+                "ctl00$ContentPlaceHolder1$ddlQ_Column": "1",
+                "ctl00$ContentPlaceHolder1$ddlQ_Comid": "",
+                "ctl00$ContentPlaceHolder1$ddlQ_FundNo": "",
+                "ctl00$ContentPlaceHolder1$txtQ_KeyWord": ""}):
+            if len(r) > 16 and re.fullmatch(r"[0-9A-Z]{4,6}", r[3] or ""):
+                standard[r[3]] = r
+        fee_rows = sitca_export("IN2105.aspx", "IN2212_02", {
+            "ctl00$ContentPlaceHolder1$ddlQ_YYYYMM": ym,
+            "ctl00$ContentPlaceHolder1$ddlQ_Column": "2",
+            "ctl00$ContentPlaceHolder1$ddlQ_Comid": "",
+            "ctl00$ContentPlaceHolder1$ddlQ_FundNo": "",
+            "ctl00$ContentPlaceHolder1$txtQ_KeyWord": ""})
+        cust_by_id = {r[1]: r[9] for r in fee_rows if len(r) > 9 and r[9]}
+        custodian = {code: cust_by_id.get(r[1]) for code, r in standard.items()}
+    except Exception as e:
+        print("SITCA基金基本資料表抓取失敗，保管銀行保留舊值", e)
+    try:
+        fee = sitca_export("IN2211.aspx", "IN2222_01", {
+            "ctl00$ContentPlaceHolder1$ddlQ_Y": ym[:4],
+            "ctl00$ContentPlaceHolder1$ddlQ_M": str(int(ym[4:])),
+            "ctl00$ContentPlaceHolder1$ddlQ_Comid": "",
+            "ctl00$ContentPlaceHolder1$ddlQ_Fund": ""})
+        exp_by_id = {}
+        for r in fee:
+            if len(r) > 17:
+                m = re.fullmatch(r"([\d.]+)%", r[-1] or "")
+                if m:  # 最新月合計費用比率年化 = 內扣費用
+                    exp_by_id[r[1]] = round(float(m.group(1)) * 12, 2)
+        expense = {code: exp_by_id.get(r[1]) for code, r in standard.items()}
+    except Exception as e:
+        print("SITCA各項費用比率抓取失敗，內扣費用保留舊值", e)
+
+    def num(v):
+        try:
+            return float(str(v).replace(",", ""))
+        except Exception:
+            return None
+
+    for r in rows:
+        code = r["code"]
+        i, st, sd = info.get(code), statement.get(code), standard.get(code)
+        if i:
+            r["manager"] = managers.get(i[1]) or r.get("manager") or i[2]
+            r["fundName"] = clean_fund_name(i[5])
+            if re.fullmatch(r"\d{8}", i[6] or ""):
+                r["inceptionDate"] = f"{i[6][:4]}-{i[6][4:6]}-{i[6][6:]}"
+            r["fundType"] = i[7].split("_", 1)[-1] if "_" in i[7] else i[7]
+            r["divFreq"] = div_freq(i[9]) or r.get("divFreq")
+            if i[8] and "未追蹤" not in i[8]:
+                r["indexName"] = r.get("indexName") or i[8]
+        if st:
+            assets = num(st[8]); holders = num(st[16]); units = num(st[13])
+            if assets:
+                r["assetsYi"] = round(assets / 1e8, 2)
+            if holders is not None:
+                r["holders"] = int(holders)
+            if units:
+                r["units"] = int(units)
+            r["fundName"] = r.get("fundName") or clean_fund_name(st[5])
+            r["divFreq"] = r.get("divFreq") or div_freq(st[6])
+        if sd:
+            r["fundType"] = FUND_TYPES.get(sd[0], r.get("fundType"))
+            r["manager"] = managers.get(sd[9]) or r.get("manager")
+            r["fundName"] = r.get("fundName") or clean_fund_name(sd[4])
+            if re.fullmatch(r"\d{8}", sd[11] or ""):
+                r["inceptionDate"] = f"{sd[11][:4]}-{sd[11][4:6]}-{sd[11][6:]}"
+            r["divFreq"] = r.get("divFreq") or div_freq(sd[6])
+        if custodian.get(code):
+            r["custodian"] = custodian[code]
+        if expense.get(code) is not None:
+            r["expense"] = expense[code]
+        r["indexCurrency"] = index_currency(r.get("indexName"))
+        if i or st or sd:
+            r["basicMonth"] = ym
+    for f in BASIC_FIELDS:
+        print(f, sum(1 for r in rows if r.get(f) not in (None, "")), "/", len(rows))
+
+
+def _num(v):
+    try:
+        return float(str(v).replace(",", ""))
+    except Exception:
+        return None
+
+
+def _prices_on(day):
+    """官方收盤價：證交所 MI_INDEX（上市）＋櫃買 dailyQuotes（上櫃），回傳 {code: close}。"""
+    out = {}
+    j = get_json("https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX"
+                 f"?date={day:%Y%m%d}&type=ALLBUT0999&response=json", timeout=60, tries=2)
+    for t in (j or {}).get("tables", []):
+        if "每日收盤行情" in (t.get("title") or ""):
+            for row in t.get("data") or []:
+                v = _num(row[8]) if len(row) > 8 else None
+                if v:
+                    out[str(row[0]).strip()] = v
+    # 櫃買回應常 IncompleteRead，取 partial 後以 regex 撈列（代號,名稱,收盤,...）
+    import http.client
+    for _ in range(2):
+        try:
+            req = urllib.request.Request(
+                "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes"
+                f"?date={day:%Y/%m/%d}&response=json", headers=UA)
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    b = r.read()
+            except http.client.IncompleteRead as e:
+                b = e.partial
+            s = b.decode("utf-8", "ignore")
+            for code, close in re.findall(
+                    r'\["([0-9A-Z]{4,6})","[^"]*","([\d,]+\.?\d*)"', s):
+                v = _num(close)
+                if v and code not in out:
+                    out[code] = v
+            if out:
+                break
+        except Exception:
+            time.sleep(1.5)
+    return out
+
+
+def _nav_on(day):
+    """SITCA 境內基金每日淨值匯出，回傳 {證券代號: 淨值}（僅 ETF 類型 AH/AL）。"""
+    try:
+        rows = sitca_export("IN2106.aspx", "IN2221_01", {
+            "ctl00$ContentPlaceHolder1$txtQ_Date": f"{day:%Y%m%d}",
+            "ctl00$ContentPlaceHolder1$ddlQ_Comid": ""})
+    except Exception:
+        return {}
+    out = {}
+    for r in rows:
+        if len(r) > 7 and (r[0] or "").startswith(("AH", "AL")) \
+                and re.fullmatch(r"[0-9A-Z]{4,6}", r[3] or ""):
+            v = _num(r[7])
+            if v:
+                out[r[3]] = v
+    return out
+
+
+def enrich_nav(rows, old):
+    """折溢價歷史 navHist=[[日期,股價,淨值],...] 近70個交易日。
+    淨值=SITCA每日淨值，股價=證交所/櫃買官方收盤；只補缺的日期（增量），
+    失敗保留舊值，抓不到不造假。"""
+    today = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
+    have = {r["code"]: {x[0]: x for x in (old.get(r["code"]) or {}).get("navHist") or []}
+            for r in rows}
+    stored = set().union(*[set(v) for v in have.values()]) if have else set()
+    weekdays = [today - dt.timedelta(days=i) for i in range(100)
+                if (today - dt.timedelta(days=i)).weekday() < 5]
+    want = [d for d in weekdays if d.isoformat() not in stored]
+    # 先抓官方收盤確認交易日（無行情=假日，不抓淨值避免拿到前一日值）
+    prices = {}
+    if want:
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            for d, p in zip(want, ex.map(_prices_on, want)):
+                if len(p) > 100:
+                    prices[d] = p
+    trading = sorted(prices)
+    navs = {}
+    if trading:
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            for d, nv in zip(trading, ex.map(_nav_on, trading)):
+                if nv:
+                    navs[d] = nv
+    codes = {r["code"] for r in rows}
+    for d in trading:
+        for code in codes & set(prices[d]) & set(navs.get(d, {})):
+            have[code][d.isoformat()] = [d.isoformat(), prices[d][code], navs[d][code]]
+    for r in rows:
+        hist = [have[r["code"]][k] for k in sorted(have[r["code"]])][-70:]
+        if hist:
+            r["navHist"] = hist
+    cov = sum(1 for r in rows if r.get("navHist"))
+    full = sum(1 for r in rows if len(r.get("navHist") or []) >= 60)
+    print(f"折溢價 navHist 涵蓋 {cov}/{len(rows)} 檔（≥60筆 {full} 檔），"
+          f"本次補 {len(trading)} 個交易日")
+
+
 def main():
     etfs = etf_list()
     print("ETF清單", len(etfs), flush=True)
@@ -118,7 +433,16 @@ def main():
         old = {}
     for r in rows:
         for k, v in (old.get(r["code"]) or {}).items():
-            r.setdefault(k, v)
+            if r.get(k) is None:
+                r[k] = v
+    try:
+        enrich_basic(rows, old)
+    except Exception as e:
+        print("ETF基本資料補抓失敗，保留舊欄位", e)
+    try:
+        enrich_nav(rows, old)
+    except Exception as e:
+        print("ETF折溢價補抓失敗，保留舊欄位", e)
     rows.sort(key=lambda r: -r["yield12"])
     out = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
            "rows": rows}
