@@ -1,13 +1,14 @@
-name: 重大訊息每小時更新
+name: 重大訊息每天更新
 
 # 證交所 OpenAPI 上市公司每日重大訊息＋櫃買中心上櫃公司每日重大訊息
 # （fetch_material.py -> data/material.json，與舊資料合併累積近21天）
-# 每小時第10分鐘跑一班。
+# 台北16:30與21:10各跑一班。
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "10 * * * *"
+    - cron: "30 8 * * 1-5"   # 台北16:30
+    - cron: "10 13 * * 1-5"  # 台北21:10（晚間公告補齊）
 
 permissions:
   contents: write
