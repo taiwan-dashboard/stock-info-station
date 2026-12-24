@@ -2,15 +2,19 @@
 """ETF 成分股每日更新：抓各投信官網公開 PCF/投資組合，寫入 data/etf.json
 每列 holdings=[[名稱,權重%],...] 前十大、holdingsDate=資料日期。
 抓不到的保留舊資料；不動其他欄位（bars/divs/chip/expense/holders 等）。
-已接：元大、富邦、群益、中國信託、凱基、永豐、復華、第一金、統一、野村、國泰(常被擋)。
-未接：兆豐(Akamai擋)、台新、玉山、大華銀、聯博、安聯、摩根、貝萊德、富蘭克林、街口、聯邦、華南等。
+已接每日 PCF：元大、富邦、群益、中國信託、凱基、永豐、復華、第一金、統一、野村、台新、國泰。
+國泰 cwapi 目前被 Akamai 403、大華銀官網連線被斷，及其他未接每日 PCF 的投信，
+改用投信投顧公會 SITCA「基金投資明細-月前十大」補齊；月資料 holdingsDate 為該月月底，
+只補每日抓不到且現有資料缺漏/較舊者，不覆蓋較新的每日持股。
 """
+import calendar
 import datetime as dt
 import html as htmlmod
 import json
 import pathlib
 import re
 import time
+import urllib.parse
 import urllib.request
 import http.cookiejar
 import subprocess
@@ -38,9 +42,11 @@ def req(url, data=None, headers=None, timeout=25, opener=None):
         with op.urlopen(r, timeout=timeout) as resp:
             return resp.read().decode("utf-8", "ignore")
     except Exception:
-        # 部分投信擋 python TLS 指紋（403/IncompleteRead），改用 curl
-        cmd = ["curl", "-s", "-m", str(timeout), "-A", h["User-Agent"],
-               "-H", "Content-Type: application/json"]
+        # 部分投信擋 python TLS 指紋（403/IncompleteRead），改用 curl；保留呼叫端 header
+        cmd = ["curl", "-s", "-m", str(timeout), "-A", h["User-Agent"]]
+        for k, v in h.items():
+            if k.lower() != "user-agent":
+                cmd += ["-H", f"{k}: {v}"]
         if body:
             cmd += ["-d", body.decode()]
         cmd.append(url)
@@ -79,7 +85,8 @@ def norm_date(s):
 
 def top10(pairs):
     pairs = [(n.strip(), round(w, 2)) for n, w in pairs
-             if n and w is not None and w > 0 and "現金" not in n and "CASH" not in n.upper()]
+             if n and w is not None and w > 0 and "現金" not in n
+             and "貨幣市場" not in n and "CASH" not in n.upper()]
     pairs.sort(key=lambda x: -x[1])
     return [list(p) for p in pairs[:10]] or None
 
@@ -257,15 +264,17 @@ def first(code):
     global _first_map
     if _first_map is None:
         _first_map = {}
-        for url in ("https://www.fsitc.com.tw/", "https://www.fsitc.com.tw/Fund/ETF.aspx"):
-            try:
-                t = htmlmod.unescape(req(url))
-            except Exception:
-                continue
-            for fid, c in re.findall(r"FundDetail\.aspx\?ID=([A-Za-z0-9]+)[^<]{0,300}?(\d{4,6}[A-Z]?)", t):
-                _first_map.setdefault(c, fid)
-            for c, fid in re.findall(r"(\d{4,6}[A-Z]?)[^<]{0,300}?FundDetail\.aspx\?ID=([A-Za-z0-9]+)", t):
-                _first_map.setdefault(c, fid)
+        # 官網 ETF 清單 API：d 為「ETF列JSON]|[分類JSON」串接，EC00105=代號、FundID=內部編號
+        j = get_json("https://www.fsitc.com.tw/WebAPI.aspx/Get_ETFNAVDataA",
+                     {"pStrETFCode": ""})
+        d = (j or {}).get("d") or ""
+        try:
+            rows = json.loads(d.split("]|[", 1)[0] + "]") if "]|[" in d else json.loads(d)
+        except Exception:
+            rows = []
+        for x in rows if isinstance(rows, list) else []:
+            if x.get("EC00105") and x.get("FundID"):
+                _first_map[str(x["EC00105"]).strip()] = str(x["FundID"]).strip()
     fid = _first_map.get(code)
     if not fid:
         return None
@@ -279,11 +288,44 @@ def first(code):
         rows = rows.get("data") or rows.get("result") or []
     pairs, date = [], None
     for x in rows:
-        if str(x.get("group")) == "1":
+        group = str(x.get("group"))
+        if group == "1":      # 股票：B=名稱、C=權重%
             pairs.append((x.get("B", ""), num(x.get("C"))))
+        elif group == "6":    # 債券：B=名稱、E=權重%（C=面額、D=市值）
+            pairs.append((x.get("B", ""), num(x.get("E"))))
         date = date or norm_date(x.get("sdate"))
     h = top10(pairs)
     return (h, date) if h else None
+
+
+def taishin(code):
+    # 台新官網 ETF 明細頁為伺服器端渲染，PCF 股票/債券表直接在 HTML 內
+    try:
+        t = req(f"https://www.tsit.com.tw/ETF/Home/ETFSeriesDetail/{code}")
+    except Exception:
+        return None
+    m = re.search(r"(\d{4}/\d{2}/\d{2})每基數實際申購總價金", t)
+    pairs = []
+    for tbl in re.findall(r"<table[^>]*>(.*?)</table>", t, re.S | re.I):
+        rows = []
+        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", tbl, re.S | re.I):
+            cells = [re.sub(r"\s+", " ", htmlmod.unescape(
+                re.sub(r"<[^>]+>", " ", c))).strip()
+                for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row, re.S | re.I)]
+            if cells:
+                rows.append(cells)
+        if not rows:
+            continue
+        header = rows[0]
+        # 只收股票表（代號/名稱/股數/持股權重）與債券表（代號/名稱/面額/市值/權重(%)）；
+        # 期貨表與國家/信評配置表（名稱/比重）排除
+        if header[:2] != ["代號", "名稱"] or not any("權重" in c for c in header):
+            continue
+        for cells in rows[1:]:
+            if len(cells) >= 4 and cells[1]:
+                pairs.append((cells[1], num(cells[-1])))
+    h = top10(pairs)
+    return (h, norm_date(m.group(1)) if m else None) if h else None
 
 
 _uni_map = None
@@ -353,30 +395,157 @@ def nomura(code):
 _cathay_map = None
 
 
+_CATHAY_HEADERS = {"Referer": "https://www.cathaysite.com.tw/ETF",
+                   "Origin": "https://www.cathaysite.com.tw"}
+
+
 def cathay(code):
+    # 官網前端 API（cwapi）；2026-12-25 實測本機被 Akamai 403，抓不到時由 SITCA 月前十大補
     global _cathay_map
     if _cathay_map is None:
-        j = get_json("https://cwapi.cathaysite.com.tw/api/ETF/GetRealTimeEstimateNavList")
+        j = get_json("https://cwapi.cathaysite.com.tw/api/ETF/GetRealTimeEstimateNavList",
+                     headers=_CATHAY_HEADERS)
         _cathay_map = {x["stockCode"]: x["fundCode"]
-                       for x in (j or {}).get("result") or []}
+                       for x in (j or {}).get("result") or []
+                       if x.get("stockCode") and x.get("fundCode")}
     fc = _cathay_map.get(code)
     if not fc:
         return None
     j = get_json("https://cwapi.cathaysite.com.tw/api/ETF/GetETFAssets"
-                 f"?FundCode={fc}&status=1")
+                 f"?FundCode={fc}&status=1", headers=_CATHAY_HEADERS)
     date = norm_date(((j or {}).get("result") or {}).get("preDate")) or TODAY.isoformat()
-    j = get_json("https://cwapi.cathaysite.com.tw/api/ETF/GetETFDetailStockList"
-                 f"?FundCode={fc}&SearchDate={date}&status=1")
-    pairs = [(x.get("stockName", ""), num(x.get("weights")))
-             for x in (j or {}).get("result") or []]
+    pairs = []
+    # 股票型看 StockList、債券型看 BondList，連結型另有 ETF/FundList；期貨不收
+    for endpoint in ("GetETFDetailStockList", "GetETFDetailBondList",
+                     "GetETFDetailETFList", "GetETFDetailFundList"):
+        j = get_json(f"https://cwapi.cathaysite.com.tw/api/ETF/{endpoint}"
+                     f"?FundCode={fc}&SearchDate={date}&status=1",
+                     headers=_CATHAY_HEADERS)
+        for x in (j or {}).get("result") or []:
+            if not isinstance(x, dict):
+                continue
+            name = (x.get("stockName") or x.get("bondName") or x.get("etfName")
+                    or x.get("fundName") or x.get("name") or "")
+            weight = num(x.get("weights") if x.get("weights") is not None
+                         else x.get("weight") if x.get("weight") is not None
+                         else x.get("ratio"))
+            if name and weight is not None:
+                pairs.append((name, weight))
     h = top10(pairs)
     return (h, date) if h else None
+
+
+def _norm_fund_name(s):
+    """SITCA 月前十大基金名與 etf.json fundName 對照用正規化。"""
+    s = re.sub(r"\s+", "", s or "").replace("臺", "台")
+    s = re.sub(r"[（(][^）)]*[）)]", "", s)          # 去配息/保證收益等括號註記
+    s = re.sub(r"-(新台幣|美元|人民幣|日圓|歐元).*$", "", s)  # 去級別幣別後綴
+    return s.replace("證券投資信託基金", "基金")
+
+
+def _sitca_rows(s):
+    out = []
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", s, re.S | re.I):
+        cells = [re.sub(r"\s+", " ", htmlmod.unescape(
+            re.sub(r"<[^>]+>", " ", c))).strip()
+            for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S | re.I)]
+        if cells:
+            out.append(cells)
+    return out
+
+
+def sitca_monthly_fallback(rows, ok):
+    """每日 PCF 抓不到時，用 SITCA 基金投資明細-月前十大補（官方月資料）。
+    只補現有 holdings 缺漏或 holdingsDate 早於該月月底者；回傳 {code:(holdings,月底日)}。"""
+    url = "https://www.sitca.org.tw/ROC/Industry/IN2629.aspx?pid=IN22601_04"
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    try:
+        with opener.open(urllib.request.Request(url, headers=UA), timeout=60) as r:
+            page = r.read().decode("utf-8", "ignore")
+    except Exception as e:
+        print("SITCA月前十大頁面抓取失敗", e, flush=True)
+        return {}
+    m = re.search(r'name="ctl00\$ContentPlaceHolder1\$ddlQ_YM".*?'
+                  r'<option[^>]*selected[^>]*value="(\d{6})"', page, re.S)
+    if not m:
+        print("SITCA月前十大找不到最新年月", flush=True)
+        return {}
+    ym = m.group(1)
+    month_end = dt.date(int(ym[:4]), int(ym[4:]),
+                        calendar.monthrange(int(ym[:4]), int(ym[4:]))[1]).isoformat()
+    candidates = [r for r in rows if r["code"] not in ok and r.get("fundName")
+                  and (not r.get("holdings") or not r.get("holdingsDate")
+                       or r["holdingsDate"] < month_end)]
+    if not candidates:
+        return {}
+    # 公司下拉選單：A0037 國泰投信 -> 短名「國泰」對照 etf.json manager 全名
+    companies = []
+    sel = re.search(r'name="ctl00\$ContentPlaceHolder1\$ddlQ_Comid1"[^>]*>(.*?)</select>',
+                    page, re.S)
+    for comid, label in re.findall(r'value="(A\d{4})"[^>]*>([^<]*)',
+                                   sel.group(1) if sel else ""):
+        short = re.sub(r"^A\d{4}\s*", "", label).replace("投信", "").strip()
+        if short:
+            companies.append((comid, short))
+
+    def comid_of(manager):
+        hits = [(len(short), comid) for comid, short in companies
+                if manager and short in manager]
+        return max(hits)[1] if hits else None
+
+    by_comid = {}
+    for r in candidates:
+        comid = comid_of(r.get("manager") or "")
+        if comid:
+            by_comid.setdefault(comid, []).append(r)
+    viewstate = {}
+    for name in ("__VIEWSTATE", "__VIEWSTATEGENERATOR", "__EVENTVALIDATION"):
+        mm = re.search(rf'name="{name}"[^>]*value="([^"]*)"', page)
+        viewstate[name] = htmlmod.unescape(mm.group(1)) if mm else ""
+    out = {}
+    for comid, cand in sorted(by_comid.items()):
+        data = dict(viewstate)
+        data.update({
+            "ctl00$ContentPlaceHolder1$ddlQ_YM": ym,
+            "ctl00$ContentPlaceHolder1$rdo1": "rbComCL",
+            "ctl00$ContentPlaceHolder1$ddlQ_Comid1": comid,
+            "ctl00$ContentPlaceHolder1$ddlQ_Class1": "",
+            "ctl00$ContentPlaceHolder1$ddlQ_Comid": comid,
+            "ctl00$ContentPlaceHolder1$ddlQ_Class": "AH11",
+            "ctl00$ContentPlaceHolder1$BtnExport": "匯出",
+        })
+        try:
+            request = urllib.request.Request(
+                url, data=urllib.parse.urlencode(data).encode(), headers=UA)
+            with opener.open(request, timeout=180) as r:
+                export_rows = _sitca_rows(r.read().decode("utf-8", "ignore"))
+        except Exception as e:
+            print("SITCA月前十大匯出失敗", comid, e, flush=True)
+            continue
+        funds, cur = {}, None
+        for cells in export_rows:
+            if len(cells) >= 10 and cells[1] == "1" and cells[0]:
+                cur = _norm_fund_name(cells[0])
+                funds[cur] = [(cells[4], num(cells[9]))]
+            elif cur and len(cells) >= 9 and re.fullmatch(r"\d+", cells[0] or ""):
+                funds[cur].append((cells[3], num(cells[8])))
+            elif cells and cells[0] == "合計":
+                cur = None
+        for r in cand:
+            h = top10(funds.get(_norm_fund_name(r["fundName"])) or [])
+            if h:
+                out[r["code"]] = (h, month_end)
+    if out:
+        print(f"SITCA月前十大（{ym}）補齊 {len(out)} 檔，holdingsDate={month_end}",
+              flush=True)
+    return out
 
 
 ISSUERS = [
     ("元大", yuanta), ("富邦", fubon), ("群益", capital), ("中信", ctbc),
     ("凱基", kgi), ("永豐", sinopac), ("復華", fhtrust), ("第一金", first),
-    ("統一", ezmoney), ("野村", nomura), ("國泰", cathay),
+    ("統一", ezmoney), ("野村", nomura), ("國泰", cathay), ("台新", taishin),
 ]
 
 
@@ -415,14 +584,20 @@ def main():
         for code, key, res in ex.map(work, rows):
             if res and res[0]:
                 ok[code] = res
+    # 每日 PCF 抓不到（國泰被 Akamai 擋、大華銀官網斷線、其他未接投信）以 SITCA 月前十大補
+    try:
+        ok.update(sitca_monthly_fallback(rows, ok))
+    except Exception as e:
+        print("SITCA月前十大補齊失敗，保留舊持股", e, flush=True)
     by_issuer = {}
     for r in rows:
         key, _ = issuer_of(r["name"])
-        by_issuer.setdefault(key or "未接", [0, 0])
-        by_issuer[key or "未接"][1] += 1
+        label = key or "未接每日PCF"
+        by_issuer.setdefault(label, [0, 0])
+        by_issuer[label][1] += 1
         if r["code"] in ok:
             r["holdings"], r["holdingsDate"] = ok[r["code"]]
-            by_issuer[key][0] += 1
+            by_issuer[label][0] += 1
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     print(f"成分股更新 {len(ok)}/{len(rows)} 檔")
     for k, (a, b) in sorted(by_issuer.items(), key=lambda x: -x[1][1]):

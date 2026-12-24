@@ -4,6 +4,8 @@
 上櫃 https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O
 興櫃 https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_R
 產業別名稱以 data/stocks.json 的 industry 對照（OpenAPI 只給代碼）。
+stocks.json 有、t187ap03 卻沒有的公司（如已下市/終止興櫃但 App 仍引用者），
+改抓 MOPS t05st03 公司基本資料補齊，之後靠舊檔保留。
 經營項目抓 MOPS t05st03 主要經營業務（只補缺）；估值抓證交所 BWIBBU_ALL/櫃買 peratio。
 輸出 data/profiles.json：{code:{name,market,industry,founded,listed,capitalYi,
 chairman,gm,address,url,phone,spokesman}}，抓不到的市場保留舊資料。
@@ -44,11 +46,67 @@ def fmt_date(s):
 def clean(s):
     return (s or "").strip().strip("－-").strip()
 
+def roc_date(m):
+    return f"{int(m.group(1)) + 1911}/{m.group(2)}/{m.group(3)}" if m else ""
+
+def fetch_mops_profile(code, info):
+    """t187ap03 查無（已下市/終止興櫃等）時，抓 MOPS 公司基本資料補一筆。"""
+    for _ in range(2):
+        try:
+            req = urllib.request.Request(
+                f"https://mopsov.twse.com.tw/mops/web/t05st03?step=1&firstin=1&co_id={code}",
+                headers={"User-Agent": "Mozilla/5.0"})
+            page = urllib.request.urlopen(req, timeout=25).read().decode("utf-8", "ignore")
+            text = re.sub(r"\s+", " ", html.unescape(re.sub("<[^>]+>", " ", page)))
+            i = text.find(f"股票代號 {code}")
+            if i >= 0:
+                text = text[i:]
+            def field(pattern):
+                m = re.search(pattern, text)
+                return clean(m.group(1)) if m else ""
+            name = field(r"公司名稱\s+(.+?)\s+總機")
+            if not name:
+                continue
+            dates = {}
+            for label in ("上市日期", "上櫃日期", "興櫃日期", "公開發行日期"):
+                dates[label] = roc_date(re.search(
+                    rf"{label}\s*(\d{{2,3}})/(\d{{2}})/(\d{{2}})", text))
+            market = info.get("market", "")
+            listed = (dates.get(market + "日期") or dates.get("上市日期")
+                      or dates.get("上櫃日期") or dates.get("興櫃日期")
+                      or dates.get("公開發行日期") or "")
+            cap_m = re.search(r"實收資本額\s*([\d,]+)元", text)
+            cap = float(cap_m.group(1).replace(",", "")) / 1e8 if cap_m else 0
+            profile = {
+                "name": name, "market": market,
+                "industry": info.get("industry", ""),
+                "founded": roc_date(re.search(
+                    r"公司成立日期\s*(\d{2,3})/(\d{2})/(\d{2})", text)),
+                "listed": listed, "capitalYi": round(cap, 2),
+                "chairman": field(r"董事長\s+(.+?)\s+總經理"),
+                "gm": field(r"總經理\s+(.+?)\s+發言人"),
+                "address": field(r"地址\s+(.+?)\s+董事長"),
+                "url": field(r"公司網址\s+(\S+)"),
+                "phone": field(r"總機\s+([0-9\-]+)\s+地址"),
+                "spokesman": field(r"發言人\s+(.+?)\s+發言人職稱"),
+            }
+            business = field(r"主要經營業務\s+(.+?)\s+公司成立日期")
+            if business:
+                profile["business"] = business
+            shares_m = re.search(r"已發行普通股數或 TDR原股發行股數\s*([\d,]+)股", text)
+            if shares_m:
+                profile["shares"] = int(shares_m.group(1).replace(",", ""))
+            return code, profile
+        except Exception:
+            pass
+    return code, None
+
 def main():
-    industry = {}
+    industry, stock_info = {}, {}
     try:
         stocks = json.load(open(os.path.join(BASE, "data", "stocks.json"), encoding="utf-8"))
-        industry = {s["code"]: s.get("industry", "") for s in stocks.get("stocks", [])}
+        stock_info = {s["code"]: s for s in stocks.get("stocks", [])}
+        industry = {code: s.get("industry", "") for code, s in stock_info.items()}
     except Exception as e:
         print("stocks.json 讀取失敗", e)
     old = {}
@@ -101,6 +159,19 @@ def main():
                     "address": clean(r.get("Address")), "url": clean(r.get("WebAddress")),
                     "phone": clean(r.get("Telephone")), "spokesman": clean(r.get("Spokesman")),
                 }
+    # stocks.json 有、t187ap03 沒有（已下市/終止興櫃但 App 仍引用，如 2314/6639）：
+    # 抓 MOPS 公司基本資料補齊；補進舊檔後，之後每班靠 profiles=dict(old) 保留
+    missing_codes = [c for c in stock_info if c not in profiles]
+    if missing_codes:
+        added = 0
+        with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+            for code, profile in ex.map(
+                    lambda c: fetch_mops_profile(c, stock_info[c]), missing_codes):
+                if profile:
+                    profiles[code] = profile
+                    added += 1
+        counts["MOPS補抓"] = added
+        print("MOPS基本資料補抓", added, "/", len(missing_codes), missing_codes, flush=True)
     # 保留舊的經營項目/股數，估值每班重抓
     for code, pr in profiles.items():
         o = old.get(code, {})

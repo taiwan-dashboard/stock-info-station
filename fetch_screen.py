@@ -330,27 +330,41 @@ def sbl_day(d):
                 out[code]=round((num(r[12]) or 0)/1000)
     return out
 
-def daytrade_day(d):
-    """當沖成交量（張）：{code:張}"""
+def _daytrade_parse(j):
+    """當沖表（上市/上櫃同格式）：欄位 [證券代號,證券名稱,暫停註記,
+    當日沖銷交易成交股數,買進金額,賣出金額]，量為股、換算張。
+    只列得為當沖標的者，非標的個股不在表內（維持 None，非 0）。"""
     out={}
-    j=get_json(f"https://www.twse.com.tw/rwd/zh/dayTrading/TWTB4U?date={d:%Y%m%d}&selectType=All&response=json")
-    if j:
-        for t in j.get("tables",[]):
-            if t.get("fields") and t["fields"][0]=="證券代號":
-                for r in t.get("data") or []:
-                    code=r[0].strip()
-                    if re.fullmatch(r"[1-9]\d{3}",code):
-                        out[code]=round((num(r[3]) or 0)/1000)
-    j=get_json(f"https://www.tpex.org.tw/www/zh-tw/dayTrade/trade?date={d:%Y/%m/%d}&response=json")
-    if j:
-        for t in j.get("tables",[]):
-            f=t.get("fields") or []
-            if t.get("data") and f and "代號" in f[0]:
-                for r in t["data"]:
-                    code=str(r[0]).strip()
-                    if re.fullmatch(r"[1-9]\d{3}",code) and len(r)>3:
-                        out[code]=round((num(r[3]) or 0)/1000)
+    if not j:
+        return out
+    for t in j.get("tables",[]):
+        f=t.get("fields") or []
+        if "當日沖銷交易成交股數" not in f or "證券代號" not in f:
+            continue
+        ci=f.index("證券代號"); vi=f.index("當日沖銷交易成交股數")
+        for r in t.get("data") or []:
+            if len(r)<=max(ci,vi):
+                continue
+            code=str(r[ci]).strip()
+            if re.fullmatch(r"[1-9]\d{3}",code):
+                out[code]=round((num(r[vi]) or 0)/1000)
     return out
+
+def daytrade_day_parts(d):
+    """回傳 (上市{ code:張}, 上櫃{code:張})，供回補判斷單一市場是否抓取失敗。
+    上櫃正確端點為 intraday/stat?type=Daily（舊 dayTrade/trade 回 404 HTML，
+    get_json 解析失敗回 None，上櫃因此長期全空）。"""
+    tw=_daytrade_parse(get_json(
+        f"https://www.twse.com.tw/rwd/zh/dayTrading/TWTB4U?date={d:%Y%m%d}&selectType=All&response=json"))
+    j=get_json(f"https://www.tpex.org.tw/www/zh-tw/intraday/stat?type=Daily&date={d:%Y/%m/%d}&response=json")
+    # 日期不符（非交易日回最近一日等）不採用，避免把別日量填進該日
+    tp=_daytrade_parse(j) if j and j.get("date")==f"{d:%Y%m%d}" else {}
+    return tw,tp
+
+def daytrade_day(d):
+    """當沖成交量（張）：{code:張}（上市＋上櫃）"""
+    tw,tp=daytrade_day_parts(d)
+    return {**tw,**tp}
 
 def cost_estimates(filled, chart_days, inst_hist, code):
     """主力成本≈近60日量加權均價；外資/投信成本≈近120日淨買超日收盤加權（推估）。"""
@@ -464,6 +478,19 @@ def incremental_screen(args):
             if miss > len(stocks_old) * 0.5:
                 patch_days = [last]
                 break
+        # 當沖：非當沖標的本來就缺（上市約8%、上櫃約17%），全市場缺漏率
+        # 看不出單一市場整批失敗，改逐市場判斷（>50% 缺才算抓取失敗）
+        if not patch_days:
+            for market in ("上市", "上櫃"):
+                grp = [s for s in stocks_old if s.get("market") == market]
+                miss = sum(1 for s in grp
+                           if not s.get("daytradeHist")
+                           or s["daytradeHist"][-1] is None)
+                if grp and miss > len(grp) * 0.5:
+                    print(f"上一交易日{market}當沖缺漏 {miss}/{len(grp)}，"
+                          "補抓該日", flush=True)
+                    patch_days = [last]
+                    break
     if not new_days and not need_backfill and not patch_days:
         print(f"已是最新（{last}），不需更新", flush=True)
         return True
@@ -669,10 +696,112 @@ def incremental_screen(args):
     return True
 
 
+def _atomic_write_json(path, obj):
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False,
+                              separators=(",", ":")), encoding="utf-8")
+    tmp.replace(path)
+
+def backfill_daytrade(args):
+    """分批回補 daytradeHist 歷史（上市＋上櫃），逐日存 state 可中斷續跑。
+
+    用法：python3 fetch_screen.py --backfill-daytrade 10
+      每跑一次補最近 N 個未補交易日（新到舊，近260個交易日窗內，
+      與法人/借券歷史窗一致），重複執行直到印出「已補齊」。
+    state（data/daytrade_backfill_state.json）存每日抓到的 {code:張} 原始值：
+    先寫 state 再寫 screen，中斷在寫 screen 前，下次啟動會先把 state
+    全部重新套用（只填 None，不覆蓋既有值），不會遺失已抓日期。
+    單一市場抓不到的日期不標記完成，下一批再試。
+    預設寫 data/screen.json（不動 .gz，排程 gzip 後提交）；
+    驗證可用 --screen-in/--screen-out/--state 指向 /tmp 副本。
+    """
+    import gzip as _gzip
+    if args.screen_in:
+        p = pathlib.Path(args.screen_in)
+        screen = json.loads(_gzip.open(p, "rt", encoding="utf-8").read()
+                            if p.suffix == ".gz" else p.read_text(encoding="utf-8"))
+    else:
+        screen = load_existing_screen()
+    if not screen:
+        print("無現有 screen 資料，無法回補", flush=True)
+        return 1
+    out_path = pathlib.Path(args.screen_out) if args.screen_out \
+        else ROOT / "data" / "screen.json"
+    state_path = pathlib.Path(args.state) if args.state \
+        else ROOT / "data" / "daytrade_backfill_state.json"
+    state = json.loads(state_path.read_text(encoding="utf-8")) \
+        if state_path.exists() else {"done": {}}
+    done = state.setdefault("done", {})
+    chart_days = screen["meta"]["chartDays"]
+    day_index = {d: i for i, d in enumerate(chart_days)}
+    stocks = screen["stocks"]
+
+    def apply_day(day_iso, values):
+        idx = day_index.get(day_iso)
+        if idx is None:
+            return 0
+        filled = 0
+        for s in stocks:
+            arr = s.get("daytradeHist")
+            if not arr or idx >= len(arr) or arr[idx] is not None:
+                continue
+            v = values.get(s["code"])
+            if v is not None:
+                arr[idx] = v
+                filled += 1
+        return filled
+
+    # 先套用 state 既有日期（上次中斷在寫 screen 前的保險）
+    reapplied = sum(apply_day(d, v) for d, v in done.items())
+    if reapplied:
+        _atomic_write_json(out_path, screen)
+        print(f"套用 state 既有 {len(done)} 日，補入 {reapplied} 格", flush=True)
+
+    window = chart_days[-args.backfill_window:]
+    todo = [d for d in reversed(window) if d not in done]
+    print(f"當沖回補：窗內 {len(window)} 日、已完成 {len(window)-len(todo)} 日、"
+          f"待補 {len(todo)} 日，本批最多 {args.backfill_daytrade} 日", flush=True)
+    if not todo:
+        print("已補齊", flush=True)
+        return 0
+    ok = fail = 0
+    for day_iso in todo[:args.backfill_daytrade]:
+        day = datetime.date.fromisoformat(day_iso)
+        tw, tp = daytrade_day_parts(day)
+        if not tw or not tp:
+            fail += 1
+            print(day_iso, f"抓取失敗（上市{len(tw)}／上櫃{len(tp)}），"
+                  "不標記完成，下一批再試", flush=True)
+            continue
+        values = {**tw, **tp}
+        done[day_iso] = values
+        _atomic_write_json(state_path, state)   # 先存原始值
+        filled = apply_day(day_iso, values)
+        _atomic_write_json(out_path, screen)    # 再寫 screen（原子取代）
+        ok += 1
+        otc = sum(1 for s in stocks if s.get("market") == "上櫃"
+                  and s.get("daytradeHist")
+                  and s["daytradeHist"][day_index[day_iso]] is not None)
+        print(day_iso, f"上市{len(tw)} 上櫃{len(tp)} 補入{filled}格 "
+              f"上櫃有值{otc}家", flush=True)
+    remain = len(todo) - ok
+    print(f"本批完成 {ok} 日、失敗 {fail} 日、窗內尚待補 {remain} 日"
+          + ("（已補齊）" if remain == 0 else "，重跑同指令續補"), flush=True)
+    return 0 if fail == 0 else 1
+
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument("--days",type=int,default=750)
     ap.add_argument("--full",action="store_true",help="全量重抓（預設增量只補新日期）")
+    ap.add_argument("--backfill-daytrade",type=int,default=0,metavar="N",
+                    help="分批回補當沖歷史：本批補最近 N 個未補交易日後結束")
+    ap.add_argument("--backfill-window",type=int,default=260,
+                    help="當沖回補窗（最近幾個交易日，預設260）")
+    ap.add_argument("--screen-in",help="回補輸入 screen 路徑（.json/.json.gz，預設讀 data/ 最新者）")
+    ap.add_argument("--screen-out",help="回補輸出路徑（預設 data/screen.json）")
+    ap.add_argument("--state",help="回補 state 路徑（預設 data/daytrade_backfill_state.json）")
     args=ap.parse_args()
+    if args.backfill_daytrade:
+        sys.exit(backfill_daytrade(args))
     if not args.full and incremental_screen(args):
         return
     # 先列候選日（平日往回多抓 40 天容忍假日），平行抓取後取最近 args.days 個交易日

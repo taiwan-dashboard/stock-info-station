@@ -225,6 +225,16 @@ def manager_names():
         r"(A\d{4})\s+([^\s]+證券投資信託股份有限公司)", text)}
 
 
+def _by_fund_id(mapping, fund_id):
+    """以基金統編查表；級別基金基本資料統編帶 A/B 後綴（如 00687B=42482726A），
+    費用表只列母基金統編（42482726），精確查不到時退回母基金。"""
+    if fund_id in mapping:
+        return mapping[fund_id]
+    if fund_id and re.search(r"[A-Z]$", fund_id):
+        return mapping.get(fund_id[:-1])
+    return None
+
+
 def enrich_basic(rows, old):
     """補 ETF 基本資料（SITCA ETF專區/基金基本資料表/各項費用比率＋證交所清單）。
     月資料同月已齊就跳過重抓；任一來源失敗保留舊值，抓不到不造假。"""
@@ -233,8 +243,15 @@ def enrich_basic(rows, old):
         print("SITCA ETF基本資料抓取失敗，保留舊欄位"); return
     have = sum(1 for r in rows if (old.get(r["code"]) or {}).get("basicMonth") == ym
                and (old.get(r["code"]) or {}).get("custodian"))
-    if have > 300:
+    # 已有同月基本資料與保管銀行卻缺內扣費用者（如級別基金統編對照漏接）仍重抓補齊
+    missing_expense = [r["code"] for r in rows
+                       if (old.get(r["code"]) or {}).get("basicMonth") == ym
+                       and (old.get(r["code"]) or {}).get("custodian")
+                       and (old.get(r["code"]) or {}).get("expense") is None]
+    if have > 300 and not missing_expense:
         print(f"ETF基本資料已是 {ym}（{have}檔），跳過重抓"); return
+    if missing_expense:
+        print(f"ETF基本資料 {ym} 缺內扣費用 {missing_expense}，重抓補齊")
     _, statement = sitca_monthly("etf_statement2.aspx", 2)
     managers = manager_names()
     standard, custodian, expense = {}, {}, {}
@@ -254,7 +271,8 @@ def enrich_basic(rows, old):
             "ctl00$ContentPlaceHolder1$ddlQ_FundNo": "",
             "ctl00$ContentPlaceHolder1$txtQ_KeyWord": ""})
         cust_by_id = {r[1]: r[9] for r in fee_rows if len(r) > 9 and r[9]}
-        custodian = {code: cust_by_id.get(r[1]) for code, r in standard.items()}
+        custodian = {code: _by_fund_id(cust_by_id, r[1])
+                     for code, r in standard.items()}
     except Exception as e:
         print("SITCA基金基本資料表抓取失敗，保管銀行保留舊值", e)
     try:
@@ -269,7 +287,8 @@ def enrich_basic(rows, old):
                 m = re.fullmatch(r"([\d.]+)%", r[-1] or "")
                 if m:  # 最新月合計費用比率年化 = 內扣費用
                     exp_by_id[r[1]] = round(float(m.group(1)) * 12, 2)
-        expense = {code: exp_by_id.get(r[1]) for code, r in standard.items()}
+        expense = {code: _by_fund_id(exp_by_id, r[1])
+                   for code, r in standard.items()}
     except Exception as e:
         print("SITCA各項費用比率抓取失敗，內扣費用保留舊值", e)
 
