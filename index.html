@@ -388,7 +388,7 @@
     backdrop-filter:blur(14px) saturate(1.25)}
   /* 進入 App 啟動畫面：金牛置中＋深藍紫漸層，約 1.5 秒淡出；
      主畫面與資料在背後照常載入，不等啟動畫面結束才開始 */
-  .splash{position:fixed; inset:0; z-index:200; display:grid; place-items:center;
+  .splash{position:fixed; inset:0; z-index:200; pointer-events:none; display:grid; place-items:center;
     padding:0;
     color:#ffffff; text-align:center; overflow:hidden;
     background:
@@ -789,7 +789,7 @@
 "use strict";
 const $ = s => document.querySelector(s);
 document.addEventListener("DOMContentLoaded",()=>{
-  if(window.EMBEDDED_DATA){ document.querySelectorAll(".preview-back").forEach(b=>{ b.style.display="";
+  if(window.__EMBEDDED_GZ__){ document.querySelectorAll(".preview-back").forEach(b=>{ b.style.display="";
     b.addEventListener("click",()=>{ const k=b.dataset.previewBack;
       if(k==="pe") closePePage(false); else if(k==="radar") closeRadarPage(false); else closeWatchPage(false); }); }); }
 });
@@ -966,152 +966,223 @@ function toggleWatch(code){
   if(currentTab === "radar") renderRadar();
 }
 
-/* ---------- 資料載入：讀 data/stocks.json，不寫死 ---------- */
-async function loadData(){
-  try{
-    if(window.__embeddedReady) await window.__embeddedReady;
-    if(window.EMBEDDED_DATA){ DATA = window.EMBEDDED_DATA; }
-    else{
-      const res = await fetch("data/stocks.json", {cache:"no-cache"});
-      if(!res.ok) throw new Error("HTTP " + res.status);
-      DATA = await res.json();
-    }
-    render();
-    // 本益比河流資料另外載入，失敗不影響合約負債分頁
-    try{
-      if(window.EMBEDDED_MATERIAL) MATERIAL = window.EMBEDDED_MATERIAL;
-      else{
-        const mr2 = await fetch("data/material.json", {cache:"no-cache"});
-        if(!mr2.ok) throw new Error("HTTP " + mr2.status);
-        MATERIAL = await mr2.json();
-      }
-    }catch(e){ LOAD_ERRORS.material = e.message || "讀取失敗"; }
-    try{
-      if(window.EMBEDDED_CALENDAR) CALENDAR = window.EMBEDDED_CALENDAR;
-      else{
-        const cr = await fetch("data/calendar.json", {cache:"no-cache"});
-        if(!cr.ok) throw new Error("HTTP " + cr.status);
-        CALENDAR = await cr.json();
-      }
-    }catch(e){ LOAD_ERRORS.calendar = e.message || "讀取失敗"; }
-    try{
-      if(window.EMBEDDED_PE) PE = window.EMBEDDED_PE;
-      else{
-        const pr = await fetch("data/pe.json", {cache:"no-cache"});
-        if(!pr.ok) throw new Error("HTTP " + pr.status);
-        PE = await pr.json();
-      }
-    }catch(e){ LOAD_ERRORS.pe = e.message || "讀取失敗"; }
-    try{
-      if(window.EMBEDDED_MARKET) MARKET = window.EMBEDDED_MARKET;
-      else{
-        const mr = await fetch("data/market.json", {cache:"no-cache"});
-        if(!mr.ok) throw new Error("HTTP " + mr.status);
-        MARKET = await mr.json();
-      }
-    }catch(e){ LOAD_ERRORS.market = e.message || "讀取失敗"; }
-    try{
-      if(window.EMBEDDED_MARKET_PE) MARKET_PE = window.EMBEDDED_MARKET_PE;
-      else{
-        const mpr = await fetch("data/market_pe.json", {cache:"no-cache"});
-        if(mpr.ok) MARKET_PE = await mpr.json();
-      }
-    }catch(e){}
-    try{
-      if(window.EMBEDDED_MARKET_EXTRA) MARKET_EXTRA = window.EMBEDDED_MARKET_EXTRA;
-      else{ const er=await fetch("data/market_extra.json",{cache:"no-cache"});
-        if(er.ok) MARKET_EXTRA=await er.json(); }
-    }catch(e){}
-    try{
-      if(window.EMBEDDED_LARGE_TRADER) LARGE_TRADER = window.EMBEDDED_LARGE_TRADER;
-      else{ const lr=await fetch("data/large_trader.json",{cache:"no-cache"});
-        if(lr.ok) LARGE_TRADER=await lr.json(); }
-    }catch(e){}
-    try{
-      if(window.EMBEDDED_LEADING) LEADING = window.EMBEDDED_LEADING;
-      else{ const lr2=await fetch("data/leading.json",{cache:"no-cache"});
-        if(lr2.ok) LEADING=await lr2.json(); }
-    }catch(e){}
-    try{
-      if(window.EMBEDDED_INDICES) INDICES = window.EMBEDDED_INDICES;
-      else{ const ir=await fetch("data/indices.json",{cache:"no-cache"});
-        if(ir.ok) INDICES=await ir.json(); }
-    }catch(e){}
-    try{
-      if(window.EMBEDDED_GLOBAL) GLOBAL = window.EMBEDDED_GLOBAL;
-      else{
-        const gr = await fetch("data/global.json", {cache:"no-cache"});
-        if(!gr.ok) throw new Error("HTTP " + gr.status);
-        GLOBAL = await gr.json();
-      }
-    }catch(e){ LOAD_ERRORS.global = e.message || "讀取失敗"; }
-    try{
-      if(window.EMBEDDED_ETF) ETF = window.EMBEDDED_ETF;
-      else{ const er = await fetch("data/etf.json", {cache:"no-cache"});
-        if(er.ok) ETF = await er.json(); }
-      if(ETF) decodePackedEtf(ETF);
-      if(window.EMBEDDED_ETF_INDEX) ETF_INDEX = window.EMBEDDED_ETF_INDEX;
-      else{ const xr = await fetch("data/etf_index.json", {cache:"no-cache"});
-        if(xr.ok) ETF_INDEX = await xr.json(); }
-    }catch(e){}
-    try{
-      if(window.EMBEDDED_USSTOCKS) USSTOCKS = window.EMBEDDED_USSTOCKS;
-      else{ const ur = await fetch("data/us_stocks.json", {cache:"no-cache"});
-        if(ur.ok) USSTOCKS = await ur.json(); }
-      if(window.EMBEDDED_PROFILES) PROFILES = window.EMBEDDED_PROFILES;
-      else { const pf = await fetch("data/profiles.json", {cache:"no-cache"});
-        if(pf.ok) PROFILES = await pf.json(); }
-      if(window.EMBEDDED_USPROFILES) USPROFILES = window.EMBEDDED_USPROFILES;
-      else { const pr = await fetch("data/us_profiles.json", {cache:"no-cache"});
-        if(pr.ok) USPROFILES = await pr.json(); }
-    }catch(e){}
-    try{
-      if(window.EMBEDDED_SCREEN) SCREEN = window.EMBEDDED_SCREEN;
-      else{
-        const sr = await fetch("data/screen.json.gz", {cache:"no-cache"});
-        if(!sr.ok) throw new Error("HTTP " + sr.status);
-        SCREEN = JSON.parse(await new Response(sr.body.pipeThrough(new DecompressionStream("gzip"))).text());
-      }
-      if(SCREEN) decodePackedScreen(SCREEN);
-      try{
-        if(window.EMBEDDED_EXTRAS) EXTRAS = decodePackedExtras(window.EMBEDDED_EXTRAS);
-        else{
-          const er = await fetch("data/extras.json.gz", {cache:"no-cache"});
-          if(er.ok) EXTRAS = JSON.parse(await new Response(er.body.pipeThrough(new DecompressionStream("gzip"))).text());
-        }
-      }catch(e){}
-      try{
-        if(window.EMBEDDED_FINANCIALS) FINANCIALS = window.EMBEDDED_FINANCIALS;
-        else{ const fr = await fetch("data/financials.json", {cache:"no-cache"});
-          if(fr.ok) FINANCIALS = await fr.json(); }
-      }catch(e){}
-      try{
-        if(window.EMBEDDED_INTRADAY) INTRADAY = window.EMBEDDED_INTRADAY;
-        else{
-          const ir = await fetch("data/intraday.json.gz", {cache:"no-cache"});
-          if(ir.ok) INTRADAY = JSON.parse(await new Response(ir.body.pipeThrough(new DecompressionStream("gzip"))).text());
-        }
-      }catch(e){}
-      try{
-        if(window.EMBEDDED_EMERGING) EMERGING = window.EMBEDDED_EMERGING;
-        else{
-          const gr = await fetch("data/emerging.json.gz", {cache:"no-cache"});
-          if(gr.ok) EMERGING = JSON.parse(await new Response(gr.body.pipeThrough(new DecompressionStream("gzip"))).text());
-        }
-      }catch(e){}
-    }catch(e){ LOAD_ERRORS.screen = e.message || "讀取失敗"; }
-    if(currentTab === "watch") renderWatch();
-    if(currentTab === "radar") renderRadar();
-    if(currentTab === "pe") renderPE();
-    if(currentTab === "news") renderNews();
-    if(currentTab === "us") renderUS();
-    if(currentTab === "etf") renderETF();
-    if(currentTab === "material") renderMaterial();
-  }catch(e){
-    $("#main").innerHTML = `<div class="error">資料載入失敗（${esc(e.message)}）<br>
-      請確認 data/stocks.json 存在，且以 http 伺服器開啟本頁（直接點開檔案會被瀏覽器擋下讀取）。<br>
-      本機測試：在專案資料夾執行 <code>python3 -m http.server</code> 後開 http://localhost:8000</div>`;
+/* ---------- 資料載入（預覽519：外部JSON分離＋IndexedDB快取先顯示＋分頁分流＋批次請求） ----------
+   正式版：HTML不內嵌資料，全部讀 data/*.json(.gz) 外部檔。
+   開啟只優先抓自選股組；IndexedDB有快取先立刻顯示、背景批次更新；
+   低頻資料（合約負債/本益比/重大訊息/ETF/國際/美股）點到分頁才抓，版號變動自動重抓；
+   所有即時行情 fetch 用 cache:"no-store"＋?t=時間戳；同組檔案 Promise.all 一次批次請求，不逐檔排隊。
+   盤中（週一至五09:00–13:35台北）每10秒批次檢查當前分頁高頻檔，有變動才下載更新，不卡點擊。 */
+const APP_VERSION = "v519";
+const DATA_SOURCES = {
+  stocks:      {url:"data/stocks.json",        emb:"EMBEDDED_DATA"},
+  screen:      {url:"data/screen.json.gz",     emb:"EMBEDDED_SCREEN", gz:true},
+  market:      {url:"data/market.json",        emb:"EMBEDDED_MARKET"},
+  indices:     {url:"data/indices.json",       emb:"EMBEDDED_INDICES"},
+  marketExtra: {url:"data/market_extra.json",  emb:"EMBEDDED_MARKET_EXTRA"},
+  largeTrader: {url:"data/large_trader.json",  emb:"EMBEDDED_LARGE_TRADER"},
+  leading:     {url:"data/leading.json",       emb:"EMBEDDED_LEADING"},
+  emerging:    {url:"data/emerging.json.gz",   emb:"EMBEDDED_EMERGING", gz:true},
+  extras:      {url:"data/extras.json.gz",     emb:"EMBEDDED_EXTRAS", gz:true},
+  intraday:    {url:"data/intraday.json.gz",   emb:null, gz:true},
+  financials:  {url:"data/financials.json",    emb:"EMBEDDED_FINANCIALS"},
+  profiles:    {url:"data/profiles.json",      emb:"EMBEDDED_PROFILES"},
+  etf:         {url:"data/etf.json",           emb:"EMBEDDED_ETF"},
+  etfIndex:    {url:"data/etf_index.json",     emb:"EMBEDDED_ETF_INDEX"},
+  global:      {url:"data/global.json",        emb:"EMBEDDED_GLOBAL"},
+  usStocks:    {url:"data/us_stocks.json",     emb:"EMBEDDED_USSTOCKS"},
+  usProfiles:  {url:"data/us_profiles.json",   emb:"EMBEDDED_USPROFILES"},
+  pe:          {url:"data/pe.json",            emb:"EMBEDDED_PE"},
+  marketPe:    {url:"data/market_pe.json",     emb:"EMBEDDED_MARKET_PE"},
+  material:    {url:"data/material.json",      emb:"EMBEDDED_MATERIAL"},
+  calendar:    {url:"data/calendar.json",      emb:"EMBEDDED_CALENDAR"},
+  k60:         {url:"data/k60_sample.json",    emb:"EMBEDDED_K60"}, // 預覽樣本，正式版無此檔也不需要
+};
+const TAB_SOURCES = {
+  watch:   ["stocks","screen","market","indices","marketExtra","largeTrader","leading","emerging","k60"],
+  radar:   ["screen","extras","intraday","financials","profiles","emerging"],
+  us:      ["usStocks","usProfiles","leading","global"],
+  news:    ["global","leading"],
+  etf:     ["etf","etfIndex"],
+  contract:["stocks"],
+  pe:      ["stocks","pe","marketPe"],
+  material:["material","calendar"],
+};
+const HIGH_FREQ = {watch:["screen","market","indices"], radar:["screen"], etf:["etf"],
+  news:["global"], us:[], contract:[], pe:[], material:[]};
+const DETAIL_SOURCES = ["extras","profiles","financials","intraday"]; // 個股詳情用，開啟後閒置時背景批次補
+const IS_PREVIEW = !!window.__EMBEDDED_GZ__;
+const _loaded = new Set(), _inflight = {}, _etag = {};
+function applySource(key, data){
+  if(data == null) return;
+  switch(key){
+    case "stocks": DATA = data; break;
+    case "screen": SCREEN = data; decodePackedScreen(SCREEN); break;
+    case "market": MARKET = data; break;
+    case "indices": INDICES = data; break;
+    case "marketExtra": MARKET_EXTRA = data; break;
+    case "largeTrader": LARGE_TRADER = data; break;
+    case "leading": LEADING = data; break;
+    case "emerging": EMERGING = data; break;
+    case "extras": EXTRAS = decodePackedExtras(data); break;
+    case "intraday": INTRADAY = data; break;
+    case "financials": FINANCIALS = data; break;
+    case "profiles": PROFILES = data; break;
+    case "etf": ETF = data; decodePackedEtf(ETF); break;
+    case "etfIndex": ETF_INDEX = data; break;
+    case "global": GLOBAL = data; break;
+    case "usStocks": USSTOCKS = data; break;
+    case "usProfiles": USPROFILES = data; break;
+    case "pe": PE = data; break;
+    case "marketPe": MARKET_PE = data; break;
+    case "material": MATERIAL = data; break;
+    case "calendar": CALENDAR = data; break;
   }
+  delete LOAD_ERRORS[key];
+}
+/* IndexedDB 快取：先顯示、背景更新；任何失敗都靜默略過，絕不擋畫面與點擊 */
+function idbOpen(){
+  return new Promise((res, rej) => {
+    try{
+      const r = indexedDB.open("stock-dna-cache", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("kv");
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    }catch(e){ rej(e); }
+  });
+}
+async function idbGetMany(keys){
+  const db = await idbOpen();
+  return new Promise(res => {
+    const out = {}; let pending = keys.length;
+    if(!pending){ db.close(); return res(out); }
+    const tx = db.transaction("kv", "readonly"), store = tx.objectStore("kv");
+    keys.forEach(k => {
+      const rq = store.get(k);
+      rq.onsuccess = () => { if(rq.result && rq.result.data != null) out[k] = rq.result; if(--pending === 0){ db.close(); res(out); } };
+      rq.onerror = () => { if(--pending === 0){ db.close(); res(out); } };
+    });
+    tx.onerror = () => { try{ db.close(); }catch(e){} res(out); };
+  });
+}
+function idbPut(key, data){ // 不 await：大檔寫入不擋更新流程，配額不足就略過
+  idbOpen().then(db => {
+    try{
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put({ts: Date.now(), ver: APP_VERSION, data}, key);
+      tx.oncomplete = tx.onerror = tx.onabort = () => { try{ db.close(); }catch(e){} };
+    }catch(e){ try{ db.close(); }catch(_){} }
+  }).catch(() => {});
+}
+const withTimeout = (p, ms) => Promise.race([p, new Promise(res => setTimeout(() => res(null), ms))]);
+async function fetchSource(key){
+  const src = DATA_SOURCES[key];
+  if(key === "k60" && !IS_PREVIEW) return null;
+  if(IS_PREVIEW){ // 預覽單檔：只解壓需要的內嵌組，不一次全解
+    if(!src.emb || !window.__EMBEDDED_GZ__[src.emb]) return null;
+    if(window.__embeddedLoad) await window.__embeddedLoad([src.emb]);
+    else if(window.__embeddedReady) await window.__embeddedReady;
+    return window[src.emb] ?? null;
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  try{
+    const res = await fetch(src.url + "?t=" + Date.now(), {cache:"no-store", signal: ctrl.signal});
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    _etag[key] = res.headers.get("etag") || res.headers.get("last-modified") || "";
+    if(src.gz && res.body && window.DecompressionStream)
+      return JSON.parse(await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).text());
+    return await res.json();
+  }finally{ clearTimeout(timer); }
+}
+function ensureSource(key, force){
+  if(!force && _loaded.has(key)) return Promise.resolve(true);
+  if(_inflight[key]) return _inflight[key];
+  _inflight[key] = (async () => {
+    try{
+      const data = await fetchSource(key);
+      if(data != null){
+        applySource(key, data);
+        _loaded.add(key);
+        if(!IS_PREVIEW) idbPut(key, data);
+        return true;
+      }
+      return false;
+    }catch(e){
+      if(!_loaded.has(key)) LOAD_ERRORS[key] = e.message || "讀取失敗";
+      return false;
+    }finally{ delete _inflight[key]; }
+  })();
+  return _inflight[key];
+}
+/* 批次請求：一組檔案同時抓，不逐檔排隊 */
+const ensureSources = (keys, force) => Promise.all(keys.map(k => ensureSource(k, force)));
+function safeRender(){
+  const ae = document.activeElement;
+  if(ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return; // 輸入中不重繪，避免失焦
+  const y = window.scrollY;
+  try{ render(); }catch(e){}
+  window.scrollTo(0, y);
+}
+function ensureTabData(tab){
+  const keys = TAB_SOURCES[tab] || [];
+  if(keys.every(k => _loaded.has(k))) return;
+  ensureSources(keys).then(() => { if(currentTab === tab) safeRender(); });
+}
+/* 盤中每10秒：批次檢查當前分頁高頻檔（HEAD比對ETag），有變才下載，避免大檔反覆下載卡手機 */
+let _polling = false;
+function twNow(){
+  const parts = new Intl.DateTimeFormat("en-US", {timeZone:"Asia/Taipei", weekday:"short",
+    hour:"2-digit", minute:"2-digit", hour12:false}).formatToParts(new Date());
+  const g = t => parts.find(p => p.type === t)?.value;
+  return {day: g("weekday"), mins: (+g("hour") % 24) * 60 + (+g("minute"))};
+}
+async function pollHighFreq(){
+  if(_polling || IS_PREVIEW || document.hidden) return;
+  const {day, mins} = twNow();
+  if(day === "Sat" || day === "Sun" || mins < 540 || mins > 815) return; // 週一至五09:00–13:35
+  const keys = (HIGH_FREQ[currentTab] || []).filter(k => _loaded.has(k));
+  if(!keys.length) return;
+  _polling = true;
+  try{
+    const changed = (await Promise.all(keys.map(async k => {
+      try{
+        const r = await fetch(DATA_SOURCES[k].url + "?t=" + Date.now(),
+          {method:"HEAD", cache:"no-store"});
+        const tag = r.headers.get("etag") || r.headers.get("last-modified") || "";
+        return tag && _etag[k] && tag !== _etag[k] ? k : null;
+      }catch(e){ return null; }
+    }))).filter(Boolean);
+    if(changed.length){
+      await ensureSources(changed, true); // 一次批次下載有變動的檔
+      safeRender();
+    }
+  }finally{ _polling = false; }
+}
+async function loadData(){
+  const priority = TAB_SOURCES.watch;
+  if(!IS_PREVIEW){
+    // 1) IndexedDB 快取先顯示（最多等1秒，逾時直接抓網路，不卡開啟）
+    try{
+      const cached = await withTimeout(idbGetMany(priority), 1000);
+      if(cached) for(const k of priority) if(cached[k]){ applySource(k, cached[k].data); _loaded.add(k); }
+      if(DATA) render();
+    }catch(e){}
+    // 2) 背景批次抓最新自選組（no-store＋時間戳），抓完換上
+    const ok = await ensureSources(priority, true);
+    if(DATA){ safeRender(); }
+    else if(!ok.some(Boolean)){
+      $("#main").innerHTML = `<div class="error">資料載入失敗<br>
+        請確認網路連線後重新整理頁面。</div>`;
+    }
+  }else{
+    await ensureSources(priority);
+    render();
+  }
+  // 3) 個股詳情資料閒置時背景批次補，不擋首屏
+  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 1500));
+  idle(() => ensureSources(DETAIL_SOURCES));
+  // 4) 盤中10秒批次更新當前分頁
+  setInterval(pollHighFreq, 10000);
 }
 
 document.addEventListener("input", e => {
@@ -1172,6 +1243,7 @@ $("#tabs").addEventListener("click", e => {
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b === btn));
   btn.scrollIntoView({behavior:"smooth", inline:"nearest", block:"nearest"});
   render();
+  ensureTabData(currentTab); // 低頻分頁點到才抓，背景載入不擋點擊
 });
 
 /* 右下方 ↑：五個分頁都可一鍵自動滑回最上方 */
@@ -3879,6 +3951,7 @@ function updateContractControls(){
 
 
 function renderContract(){
+  if(!DATA){ $("#main").innerHTML = `<div class="empty">合約負債資料載入中…</div>`; return; }
   /* 搜尋框已存在就只更新控制項與列表，絕不重建 input（否則手機連續輸入會中斷） */
   if($("#search") && $("#contractList")){
     updateContractControls();
@@ -4328,6 +4401,7 @@ function peRiverBodyHTML(code, rangeKey, rangeAttr){
     ${peConsensusHTML(code, company, range.months, range.key)}`;
 }
 function renderPE(){
+  if(!DATA){ $("#main").innerHTML = `<div class="empty">本益比河流資料載入中…</div>`; return; }
   /* 主頁只留搜尋框＋公司分類下拉，不顯示任何公司河流圖；點公司才開新頁面 */
   const results = peKeyword ? DATA.stocks.filter(s =>
       s.code.toLowerCase().includes(peKeyword.trim().toLowerCase()) ||
@@ -4454,7 +4528,7 @@ $("#pePageBody").addEventListener("click", e => {
 /* ---------- 自選股（localStorage，無假資料） ---------- */
 let watchQuery = "";
 function watchCandidatesHTML(){
-  const q=watchQuery.trim().toLowerCase(); if(!q) return "";
+  const q=watchQuery.trim().toLowerCase(); if(!q || !DATA) return "";
   const watch=getWatchlist();
   const list=DATA.stocks.filter(s=>s.code.toLowerCase().includes(q)||(s.name||"").toLowerCase().includes(q))
     .sort((a,b)=>(a.code.startsWith(q)?0:1)-(b.code.startsWith(q)?0:1)||a.code.localeCompare(b.code)).slice(0,20);
@@ -4467,6 +4541,7 @@ function watchCandidatesHTML(){
       <span class="badge">${esc(s.market)}</span></div>`;}).join("")+`</div>`;
 }
 function watchListHTML(){
+  if(!DATA) return `<div class="empty">自選股資料載入中…</div>`;
   const watch = getWatchlist();
   const byCode = Object.fromEntries(DATA.stocks.map(s => [s.code, s]));
   const q = watchQuery.trim().toLowerCase();

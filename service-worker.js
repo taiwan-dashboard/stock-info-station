@@ -1,6 +1,6 @@
 // 股市資訊站 Service Worker
 // 改版時把 VERSION 加一，舊快取會自動清掉。
-const VERSION = "v512";
+const VERSION = "v519";
 const CACHE = "stock-info-station-" + VERSION;
 const APP_SHELL = [
   "./",
@@ -47,11 +47,18 @@ self.addEventListener("fetch", (event) => {
       // 頁面用 reload 繞過 GitHub Pages 的 HTTP 快取（約10分鐘），確保拿到剛上傳的新版
       (isPage ? fetch(event.request.url, { cache: "reload" }) : fetch(event.request))
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+          if (res.ok) { // 快取鍵去掉 ?t=時間戳，避免每次更新都多存一份
+            const copy = res.clone();
+            const clean = new URL(event.request.url); clean.search = "";
+            caches.open(CACHE).then((cache) => cache.put(clean.toString(), copy));
+          }
           return res;
         })
-        .catch(() => caches.match(event.request).then((hit) => hit || (isPage ? caches.match("./index.html") : undefined)))
+        .catch(() => {
+          const clean = new URL(event.request.url); clean.search = "";
+          return caches.match(clean.toString())
+            .then((hit) => hit || (isPage ? caches.match("./index.html") : undefined));
+        })
     );
     return;
   }
