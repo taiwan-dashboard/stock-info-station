@@ -8,13 +8,7 @@ name: 每天追蹤最新季報申報
 on:
   workflow_dispatch:        # 手動觸發：Actions 分頁選本 workflow 按 Run workflow
   schedule:
-    - cron: "0 8 * * *"
-    - cron: "0 9 * * *"
-    - cron: "0 10 * * *"
-    - cron: "0 11 * * *"
-    - cron: "0 12 * * *"
-    - cron: "0 13 * * *"
-    - cron: "0 14 * * *"
+    - cron: "40 13 * * *"    # 台北21:40每日一次（低頻）
 
 permissions:
   contents: write           # 允許把更新後的 data/filings.json commit 回 repo

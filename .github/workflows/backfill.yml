@@ -1,16 +1,16 @@
 name: 慢速分批補14季歷史
 
 # 公開資訊觀測站（MOPS）有單一 IP 請求頻率限制，一次補完全市場會被擋。
-# 改成每 6 小時只補 80 家、每次請求間隔 4 秒，抓完自動 commit 回 repo；
+# 改成每天02:00只補 80 家、每次請求間隔 4 秒，抓完自動 commit 回 repo；
 # fetch_mops.py 會自動挑「下一批」還沒滿 14 季的公司（上市→上櫃→興櫃），
 # 已補的跳過、無申報季別記在 data/backfill_state.json 不重抓。
 # 待補約 1,930 家（上市 849＋上櫃 705＋興櫃 376，2026-12-19 統計）÷ 80 家/批 ÷ 4 批/天
-# ≈ 6 天左右跑完一輪（上市上櫃約 5 天；實際以 MOPS 回應為準）。
+# 每日一次約 24 天跑完一輪（低頻排程，實際以 MOPS 回應為準）。
 
 on:
   workflow_dispatch:        # 手動觸發：Actions 分頁選本 workflow 按 Run workflow
   schedule:
-    - cron: "0 */6 * * *"   # UTC 每 6 小時（台北 00:00 / 06:00 / 12:00 / 18:00 左右，GitHub 排程可能延遲）
+    - cron: "0 18 * * *"     # 台北02:00每日一次（低頻，MOPS季報歷史）
 
 permissions:
   contents: write           # 允許把補齊後的 data/stocks.json commit 回 repo

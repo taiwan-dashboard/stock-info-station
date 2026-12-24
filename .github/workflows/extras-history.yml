@@ -2,7 +2,7 @@ name: 散戶內部人歷史分批回補
 on:
   workflow_dispatch:
   schedule:
-    - cron: "30 */6 * * *"
+    - cron: "0 19 * * *"     # 台北03:00每日一次（低頻）
 permissions:
   contents: write
 concurrency:
