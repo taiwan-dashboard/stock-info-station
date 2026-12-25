@@ -1,0 +1,50 @@
+name: 自動 AI 審碼（Gemini）
+
+# 程式碼 push 到 main 後，自動用 Gemini 審查本次 diff，
+# 結果留言到 Issue「[AI 審碼] 股市DNA 自動審查紀錄」。
+# 只監控程式碼檔案，data/ 資料更新不會觸發（避免排程 commit 洗版與浪費額度）。
+# 需要 repo Secret：GEMINI_API_KEY（Settings > Secrets and variables > Actions）。
+# scripts/ai_review.py 只用 Python 標準函式庫，免 pip install。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "service-worker.js"
+      - "scripts/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+# 同時多筆 push 時依序審查，避免同時建立兩個審查 Issue
+concurrency:
+  group: ai-review
+  cancel-in-progress: false
+
+jobs:
+  ai-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 取出程式碼（保留歷史供 git diff）
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+
+      - name: 設定 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gemini AI 審碼並留言到 Issue
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: python3 scripts/ai_review.py
