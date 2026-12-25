@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """散戶持股（50張以下）週歷史回補：集保結算所 TDCC 集保戶股權分散表（官方，逐公司逐週）。
 來源：https://www.tdcc.com.tw/portal/zh/smWeb/qryStock（表單 POST，需 SYNCHRONIZER_TOKEN）
-官方只保存近一年（實測 2026-12-20 可查 51 週：2025-12-26..2026-12-18），
-故最多把散戶%從現有近15週補到近51週；更早的官方已刪、神秘金字塔無散戶 series、
-agdstock 只給15週，無法補（不要造假）。之後每週由 fetch_extras.py 累積。
+表單下拉只列近52週，本腳本只補下拉範圍內的散戶%（近51週）；
+但 scaDate 直接帶更舊週日期仍查得到（實測 2026-12-25 可回溯至
+2023-12-29、2022-12-30 查無，官方約保留3年），更早散戶%的回補
+見 fetch_holders_history.py（大戶/散戶一起補）。之後每週由 fetch_extras.py 累積。
 散戶% = 分級1-8股數合計 / 合計股數 * 100（用股數算，與 agdstock/TDCC 最新值一致；
 用各級%相加會因四捨五入差 0.03）。只填 extras.json h 第三欄為 None 的日期，不覆蓋。
 checkpoint 存 data/retail_history_state.json（done 為 "code:date"），可中斷續跑、分批跑。
@@ -49,14 +50,15 @@ def parse_retail(text):
     for row in re.findall(r"<tr[^>]*>(.*?)</tr>", text, re.S | re.I):
         cells = [html.unescape(re.sub(r"<[^>]+>", "", c)).strip()
                  for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row, re.S | re.I)]
-        if len(cells) >= 5 and cells[0].isdigit() and 1 <= int(cells[0]) <= 16:
+        if len(cells) >= 5 and cells[0].isdigit() and 1 <= int(cells[0]) <= 17:
             try:
                 lvl[int(cells[0])] = int(cells[3].replace(",", ""))
             except ValueError:
                 pass
-    if 16 not in lvl or not lvl[16]:
+    total = lvl.get(17) or lvl.get(16)
+    if not total:
         return None
-    return round(sum(v for k, v in lvl.items() if k <= 8) / lvl[16] * 100, 2)
+    return round(sum(v for k, v in lvl.items() if k <= 8) / total * 100, 2)
 
 
 def fetch_one(task):

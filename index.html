@@ -1039,7 +1039,7 @@ const TAB_SOURCES = {
   radar:   ["screen","extras","intraday","financials","profiles","emerging"],
   us:      ["usStocks","usProfiles","leading","global"],
   news:    ["global","leading"],
-  etf:     ["etf","etfIndex"],
+  etf:     ["etf","etfIndex","marketPe"],
   contract:["stocks"],
   pe:      ["stocks","pe","marketPe"],
   material:["material","calendar"],
@@ -1205,7 +1205,7 @@ let REALTIME_AT = null, REALTIME_ERROR = null, downgradedDate = null; // 休市�
 let REALTIME_CONFIRMED_DATE = null; // 預覽545：確認今日報價後才顯示盤中
 let autoRealtime = true, realtimeTimer = null, _rtBusy = false;
 let lastRtFetchAt = 0, gapFetchDate = null; // 空窗期每天只自動抓一次
-let rtFailStreak = 0, rtBackoffMs = 0, rtManualCooldownUntil = 0;
+let rtFailStreak = 0, rtBackoffMs = 0, rtManualCooldownUntil = 0, rtNonTodayStreak = 0;
 function rtNoteFailure(){ rtFailStreak++; rtBackoffMs = Math.min(60000, 10000 * Math.pow(2, rtFailStreak - 1)); return rtBackoffMs; }
 function rtNoteSuccess(){ rtFailStreak = 0; rtBackoffMs = 0; }
 const REALTIME_FLASH = {}; // code -> {dir:"up"|"down", at:ms} 成交價變動閃爍
@@ -1396,6 +1396,8 @@ async function refreshRealtime(force){
         REALTIME_ERROR = "剛開盤，等待今日第一筆成交…";
         renderDataStatus(); return;
       }
+      rtNonTodayStreak++;
+      if(rtNonTodayStreak < 3){ REALTIME_ERROR = "即時源日期非今日，確認中（"+rtNonTodayStreak+"/3）"; renderDataStatus(); return; }
       downgradedDate = win.today; REALTIME_MODE = "close"; REALTIME_CONFIRMED_DATE = null;
       REALTIME_ERROR = "即時源日期為 "+(rows[0].date||"--")+" 非今日（休市或未開盤），已降級盤後模式";
       renderDataStatus(); return;
@@ -1403,7 +1405,7 @@ async function refreshRealtime(force){
     const applied = applyRealtime(data.stocks, win.today);
     if(!applied) throw new Error(REALTIME_REJECTED ? "回傳價格為0／空白／異常值，已保留上次正常股價" : "Worker 未回傳今日即時價，已保留上次正常股價");
     if(REALTIME_REJECTED) data.warnings.push(REALTIME_REJECTED+"檔價格異常，已保留上次正常股價");
-    rtNoteSuccess();
+    rtNoteSuccess(); rtNonTodayStreak = 0;
     REALTIME_CONFIRMED_DATE = win.today;
     REALTIME_AT = taipeiClock().now.toLocaleTimeString("zh-TW",{hour12:false});
     REALTIME_ERROR = data.warnings.length ? "即時源警告："+data.warnings.join("；") : null;
@@ -1480,6 +1482,7 @@ function rtRefreshVisible(){
     const ae = document.activeElement;
     if(ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return;
     if(etfKind==="庫存計算") updHold(true); // 原地更新數字，不整頁重繪（保留試算結果）
+    else if(etfKind==="存股計算") return; // 試算頁不整頁重繪，避免打斷操作
     else safeRender();
   }
 }
@@ -1949,7 +1952,7 @@ function rtHotScore5(r){
   const mom=(close5/open5-1)*100;
   const scoreMom=Math.min(mom/3,1)*100;
   const scoreAmt=Math.min(Math.max((Math.log10(amt5)-7)/2,0),1)*100;
-  const openTs=pts[0].t-(win.mins-540)*60000;
+  const openTs=now-(win.mins-540)*60000;
   const buckets={};for(const x of pts){const b=Math.floor((x.t-openTs)/300000);if(b<0)continue;(buckets[b]=buckets[b]||[]).push(x);}
   const curBucket=Math.floor((now-openTs)/300000);
   const bars=Object.keys(buckets).map(Number).filter(b=>b<curBucket).sort((a,b)=>a-b).map(b=>{
@@ -1970,22 +1973,29 @@ function rtHotScore5(r){
   }
   return{score:Math.round(score),pct5:Math.round(mom*100)/100};
 }
+let _rtHotCache=null,_rtHotCacheAt=0,_rtHotCacheCat="";
 function rtHotRows(){
+  if(_rtHotCache&&_rtHotCacheCat===rtTabCat&&Date.now()-_rtHotCacheAt<2000)return _rtHotCache;
+  const _rows=rtHotRowsCalc();_rtHotCache=_rows;_rtHotCacheAt=Date.now();_rtHotCacheCat=rtTabCat;return _rows;
+}
+function rtHotRowsCalc(){
   const win=realtimeWindow(),ind={};(DATA?.stocks||[]).forEach(x=>ind[x.code]=x.industry);
   let rows=(SCREEN?.stocks||[]).map(st=>{const q=rtTabQuotes[st.code],live=q&&q.date===win.today;
     const price=live?q.close:st.close,prev=live?(q.prev_close||st.prev):st.prev,vol=live&&q.volume?Math.round(q.volume/1000):st.vol;
-    const kk=st.k||[],prior=(live?kk:kk.slice(0,-1)).slice(-260),hi260=prior.length?Math.max(...prior.map(r=>r[1])):0;
-    const closes=kk.map(r=>r[3]).filter(v=>v>0);
+    const kk=st.k||[],_dates=st.dates||SCREEN?.meta?.chartDays||[],hasToday=_dates[_dates.length-1]===win.today;
+    const baseK=hasToday?kk.slice(0,-1):kk;
+    const prior=baseK.slice(-260),hi260=prior.length?Math.max(...prior.map(r=>r[1])):0;
+    const closes=baseK.map(r=>r[3]).filter(v=>v>0);
     const ma=n=>closes.length>=n?closes.slice(-n).reduce((a,b)=>a+b,0)/n:null;
     const mas=[ma(5),ma(10),ma(20),ma(60)];
-    const vols=kk.map(r=>r[4]).filter(v=>v>0);
-    const priorVols=(live?vols:vols.slice(0,-1)).slice(-5);
+    const vols=baseK.map(r=>r[4]).filter(v=>v>0);
+    const priorVols=vols.slice(-5);
     const avg5Vol=priorVols.length?priorVols.reduce((a,b)=>a+b,0)/priorVols.length:0;
     const estVol=live?(vol||0)/rtVolWeight():vol||0;
     const volRatio=avg5Vol>0?Math.round(estVol/avg5Vol*100)/100:0;
     const maOk=mas.filter(v=>v!=null);
     const maBreak=mas[2]!=null&&maOk.every(v=>price>v)&&!maOk.every(v=>prev>v);
-    return{code:st.code,name:st.name,market:st.market,industry:ind[st.code]||"",price,prev,chg:+(price-prev).toFixed(2),pct:prev?Math.round((price/prev-1)*10000)/100:0,vol:vol||0,amount:price*(vol||0)*1000,live,hi260,maBreak,volRatio};}).filter(r=>r.price>0&&r.prev>0);
+    return{code:st.code,name:st.name,market:st.market,industry:ind[st.code]||"",price,prev,chg:+(price-prev).toFixed(2),pct:prev?Math.round((price/prev-1)*10000)/100:0,vol:vol||0,amount:price*(vol||0)*1000,live,hi260,maBreak,volRatio};}).filter(r=>r.price>0&&r.prev>0&&Math.abs(r.price/r.prev-1)<=0.5);
   if(rtTabCat==="fiveMin"){rows.forEach(r=>{const h=rtHotScore5(r);r.hotScore=h?.score;r.pct5=h?.pct5;});rows=rows.filter(r=>r.hotScore!=null).sort((a,b)=>b.hotScore-a.hotScore||b.amount-a.amount);}
   else if(rtTabCat==="newHigh")rows=rows.filter(r=>r.hi260>0&&r.price>=r.hi260-.001).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
   else if(rtTabCat==="volRatio")rows=rows.filter(r=>r.volRatio>0).sort((a,b)=>b.volRatio-a.volRatio||b.amount-a.amount);
@@ -2056,7 +2066,7 @@ async function fetchIntradayTab(force){
       const stocks=(SCREEN?.stocks||[]).filter(x=>x.market==="上市"||x.market==="上櫃");
       const reqs=[];for(let i=0;i<stocks.length;i+=80)reqs.push(stocks.slice(i,i+80).map(x=>(x.market==="上櫃"?"otc_":"tse_")+x.code+".tw").join("|"));
       jobs.push((async()=>{let ok=0;
-        for(let i=0;i<reqs.length;i++){ // 單線循序＋每批間隔1.2秒，平滑攤開避免突波
+        for(let i=0;i<reqs.length;i++){ if(currentTab!=="intraday")return; // 離開分頁即停掃描
           try{const part=await rtWorkerJSON("scan=1&ex_ch="+encodeURIComponent(reqs[i]));
             Object.assign(rtTabQuotes,part.stocks||{});ok++;}catch(e){}
           if(i<reqs.length-1)await new Promise(r=>setTimeout(r,1200));
@@ -2071,7 +2081,7 @@ async function fetchIntradayTab(force){
     const rows=Object.values(rtTabQuotes);
     if(rows.length&&!rows.some(q=>q.date===win.today&&q.is_today!==false)){
       if(win.mode==="intraday"&&win.mins>=545){downgradedDate=win.today;REALTIME_CONFIRMED_DATE=null;rtTabError="即時源日期非今日（休市或未開盤），已顯示盤後排行";}
-    }else{REALTIME_CONFIRMED_DATE=win.today;rtTabError=null;}
+    }else if(rows.some(q=>q.date===win.today&&q.is_today!==false)){REALTIME_CONFIRMED_DATE=win.today;}
     rtTabAt=taipeiClock().now.toLocaleTimeString("zh-TW",{hour12:false});
     rtTabPushSeries();renderDataStatus();updateIntradayTabDOM();
   }catch(e){rtTabError="盤中即時查詢失敗（"+(e.name==="AbortError"?"超過8秒逾時":e.message)+"），已保留上次資料";updateIntradayTabDOM();}
@@ -2081,13 +2091,15 @@ function startIntradayTabPolling(){
   if(rtTabTimer)return;
   const loop=()=>{rtTabTimer=null;if(currentTab!=="intraday")return;
     const win=realtimeWindow();
-    if(!document.hidden&&autoRealtime)fetchIntradayTab(false);
-    rtTabTimer=setTimeout(loop,10000);};
+    if(!document.hidden&&autoRealtime&&win.mode!=="close")fetchIntradayTab(false);
+    rtTabTimer=setTimeout(loop,win.mode==="close"?60000:10000);};
   const win=realtimeWindow();
   if(autoRealtime)fetchIntradayTab(false);
   rtTabTimer=setTimeout(loop,10000);
 }
 document.addEventListener("click",e=>{
+  if(!e.target.closest(".calcres")&&!e.target.closest("[data-calc-search]"))
+    document.querySelectorAll(".calcres").forEach(x=>x.style.display="none");
   const idx=e.target.closest("[data-rt-tab-index]");if(idx){rtTabIndex=idx.dataset.rtTabIndex;updateIntradayTabDOM();return;}
   const cat=e.target.closest("[data-rt-tab-cat]");if(cat){rtTabCat=cat.dataset.rtTabCat;updateIntradayTabDOM();fetchIntradayTab(false);return;}
   const st=e.target.closest("[data-rt-tab-stock]");if(st)openRadarPage(st.dataset.rtTabStock,false,"intraday");
@@ -2230,8 +2242,8 @@ function radarFieldValue(st, id){
     case "chgPct": return pct(st.chgPct);
     case "amp": return st.amp + "%";
     case "weekPct": return pct(st.weekPct);
-    case "vol": return st.vol.toLocaleString();
-    case "estVol": return st.vol.toLocaleString();
+    case "vol": return (st.vol||0).toLocaleString();
+    case "estVol": return (st.vol||0).toLocaleString();
     case "distMA20": return st.ma?.["20"] ? pct(Math.round((st.close/st.ma["20"]-1)*10000)/100) : "--";
     case "distMA60": return st.ma?.["60"] ? pct(Math.round((st.close/st.ma["60"]-1)*10000)/100) : "--";
     case "newExt": { const last = st.sig[st.sig.length-1]||[];
@@ -2306,8 +2318,9 @@ function radarChartSVG(st){
   if(!allK.length) return '<div class="empty">尚無K線資料</div>';
   const defSpan=radarPeriod==="week"?104:radarPeriod==="month"?36:radarPeriod==="quarter"?20:120;
   if(!radarView || radarView.e>rows.length) radarView={s:Math.max(0,rows.length-defSpan),e:rows.length};
-  radarView.s=Math.max(0,Math.min(radarView.s,rows.length-15));
-  radarView.e=Math.max(radarView.s+15,Math.min(radarView.e,rows.length));
+  const minSpan=Math.min(15,rows.length);
+  radarView.s=Math.max(0,Math.min(radarView.s,rows.length-minSpan));
+  radarView.e=Math.max(radarView.s+minSpan,Math.min(radarView.e,rows.length));
   radarView.s=Math.round(radarView.s); radarView.e=Math.round(radarView.e);
   const view=rows.slice(radarView.s,radarView.e), k=view.map(x=>x.r), n=k.length, off=radarView.s;
   const W=680,L=2,R=54,plotW=W-L-R,step=plotW/n,bw=Math.max(2,step*0.62);
@@ -2369,7 +2382,7 @@ function radarChartSVG(st){
       {h:210,label:"存貨週轉率",fin:{labels:flabels,truncate:true,bars:[{arr:farr(6),color:"#6ec3f5"}]},
         val:()=>fv(6,"次")},
       {h:155,label:"營業現金流與自由現金流",fin:{labels:flabels,bars:[{arr:farr(7),color:"#6ec3f5"}],lines:[{arr:farr(8),color:"#f5c518"}]},
-        val:()=>lastFin?`<span style="color:#4da3ff">營業 ${lastFin[7].toLocaleString()}億</span>　<span style="color:#f5c518">自由 ${lastFin[8].toLocaleString()}億</span>`:"尚無資料"}];
+        val:()=>lastFin?`<span style="color:#4da3ff">營業 ${lastFin[7]!=null?lastFin[7].toLocaleString()+"億":"--"}</span>　<span style="color:#f5c518">自由 ${lastFin[8]!=null?lastFin[8].toLocaleString()+"億":"--"}</span>`:"尚無資料"}];
   }else{
     panels=[
     {h:370,label:"K線",val:()=>`<span style="color:#4da3ff">MA5</span> <span style="color:#f5c518">MA10</span> <span style="color:#ff7ab6">MA20</span> <span style="color:#2ecc71">季線MA60</span>`},
@@ -2804,14 +2817,14 @@ function bindRadarZoom(st){
   const redraw=()=>{ if(raf) return;
     raf=requestAnimationFrame(()=>{ raf=0; box.innerHTML=radarChartSVG(st); }); };
   const pointers=new Map(); let lastDist=0,lastX=0,lastY=0,mode="",downX=0,downY=0,pressTimer=0;
-  box.onpointerdown=e=>{ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  box.onpointerdown=e=>{ if(e.target.closest("button"))return; pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     lastX=e.clientX; lastY=e.clientY; downX=e.clientX; downY=e.clientY; mode="";
     try{ box.setPointerCapture(e.pointerId); }catch(err){}
     clearTimeout(pressTimer);
     pressTimer=setTimeout(()=>{ if(pointers.size===1&&!mode){ mode="cross";
       crossIdx=crossFromEvent(box,e,radarView); redraw(); } },350); };
   box.onpointermove=e=>{
-    if(!pointers.has(e.pointerId)) return;
+    if(!radarView||!pointers.has(e.pointerId)) return;
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     const N=radarRows(st).length, span=radarView.e-radarView.s;
     if(mode==="cross"){ const ci=crossFromEvent(box,e,radarView);
@@ -2849,7 +2862,7 @@ function bindRadarZoom(st){
     if(mode==="cross"){ crossIdx=null; redraw(); }
     if(pointers.size===0) mode=""; };
   box.onpointerup=end; box.onpointercancel=end;
-  box.onwheel=e=>{ if(!e.ctrlKey) return; e.preventDefault();
+  box.onwheel=e=>{ if(!radarView||!e.ctrlKey) return; e.preventDefault();
     const N=radarRows(st).length, span=radarView.e-radarView.s;
     const newSpan=Math.max(10,Math.min(N,span*(e.deltaY>0?1.2:0.83)));
     const center=(radarView.s+radarView.e)/2;
@@ -2987,12 +3000,13 @@ function profileHTML(code, st){
     <div class="meta" style="margin-top:8px">產業/股本/經營項目：公開資訊觀測站；本益比/淨值比/殖利率：證交所・櫃買中心${pr.valDate?"（"+esc(pr.valDate)+"）":""}；市值=收盤價×發行股數；ROE=淨值比÷本益比推估；預估本益比=收盤價÷機構共識EPS。</div></div>`;
 }
 
-let rtStockState=null;let rtShowPV=false;
+let rtStockState=null;const rtStockStates={};let rtShowPV=false;
 function rtStockPush(code,q,today){
   if(typeof radarPageCode==="undefined"||radarPageCode!==code)return;
   const clock=taipeiClock(),mins=clock.mins;
-  if(!rtStockState||rtStockState.code!==code||rtStockState.date!==today)
-    rtStockState={code,date:today,points:[],priceVol:{},lastVol:null,accVol:0,accAmt:0};
+  if(!rtStockStates[code]||rtStockStates[code].date!==today)
+    rtStockStates[code]={code,date:today,points:[],priceVol:{},lastVol:null,accVol:0,accAmt:0};
+  rtStockState=rtStockStates[code];
   const volLots=Math.round((+q.volume||0)/1000);
   let inc=0;
   if(rtStockState.lastVol!=null&&volLots>=rtStockState.lastVol)inc=volLots-rtStockState.lastVol;
@@ -3024,9 +3038,10 @@ function rtEstVolText(st){
   return `估量${d.pct>=0?"增":"縮"}${Math.abs(d.pct).toFixed(0)}%`;
 }
 function rtStockIntradayHTML(st){
-  const q=REALTIME[st.code],today=taipeiClock().today;
+  const today=taipeiClock().today;
+  const q=REALTIME[st.code]||(typeof rtTabQuotes!=="undefined"?rtTabQuotes[st.code]:null);
   const live=q&&q.date===today;
-  if(live&&(!rtStockState||rtStockState.code!==st.code||rtStockState.date!==today))rtStockPush(st.code,q,today);
+  if(live)rtStockPush(st.code,q,today); else rtStockState=rtStockStates[st.code]||null;
   const demo=IS_PREVIEW&&!live;
   let pts=live&&rtStockState?rtStockState.points:[];
   let pv=live&&rtStockState?Object.entries(rtStockState.priceVol).map(([p,v])=>[+p,v]).sort((a,b)=>b[0]-a[0]):[];
@@ -3115,7 +3130,7 @@ function openRadarPage(code, fromWatch, period){
   const matches = (st.sig&&st.sig.length)?radarMatchDates(st):[];
   $("#radarPageBody").innerHTML = `
     <div class="rt-error-line rt-status-box"></div>
-    <div class="meta" style="margin:0 0 5px;font-size:12px">${st.isEtf?`ETF・${radarPeriod==="week"?"週":"日"}K線・資料日 ${esc(st.dates[st.dates.length-1]||"")}`:`${esc(st.market)}・日K線（近 ${Math.min((st.k||[]).length,60)} 個交易日）・資料日 ${esc(SCREEN.meta.date||"")}`}</div>
+    <div class="meta" style="margin:0 0 5px;font-size:12px">${st.isEtf?`ETF・${radarPeriod==="week"?"週":"日"}K線・資料日 ${esc(st.dates[st.dates.length-1]||"")}`:`${esc(st.market)}・日K線（近 ${Math.min((st.k||[]).length,60)} 個交易日）・資料日 ${esc(SCREEN?.meta?.date||"")}`}</div>
     <div class="radar-card" style="padding:8px 10px;margin-bottom:4px">
       <div style="display:flex;align-items:center;gap:10px">
         <div style="flex:1"><b style="color:#fff;font-size:19px">${esc(st.name)}</b>
@@ -3126,7 +3141,7 @@ function openRadarPage(code, fromWatch, period){
       <div style="margin-top:3px;display:flex;align-items:baseline;gap:8px"><b data-rt-company-price class="${rtFlashClass(st.code).trim()}" style="color:#fff;font-size:25px">${st.close}</b>
         <span data-rt-company-change class="${st.chgPct>0?"up":st.chgPct<0?"down":""}" style="font-size:15px;font-weight:800">
         ${st.chg>0?"+":""}${st.chg}（${st.chgPct>0?"+":""}${st.chgPct}%）</span><span data-rt-estvol style="margin-left:auto;font-size:16px;font-weight:800;color:${rtEstVolText(st).includes("增")?"#ff5a5f":"#2ecc71"}">${rtEstVolText(st)}</span></div>
-      <div class="meta" data-rt-company-meta style="margin:3px 0 0;font-size:12.5px">開 ${st.open}・高 ${st.high}・低 ${st.low}・昨收 ${st.prev}・量 ${st.vol.toLocaleString()} 張</div>
+      <div class="meta" data-rt-company-meta style="margin:3px 0 0;font-size:12.5px">開 ${st.open}・高 ${st.high}・低 ${st.low}・昨收 ${st.prev}・量 ${(st.vol||0).toLocaleString()} 張</div>
       ${matches.length?`<div class="radar-sel" style="margin-top:6px">${matches.map(m=>
         `<span class="radar-tag" style="font-size:12px;padding:3px 8px">${esc(m.label)}${m.date?"・"+m.date.slice(5).replace("-","/"):""}</span>`).join("")}</div>`:""}
     </div>
@@ -3222,7 +3237,7 @@ function renderRadar(){
     return `<div class="radar-row" data-radar-code="${st.code}">
       <span data-star="${st.code}" style="font-size:26px;line-height:1;padding:6px 2px;color:${watch.has(st.code)?"#f5c518":"#8fa3c4"}">${watch.has(st.code)?"★":"☆"}</span>
       <div class="nm"><b>${esc(st.name)}</b> <span style="color:#9aa7bd;font-size:12.5px">${st.code}・${esc(st.market)}</span>
-        <small>成交量 ${st.vol.toLocaleString()} 張・振幅 ${st.amp}%・週漲跌 <span class="${wcls}">${st.weekPct>0?"+":""}${st.weekPct}%</span></small></div>
+        <small>成交量 ${(st.vol||0).toLocaleString()} 張・振幅 ${st.amp}%・週漲跌 <span class="${wcls}">${st.weekPct>0?"+":""}${st.weekPct}%</span></small></div>
       <div class="radar-num"><b class="${cls}">${st.close}</b><small class="${cls}">${st.chgPct>0?"+":""}${st.chgPct}%</small></div>
     </div>`;
   }).join("");
@@ -3874,9 +3889,10 @@ function renderUSDetail(keepScroll,chartOnly){
     const idxFrom=e=>{ const svg=ub.querySelector("svg"),rc=svg.getBoundingClientRect();
       const all2=usAgg(r.bars,usDetailPeriod),sp=Math.min(usSpan||(usDetailPeriod==="day"?120:usDetailPeriod==="week"?104:36),all2.length);
       const vx=(e.clientX-rc.left)/rc.width*680; return Math.max(0,Math.min(sp-1,Math.floor(vx/((680-78)/sp)))); };
-    ub.onpointerdown=e=>{ timer=setTimeout(()=>{active=true;usCross=idxFrom(e);renderUSDetail(window.scrollY,true);},350); };
+    let downX=0,downY=0;
+    ub.onpointerdown=e=>{ downX=e.clientX;downY=e.clientY; timer=setTimeout(()=>{active=true;usCross=idxFrom(e);renderUSDetail(window.scrollY,true);},350); };
     let raf=0;
-    ub.onpointermove=e=>{ if(!active||raf) return; raf=requestAnimationFrame(()=>{raf=0;
+    ub.onpointermove=e=>{ if(Math.hypot(e.clientX-downX,e.clientY-downY)>8)clearTimeout(timer); if(!active||raf) return; raf=requestAnimationFrame(()=>{raf=0;
       const ni=idxFrom(e); if(ni!==usCross){usCross=ni;renderUSDetail(window.scrollY,true);} }); };
     const end=()=>{clearTimeout(timer); if(active){active=false;usCross=null;renderUSDetail(window.scrollY,true);}};
     ub.onpointerup=end; ub.onpointercancel=end; }
@@ -4620,8 +4636,12 @@ function renderETF(bodyOnly){
     </div>`).join("") + `</div>`
   + `<div style="color:#9a8f74;font-size:13px;padding:12px 8px">年殖利率＝近12個月配息合計÷股價；年化報酬＝上市以來股價年化漲幅（未含配息再投入）。資料：證交所ETF清單、Yahoo Finance，${esc(ETF.updated||"")}更新，共${rows.length}檔。</div>`;
   if(bodyOnly){ const b=document.getElementById("etfBody"); if(b){ const inp=document.getElementById("etfSearch");
+      const focused=inp&&document.activeElement===inp, sel=focused?inp.selectionStart:null;
+      if(inp) inp.remove();
       b.innerHTML=etfBodyHTML; const slot2=document.getElementById("etfSearchSlot");
-      if(slot2&&inp) slot2.appendChild(inp); return; } }
+      if(slot2&&inp){ slot2.appendChild(inp);
+        if(focused){ inp.focus(); try{inp.setSelectionRange(sel,sel);}catch(e){} } }
+      return; } }
   $("#main").innerHTML = `<div id="etfBody">${etfBodyHTML}</div>`;
   const slot=document.getElementById("etfSearchSlot");
   if(slot&&etfKind==="自選ETF") slot.innerHTML=`<div style="padding:10px 2px 0"><input id="etfSearch" type="search" autocomplete="off" enterkeyhint="search" value="${esc(etfQuery)}" placeholder="查詢ETF代號或名稱" style="width:100%;padding:12px;border-radius:10px;border:1px solid #c9a86a;background:#1c1710;color:#fff;font-size:17px;box-sizing:border-box"></div>`;
@@ -5259,7 +5279,7 @@ $("#radarPageBody").addEventListener("click", e => {
   if(mode){ radarPeriod = mode.dataset.radarPeriod; radarView=null; etfDivMode=false; etfHoldMode=false; openRadarPage(radarPageCode); return; }
   const zoom = e.target.closest("[data-radar-zoom]");
   if(zoom && !etfDivMode && !etfHoldMode){
-    const st = SCREEN?.stocks.find(x=>x.code===radarPageCode) || etfStock(radarPageCode) || emergingStock(radarPageCode); if(!st) return;
+    const st = (radarPageCode==="TAIEXM"||radarPageCode==="TAIEX") ? taiexStock() : SCREEN?.stocks.find(x=>x.code===radarPageCode) || etfStock(radarPageCode) || emergingStock(radarPageCode); if(!st) return;
     const N = radarRows(st).length;
     if(zoom.dataset.radarZoom==="reset" || !radarView) radarView=null;
     else{
@@ -5541,6 +5561,7 @@ function bindWatchAdd(){
   });
 }
 function renderWatch(){
+  document.querySelectorAll("body > #watchSearchWrap").forEach(w=>w.remove());
   $("#main").innerHTML = taiexKHTML() + `
     <div id="watchSearchWrap" style="margin:14px 2px 10px"><input id="watchSearch" type="search" placeholder="查詢：輸入代號或公司名稱" autocomplete="off" enterkeyhint="search" value="${esc(watchQuery)}" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid #c9a86a;background:#111;color:#fff;font-size:17px;box-sizing:border-box">
     <div id="watchCandidates">${watchCandidatesHTML()}</div></div>

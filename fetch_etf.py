@@ -369,6 +369,8 @@ def _prices_on(day):
             except http.client.IncompleteRead as e:
                 b = e.partial
             s = b.decode("utf-8", "ignore")
+            if f'"date":"{day:%Y%m%d}"' not in s.replace(" ", ""):
+                break  # 櫃買回傳非查詢日（假日/未公布），不用昨日價充數
             for code, close in re.findall(
                     r'\["([0-9A-Z]{4,6})","[^"]*","([\d,]+\.?\d*)"', s):
                 v = _num(close)
@@ -453,7 +455,7 @@ def main():
         old = {}
     for r in rows:
         for k, v in (old.get(r["code"]) or {}).items():
-            if r.get(k) is None:
+            if r.get(k) in (None, []) and v:
                 r[k] = v
     try:
         enrich_basic(rows, old)
