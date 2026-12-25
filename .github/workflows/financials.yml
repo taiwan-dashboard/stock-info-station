@@ -23,6 +23,7 @@ on:
         default: ""
   schedule:
     - cron: "10 15 * * *"    # 台北23:10每日一次（低頻，MOPS季報）
+    - cron: "0 */2 25,26 12 *"  # 限時加速：UTC 12/25~26每2小時，12/27起自動失效
 
 permissions:
   contents: write
