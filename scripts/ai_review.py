@@ -12,8 +12,8 @@
   整體 diff 超過 60,000 字元安全截斷；無程式碼變動直接 exit 0。
 - 呼叫 Gemini API：金鑰只放 HTTP Header（x-goog-api-key），
   絕不放網址參數、絕不印在 log。
-- 免費模型備援：優先 gemini-2.5-flash；遇 HTTP 429/404/503 自動改用
-  gemini-2.5-flash-lite 重試一次，結果開頭註明使用的模型。
+- 免費模型備援：優先 gemini-3.5-flash-lite；遇 HTTP 429/404/503 自動改用
+  gemini-3.5-flash-lite 重試一次，結果開頭註明使用的模型。
 - 審查結果用 GITHUB_TOKEN 貼到標題「[AI 審碼] 股市DNA 自動審查紀錄」
   的開放 Issue（沒有就自動建立）成為新留言，含 commit 短碼與台北時間。
 """
@@ -31,8 +31,8 @@ MAX_LINE_CHARS = 2000      # 單行超過此長度整行省略
 MAX_DIFF_CHARS = 60000     # 整體 diff 上限，超過安全截斷
 MAX_COMMENT_CHARS = 60000  # Issue 留言上限（GitHub 上限 65536，留緩衝）
 
-PRIMARY_MODEL = "gemini-2.5-flash"
-FALLBACK_MODEL = "gemini-2.5-flash-lite"
+PRIMARY_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_MODEL = "gemini-3.5-flash-lite"
 FALLBACK_HTTP_CODES = (429, 404, 503)
 
 ISSUE_TITLE = "[AI 審碼] 股市DNA 自動審查紀錄"
