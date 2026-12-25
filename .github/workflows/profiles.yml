@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: update-data
+  group: update-${{ github.workflow }}
   cancel-in-progress: false
 jobs:
   profiles:
@@ -26,5 +26,5 @@ jobs:
           git add data/profiles.json
           if git diff --cached --quiet; then echo "無變更"; else
             git commit -m "公司簡介更新 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
-            git pull --rebase && git push
+            for i in 1 2 3; do git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep 5; done
           fi

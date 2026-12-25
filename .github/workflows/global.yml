@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-data
+  group: update-${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:
@@ -44,6 +44,5 @@ jobs:
             echo "資料無變更，不 commit"
           else
             git commit -m "全球市場技術分析資料更新 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
-            git pull --rebase
-            git push
+            for i in 1 2 3; do git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep 5; done
           fi

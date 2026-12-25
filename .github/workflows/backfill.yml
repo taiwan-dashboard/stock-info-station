@@ -17,7 +17,7 @@ permissions:
 
 # 與定期更新（update_data.yml）共用同一組，避免兩個 workflow 同時寫 stocks.json 互相覆蓋
 concurrency:
-  group: update-data
+  group: update-stocks
   cancel-in-progress: false
 
 jobs:
@@ -49,6 +49,5 @@ jobs:
             echo "資料無變更（可能已全部補完），不 commit"
           else
             git commit -m "慢速補14季歷史 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
-            git pull --rebase
-            git push
+            for i in 1 2 3; do git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep 5; done
           fi

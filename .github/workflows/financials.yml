@@ -29,7 +29,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-data
+  group: update-${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:
@@ -69,6 +69,5 @@ jobs:
             echo "資料無變更（可能已全部補完），不 commit"
           else
             git commit -m "季報財務副圖分批補齊 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
-            git pull --rebase
-            git push
+            for i in 1 2 3; do git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep 5; done
           fi

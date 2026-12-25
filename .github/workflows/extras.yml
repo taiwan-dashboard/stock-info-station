@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: update-data
+  group: update-extras
   cancel-in-progress: false
 jobs:
   extras:
@@ -32,5 +32,5 @@ jobs:
           git add data/extras.json.gz data/issued_shares.json
           if git diff --cached --quiet; then echo "無變更"; else
             git commit -m "大戶散戶月營收內部人更新 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
-            git pull --rebase && git push
+            for i in 1 2 3; do git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep 5; done
           fi

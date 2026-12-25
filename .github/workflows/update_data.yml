@@ -13,7 +13,7 @@ permissions:
   contents: write           # 允許把更新後的 data/stocks.json commit 回 repo
 
 concurrency:
-  group: update-data
+  group: update-stocks
   cancel-in-progress: false
 
 jobs:
@@ -41,5 +41,5 @@ jobs:
             echo "資料無變更，不 commit"
           else
             git commit -m "更新 data/stocks.json ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
-            git push
+            for i in 1 2 3; do git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep 5; done
           fi
