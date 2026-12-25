@@ -507,6 +507,9 @@ def main():
                  + [c for c in pending if is_waiting(c)])[:args.limit]
         print(f"全市場 {len(index)} 家，已完成 {len(index) - len(pending)} 家，"
               f"待補 {len(pending)} 家，本批 {len(codes)} 家")
+        if not pending:
+            print("已全部補齊，待補清單為空，直接結束（不抓取、不寫檔）")
+            return 0
     else:
         codes = ["2330"] if "2330" in index else []
 
