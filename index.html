@@ -3779,7 +3779,7 @@ function glbPanelHTML(inst){
   const arrow = chg == null || chg === 0 ? "" : (chg > 0 ? "▲" : "▼");
   return `<div class="glb-panel">
     <div style="display:flex;align-items:baseline;column-gap:8px;flex-wrap:wrap">
-      <b style="font-size:18px">${esc(inst.name)}</b>
+      <b style="font-size:18px">${esc(inst.name)}${inst.est?' <span style="font-size:13px;color:#e8d5a8">估算</span>':''}</b>
       <span style="color:${color};font-size:20px;font-weight:800">${glbFmt(last[4], dec)}${inst.unit === "%" ? "%" : ""}</span>
       <span style="color:${color}">${arrow} ${chg == null ? "--" : (chg > 0 ? "+" : "") + glbFmt(chg, dec)}${chgPct == null ? "" : ` (${chgPct > 0 ? "+" : ""}${chgPct.toFixed(2)}%)`}</span>
     </div>

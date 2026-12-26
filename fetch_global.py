@@ -32,8 +32,10 @@
   python3 fetch_global.py --full   # 強制重抓完整歷史
 """
 import argparse
+import calendar
 import json
 import os
+import math
 import re
 import sys
 import time
@@ -251,6 +253,81 @@ TW_VIX_SEED = [
 ]
 
 
+def _txo_expiry(yyyymm):
+    """臺指選擇權月選到期日：該月第三個星期三。"""
+    y, m = int(yyyymm[:4]), int(yyyymm[4:])
+    wed = [d for d in range(1, calendar.monthrange(y, m)[1] + 1)
+           if date(y, m, d).weekday() == 2]
+    return date(y, m, wed[2])
+
+
+def estimate_tw_vix():
+    """官方 VIX 抓不到時的估算：OpenAPI 臺指選擇權結算價 CBOE VIX 公式。
+
+    近月＋次近月（月選、一般時段）各算變異數，再加權插值到 30 天。
+    回傳 (日期, 估算值)；失敗 raise，由呼叫端保留舊值。
+    2026-12-24 實測估算 37.82，官方最後 2026-12-22 為 37.42。
+    """
+    import requests
+    resp = requests.get(
+        "https://openapi.taifex.com.tw/v1/DailyMarketReportOpt", timeout=60)
+    resp.raise_for_status()
+    data = resp.json()
+    txo = [x for x in data if x.get("Contract") == "TXO"
+           and x.get("TradingSession") == "一般"
+           and re.fullmatch(r"\d{6}", x.get("ContractMonth(Week)", ""))]
+    if not txo:
+        raise ValueError("OpenAPI 無臺指選擇權月選資料")
+    asof_raw = max(x["Date"] for x in txo)
+    asof = date(int(asof_raw[:4]), int(asof_raw[4:6]), int(asof_raw[6:]))
+    months = sorted({x["ContractMonth(Week)"] for x in txo
+                     if (_txo_expiry(x["ContractMonth(Week)"]) - asof).days >= 7})
+    if len(months) < 2:
+        raise ValueError("臺指選擇權月選不足兩月")
+    terms = []
+    for month in months[:2]:
+        rows = [x for x in txo if x["ContractMonth(Week)"] == month]
+        def prices(cp):
+            out = {}
+            for x in rows:
+                if x.get("CallPut") != cp:
+                    continue
+                try:
+                    out[float(x["StrikePrice"])] = float(x["SettlementPrice"])
+                except (ValueError, TypeError):
+                    continue
+            return out
+        calls, puts = prices("買權"), prices("賣權")
+        strikes = sorted(set(calls) & set(puts))
+        if len(strikes) < 5:
+            raise ValueError(f"{month} 履約價不足")
+        k_min = min(strikes, key=lambda k: abs(calls[k] - puts[k]))
+        forward = k_min + (calls[k_min] - puts[k_min])  # 利率近似 0
+        k0 = max(k for k in strikes if k <= forward)
+        total = 0.0
+        for i, k in enumerate(strikes):
+            if i == 0:
+                dk = strikes[1] - strikes[0]
+            elif i == len(strikes) - 1:
+                dk = strikes[-1] - strikes[-2]
+            else:
+                dk = (strikes[i + 1] - strikes[i - 1]) / 2
+            q = calls[k] if k > k0 else puts[k] if k < k0 else (calls[k] + puts[k]) / 2
+            if q > 0:
+                total += dk / (k * k) * q
+        t = (_txo_expiry(month) - asof).days / 365
+        var = 2 / t * total - (1 / t) * (forward / k0 - 1) ** 2
+        terms.append((t, var))
+    (t1, v1), (t2, v2) = terms
+    if t1 * 365 >= 30:
+        vix = 100 * math.sqrt(max(v1, 0))
+    else:
+        w1 = (t2 * 365 - 30) / (t2 * 365 - t1 * 365)
+        w2 = (30 - t1 * 365) / (t2 * 365 - t1 * 365)
+        vix = 100 * math.sqrt(max((t1 * v1 * w1 + t2 * v2 * w2) / (30 / 365), 0))
+    return asof.isoformat(), round(vix, 2)
+
+
 def fetch_tw_vix(existing_rows):
     """期交所台灣 VIX：種子日K（2026-09–11）＋每月收盤檔＋當月盤中檔。
 
@@ -296,6 +373,7 @@ def fetch_tw_vix(existing_rows):
                 old = rows.get(dt)
                 if old and old[1] is not None:
                     old[4] = close  # 已有盤中開高低，只校正收盤
+                    del old[6:]  # 官方值覆蓋估算標記
                 else:
                     rows[dt] = [dt, None, None, None, close, 0]
     if not rows:
@@ -325,6 +403,13 @@ def fetch_tw_vix(existing_rows):
                 continue
             if vals:
                 rows[dt] = [dt, vals[0], max(vals), min(vals), vals[-1], 0]
+    try:
+        est_date, est_val = estimate_tw_vix()
+        official = [d for d in rows if len(rows[d]) < 7]
+        if not official or est_date > max(official):
+            rows[est_date] = [est_date, None, None, None, est_val, 0, 1]
+    except Exception as e:  # noqa: BLE001 - 估算失敗保留舊值
+        print(f"台灣 VIX 估算失敗，保留舊值：{e}", file=sys.stderr)
     return [rows[d] for d in sorted(rows) if d >= "2026-09-01"]
 
 
@@ -451,10 +536,13 @@ def main():
     for key in ORDER:
         name, sub, unit, decimals, source = META[key]
         rows = fresh.get(key, [])
-        instruments.append({
+        inst = {
             "key": key, "name": name, "sub": sub, "unit": unit,
             "decimals": decimals, "source": source, "rows": rows,
-        })
+        }
+        if key == "twVix" and rows and len(rows[-1]) > 6:
+            inst["est"] = True  # 最後一筆為選擇權自算估算，非官方值
+        instruments.append(inst)
         if rows:
             last, prev = rows[-1], rows[-2] if len(rows) > 1 else None
             chg = (last[4] - prev[4]) if prev else None
@@ -469,7 +557,7 @@ def main():
             "updated_at": datetime.now(TAIPEI).isoformat(timespec="seconds"),
             "source": ("美國VIX/美元指數/新台幣/黃金/原油/銅：Yahoo Finance 日線；"
                        "台灣VIX：期交所臺指選擇權波動率指數，自 2026-09-01 起"
-                       "盤中檔逐日累積日K開高低收、每月收盤檔校正收盤；"
+                       "盤中檔逐日累積日K開高低收、每月收盤檔校正收盤，官方抓不到時以選擇權結算價估算並標記；"
                        "一年期美債：美國財政部每日"
                        "殖利率曲線 BC_1YEAR，殖利率線不畫假K。"),
             "errors": errors[-20:],
