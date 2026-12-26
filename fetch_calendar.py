@@ -57,25 +57,28 @@ def fetch_taiwan():
             except Exception:
                 t = None
         if t is None: continue
-        i = t.find("var VueData = ")
-        if i < 0: continue
-        d, _ = json.JSONDecoder().raw_decode(t[i + 14:])
-        base_y, base_m = d["year"] + 1911, d["month"]  # timedatas[0] 為 year/month 當月
-        for it in d["list"]:
-            name = it.get("name") or ""
-            if not TW_IMPORTANT.search(name): continue
-            title = next((s for p, s in TW_SHORT if re.search(p, name)), name)
-            for idx, cells in enumerate(it.get("timedatas") or []):
-                y = base_y + (base_m - 1 + idx) // 12
-                m = (base_m - 1 + idx) % 12 + 1
-                for c in cells or []:
-                    try: dd = date(y, m, int(c["date"]))
-                    except Exception: continue
-                    if in_range(dd):
-                        rows.append({"date": dd.isoformat(), "time": c.get("time") or "",
-                                     "region": "台灣", "kind": "經濟", "title": title,
-                                     "source": it.get("DeptName") or "預告發布時間表",
-                                     "note": (c.get("notice") or "").strip("()")})
+        try:  # 單部門解析異常不丟整組台灣事件
+            i = t.find("var VueData = ")
+            if i < 0: continue
+            d, _ = json.JSONDecoder().raw_decode(t[i + 14:])
+            base_y, base_m = d["year"] + 1911, d["month"]  # timedatas[0] 為 year/month 當月
+            for it in d["list"]:
+                name = it.get("name") or ""
+                if not TW_IMPORTANT.search(name): continue
+                title = next((s for p, s in TW_SHORT if re.search(p, name)), name)
+                for idx, cells in enumerate(it.get("timedatas") or []):
+                    y = base_y + (base_m - 1 + idx) // 12
+                    m = (base_m - 1 + idx) % 12 + 1
+                    for c in cells or []:
+                        try: dd = date(y, m, int(c["date"]))
+                        except Exception: continue
+                        if in_range(dd):
+                            rows.append({"date": dd.isoformat(), "time": c.get("time") or "",
+                                         "region": "台灣", "kind": "經濟", "title": title,
+                                         "source": it.get("DeptName") or "預告發布時間表",
+                                         "note": (c.get("notice") or "").strip("()")})
+        except Exception:
+            continue
     return rows
 
 # ---------- 美國 Census ----------

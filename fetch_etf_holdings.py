@@ -18,13 +18,14 @@ import urllib.parse
 import urllib.request
 import http.cookiejar
 import subprocess
+import tempfile
 import threading
 _CTBC_LOCK = threading.Lock()
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = pathlib.Path(__file__).resolve().parent
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-TODAY = dt.date.today()
+TODAY = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()  # 台北日期（runner為UTC）
 CODE_NAME = {}
 
 
@@ -337,15 +338,23 @@ def ezmoney(code):
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
 
     def fetch(fc):
+        # 每執行緒獨立 cookie 檔，避免平行抓取互相覆寫
+        fd, cookie_path = tempfile.mkstemp(prefix=f"ezmoney_{threading.get_ident()}_", suffix=".txt")
         try:
+            import os; os.close(fd)
             out = subprocess.run(
                 ["curl", "-s", "-m", "25", "-A", UA["User-Agent"],
-                 "-c", "/tmp/ezmoney_cookies.txt", "-b", "/tmp/ezmoney_cookies.txt",
+                 "-c", cookie_path, "-b", cookie_path,
                  "-L", f"https://www.ezmoney.com.tw/ETF/Fund/Info?FundCode={fc}"],
                 capture_output=True, timeout=30)
             return out.stdout.decode("utf-8", "ignore")
         except Exception:
             return ""
+        finally:
+            try:
+                import os; os.unlink(cookie_path)
+            except OSError:
+                pass
 
     if _uni_map is None:
         _uni_map = {}
@@ -596,8 +605,12 @@ def main():
         by_issuer.setdefault(label, [0, 0])
         by_issuer[label][1] += 1
         if r["code"] in ok:
-            r["holdings"], r["holdingsDate"] = ok[r["code"]]
-            by_issuer[label][0] += 1
+            new_h, new_date = ok[r["code"]]
+            # 舊日期不覆寫較新的持股
+            if not r.get("holdings") or not new_date or not r.get("holdingsDate") \
+                    or new_date >= r["holdingsDate"]:
+                r["holdings"], r["holdingsDate"] = new_h, new_date
+                by_issuer[label][0] += 1
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     print(f"成分股更新 {len(ok)}/{len(rows)} 檔")
     for k, (a, b) in sorted(by_issuer.items(), key=lambda x: -x[1][1]):

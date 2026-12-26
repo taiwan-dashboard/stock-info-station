@@ -93,12 +93,12 @@ def fetch_one(etf):
             for t, o, h, l, c, v in zip(rd["timestamp"], q["open"], q["high"], q["low"], q["close"], q["volume"]):
                 if None in (o, h, l, c):
                     continue
-                bars.append([dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%d"),
+                bars.append([dt.datetime.fromtimestamp(t, dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d"),
                              round(o, 2), round(h, 2), round(l, 2), round(c, 2), int((v or 0) / 1000)])
             bars = bars[-750:]
         except Exception:
             bars = []
-        div_list = sorted([[dt.datetime.fromtimestamp(v["date"], dt.timezone.utc).strftime("%Y-%m-%d"), round(v["amount"], 3)] for v in divs.values()])
+        div_list = sorted([[dt.datetime.fromtimestamp(v["date"], dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d"), round(v["amount"], 3)] for v in divs.values()])
         return {**etf, "divs": div_list, "bars": bars, "price": round(price, 2),
                 "chgPct": round(chg_pct, 2) if chg_pct is not None else None,
                 "yield12": round(yield12, 2), "freq": freq,

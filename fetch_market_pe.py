@@ -117,7 +117,9 @@ def main():
     if OUT.exists():
         try:
             for d, c in json.loads(OUT.read_text()).get("weekly", []):
-                weekly[d] = [d, c]
+                dd = datetime.date.fromisoformat(d)
+                monday = dd - datetime.timedelta(days=dd.weekday())
+                weekly[monday.isoformat()] = [d, c]
         except Exception:
             pass
     latest_ym = yms[-1]

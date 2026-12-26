@@ -175,7 +175,7 @@ def main():
     # 保留舊的經營項目/股數，估值每班重抓
     for code, pr in profiles.items():
         o = old.get(code, {})
-        for k in ("business", "shares"):
+        for k in ("business", "shares", "pe", "yield", "pb", "valDate"):
             if o.get(k) and not pr.get(k):
                 pr[k] = o[k]
     # 發行股數（市值用）：issued_shares.json
@@ -224,15 +224,19 @@ def main():
         for r in val:
             pr = profiles.get(clean(r.get("Code")))
             if pr:
-                pr["pe"], pr["yield"], pr["pb"] = num(r.get("PEratio")), num(r.get("DividendYield")), num(r.get("PBratio"))
-                pr["valDate"] = clean(r.get("Date"))
+                for k, v in (("pe", num(r.get("PEratio"))), ("yield", num(r.get("DividendYield"))),
+                             ("pb", num(r.get("PBratio")))):
+                    if v is not None: pr[k] = v  # 抓不到不清舊值
+                if clean(r.get("Date")): pr["valDate"] = clean(r.get("Date"))
     val = get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis")
     if val:
         for r in val:
             pr = profiles.get(clean(r.get("SecuritiesCompanyCode")))
             if pr:
-                pr["pe"], pr["yield"], pr["pb"] = num(r.get("PriceEarningRatio")), num(r.get("YieldRatio")), num(r.get("PriceBookRatio"))
-                pr["valDate"] = clean(r.get("Date"))
+                for k, v in (("pe", num(r.get("PriceEarningRatio"))), ("yield", num(r.get("YieldRatio"))),
+                             ("pb", num(r.get("PriceBookRatio")))):
+                    if v is not None: pr[k] = v
+                if clean(r.get("Date")): pr["valDate"] = clean(r.get("Date"))
     if len(profiles) < 1000:
         print("資料太少，保留舊檔不寫入", len(profiles))
         return

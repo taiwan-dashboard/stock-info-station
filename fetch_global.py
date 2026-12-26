@@ -335,12 +335,15 @@ def fetch_us2y(existing_rows, full):
     for year in years:
         url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
                f"pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value={year}")
-        text = fetch_bytes(url, timeout=60, headers={"Accept": "application/xml"}).decode(
-            "utf-8", errors="replace")
+        try:
+            text = fetch_bytes(url, timeout=60, headers={"Accept": "application/xml"}).decode(
+                "utf-8", errors="replace")
+        except Exception:  # noqa: BLE001 - 單年失敗保留舊值，不整組停更
+            continue
         found = 0
         for entry in text.split("<entry>")[1:]:
             dm = re.search(r"<d:NEW_DATE[^>]*>(\d{4}-\d{2}-\d{2})", entry)
-            vm = re.search(r"<d:BC_1YEAR[^>]*>([\d.]+)</d:BC_1YEAR>", entry)
+            vm = re.search(r"<d:BC_1YEAR[^>]*>(-?[\d.]+)</d:BC_1YEAR>", entry)
             if dm and vm:
                 y = float(vm.group(1))
                 old_row = rows.get(dm.group(1))
@@ -349,8 +352,7 @@ def fetch_us2y(existing_rows, full):
                 else:
                     rows[dm.group(1)] = [dm.group(1), None, None, None, y, 0]
                 found += 1
-        if not found:
-            raise ValueError(f"財政部 {year} BC_1YEAR 無資料")
+        # 單年無資料（年初尚未公布等）跳過，保留舊值
     if not rows:
         raise ValueError("財政部 BC_1YEAR 無資料")
     # 美國實質利率（財政部實質殖利率曲線僅5年起，取TC_5YEAR）併入第7欄
@@ -364,7 +366,7 @@ def fetch_us2y(existing_rows, full):
                 "utf-8", errors="replace")
             for entry in rtext.split("<entry>")[1:]:
                 dm = re.search(r"<d:NEW_DATE[^>]*>(\d{4}-\d{2}-\d{2})", entry)
-                vm = re.search(r"<d:TC_5YEAR[^>]*>([\d.]+)</d:TC_5YEAR>", entry)
+                vm = re.search(r"<d:TC_5YEAR[^>]*>(-?[\d.]+)</d:TC_5YEAR>", entry)
                 if dm and vm and dm.group(1) in rows:
                     r = rows[dm.group(1)]
                     while len(r) < 7:

@@ -261,7 +261,7 @@ def inst_latest(d):
             if re.fullmatch(r"[1-9]\d{3}",code):
                 out[code]=[round((num(r[i]) or 0)/1000) for i in (18,4,10,11)]
     j=get_json(f"https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?date={d:%Y/%m/%d}&type=Daily&sect=AL&response=json")
-    if j and j.get("tables"):
+    if j and j.get("tables") and j.get("date")==f"{d:%Y%m%d}":  # 核對回傳日期，防前日值存成當日
         for r in j["tables"][0].get("data") or []:
             code=str(r[0]).strip()
             # 欄位：外資買賣超4、投信13? 依 fields 動態找
@@ -283,7 +283,7 @@ def margin_latest(d):
                     if re.fullmatch(r"[1-9]\d{3}",code) and len(r)>12:
                         out[code]=[round(num(r[6]) or 0), round(num(r[12]) or 0)]
     j=get_json(f"https://www.tpex.org.tw/www/zh-tw/margin/balance?date={d:%Y/%m/%d}&response=json")
-    if j:
+    if j and j.get("date")==f"{d:%Y%m%d}":
         for t in j.get("tables",[]):
             f=t.get("fields") or []
             if t.get("data") and len(f)>14:
@@ -327,7 +327,7 @@ def sbl_day(d):
             if re.fullmatch(r"[1-9]\d{3}",code) and len(r)>12:
                 out[code]=round((num(r[12]) or 0)/1000)
     j=get_json(f"https://www.tpex.org.tw/www/zh-tw/margin/sbl?date={d:%Y/%m/%d}&response=json")
-    if j and j.get("tables"):
+    if j and j.get("tables") and j.get("date")==f"{d:%Y%m%d}":
         for r in j["tables"][0].get("data") or []:
             code=str(r[0]).strip()
             if re.fullmatch(r"[1-9]\d{3}",code) and len(r)>12:

@@ -18,8 +18,9 @@ def holders():
     text = get("https://smart.tdcc.com.tw/opendata/getOD.ashx?id=1-5").content.decode("utf-8-sig")
     out = {}
     for row in csv.DictReader(io.StringIO(text)):
-        code = row["證券代號"].strip().lstrip("0") or "0"
-        if not re.fullmatch(r"[1-9]\d{3}", code):
+        code = row["證券代號"].strip()
+        # 一般股4碼＋ETF（00開頭，如0050/006208/00878）都收
+        if not re.fullmatch(r"[1-9]\d{3}|00\d{2,4}[A-Z]?", code):
             continue
         lvl = int(row["持股分級"]); pct = float(row["占集保庫存數比例%"] or 0)
         e = out.setdefault(code, {"date": row["資料日期"], "big": 0.0, "retail": 0.0})
@@ -83,12 +84,14 @@ def main():
     h, r, ins = holders(), revenue(), insider(capital, issued)
     for code, e in h.items():
         arr = data.setdefault(code, {}).setdefault("h", [])
-        if not arr or arr[-1][0] != e["date"]:
-            arr.append([e["date"], e["big"], e["retail"]])
+        arr[:] = [x for x in arr if x[0] != e["date"]]  # 同期去重（新值覆蓋）
+        arr.append([e["date"], e["big"], e["retail"]])
+        arr.sort(key=lambda x: x[0])
     for code, e in r.items():
         arr = data.setdefault(code, {}).setdefault("rev", [])
-        if not arr or arr[-1][0] != e["ym"]:
-            arr.append([e["ym"], e["rev"], e["yoy"]])
+        arr[:] = [x for x in arr if x[0] != e["ym"]]
+        arr.append([e["ym"], e["rev"], e["yoy"]])
+        arr.sort(key=lambda x: x[0])
     for code, e in ins.items():
         arr = data.setdefault(code, {}).setdefault("ins", [])
         arr[:] = [x for x in arr if x[0] != e["ym"]]

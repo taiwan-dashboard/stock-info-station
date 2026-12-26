@@ -2161,7 +2161,7 @@ async function fetchIntradayTab(force){
   if(rtDowngraded(win.today)&&win.mode!=="close"&&!force)return;
   rtTabBusy=true;
   try{
-    const needScan=(win.mode==="intraday"||win.mode==="gap")&&(force||Date.now()-rtTabScanAt>=120000||!Object.keys(rtTabQuotes).length);
+    const needScan=(win.mode==="intraday"&&(force||Date.now()-rtTabScanAt>=120000||!Object.keys(rtTabQuotes).length))||(win.mode==="gap"&&!Object.keys(rtTabQuotes).length);
     const jobs=[rtWorkerJSON("index=1").then(d=>{rtTabIndexQuotes=d.indices||{};}).catch(e=>{rtTabError="指數即時查詢失敗，已保留盤後資料";})];
     if(needScan){
       const stocks=(SCREEN?.stocks||[]).filter(x=>x.market==="上市"||x.market==="上櫃");
@@ -2181,7 +2181,7 @@ async function fetchIntradayTab(force){
     if(settled.every(x=>x.status==="rejected"))throw settled[0].reason;
     const rows=Object.values(rtTabQuotes);
     if(rows.length&&!rows.some(q=>q.date===win.today&&q.is_today!==false)){
-      if(win.mode==="intraday"&&win.mins>=545){downgradedDate=win.today;REALTIME_CONFIRMED_DATE=null;rtTabError="即時源日期非今日（休市或未開盤），已顯示盤後排行";}
+      if((win.mode==="intraday"&&win.mins>=545)||win.mode==="gap"){downgradedDate=win.today;REALTIME_CONFIRMED_DATE=null;rtTabError="即時源日期非今日（休市或未開盤），已顯示盤後排行";}
     }else if(rows.some(q=>q.date===win.today&&q.is_today!==false)){REALTIME_CONFIRMED_DATE=win.today;}
     rtTabAt=taipeiClock().now.toLocaleTimeString("zh-TW",{hour12:false});
     rtTabPushSeries();renderDataStatus();updateIntradayTabDOM();
@@ -5485,7 +5485,7 @@ function closePePage(fromPopState){
   window.scrollTo(0, peListScrollY);
   if(!fromPopState && pePageHistoryPushed){
     pePageHistoryPushed = false;
-    history.back();
+    suppressPopstate=true; history.back(); setTimeout(()=>{suppressPopstate=false;},300);
   } else {
     pePageHistoryPushed = false;
   }
@@ -5913,7 +5913,7 @@ function closeWatchPage(fromPopState){
   window.scrollTo(0, watchListScrollY);
   if(!fromPopState && watchPageHistoryPushed){
     watchPageHistoryPushed = false;
-    history.back();
+    suppressPopstate=true; history.back(); setTimeout(()=>{suppressPopstate=false;},300);
   } else {
     watchPageHistoryPushed = false;
   }
@@ -5965,7 +5965,7 @@ function closeSheet(fromPopState){
   window.scrollTo(0, sheetScrollY);
   if(!fromPopState && sheetHistoryPushed){
     sheetHistoryPushed = false;
-    history.back();
+    suppressPopstate=true; history.back(); setTimeout(()=>{suppressPopstate=false;},300);
   } else {
     sheetHistoryPushed = false;
   }

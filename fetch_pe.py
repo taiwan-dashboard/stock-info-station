@@ -600,7 +600,9 @@ def refresh_latest_eps(data, index, limit, interval, now):
     end_year, end_season = latest_expected_quarter(now)
     label = f"{end_season}Q{end_year % 100:02d}"
     todo = [c for c, v in sorted(data["companies"].items())
-            if not v.get("eps") or v["eps"][-1]["quarter"] != label][:limit]
+            if (not v.get("eps") or v["eps"][-1]["quarter"] != label)
+            # 興櫃僅申報半年報/年報，Q1/Q3 無財報，跳過免佔佇列名額
+            and not (end_season in (1, 3) and v.get("market") == "興櫃")][:limit]
     print(f"EPS 最新季 {label}：缺 {len(todo)} 家（本次上限 {limit}）")
     ok = none_count = failed_count = 0
     for code in todo:
