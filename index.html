@@ -2084,7 +2084,7 @@ function rtHotHTML(){
     <div class="rt-hot-price ${c}"><span class="${limitCls(r.pct,r.market).trim()}">${fmt(r.price)}</span></div><div class="rt-hot-chg ${rtTabCat==="fiveMin"?cls(r.pct5):c}">${rtTabCat==="volRatio"?`${r.volRatio}倍<br><span style="font-size:12px">日 ${r.pct>0?"+":""}${r.pct}%</span>`:rtTabCat==="fiveMin"?`${r.hotScore}分<br><span style="font-size:12px">5分 ${r.pct5>0?"+":""}${r.pct5}%</span>`:`${r.chg>0?"▲ +":r.chg<0?"▼ ":""}${r.chg}<br>${r.pct>0?"+":""}${r.pct}%`}</div><div>${rtSparkHTML(r)}</div></div>`;}).join("");
   return `<div class="rt-tab-head"><b>熱股排行</b><span style="flex:1"></span><span class="meta">${live?"盤中 "+esc(rtTabAt||""):"盤後 "+esc(String(SCREEN?.meta?.date||"").slice(5).replace("-","/"))}</span></div>
     <div class="rt-tab-cats">${cats}</div><div class="rt-hot-row" style="padding:4px 2px;color:#9a8f74;font-size:13.5px;font-weight:600"><div></div><div>公司</div><div style="text-align:right">股價</div><div style="text-align:right">${rtTabCat==="fiveMin"?"分數":rtTabCat==="volRatio"?"量比":"%"}</div><div style="text-align:right">即時走勢</div></div>${body||`<div class="empty">${rtTabCat==="fiveMin"?"累積中，盤中停留約5分鐘後顯示":"目前沒有符合的股票"}</div>`}${rtTabCat==="fiveMin"&&IS_PREVIEW&&!live?`<div class="meta">預覽示意：分數以當日漲跌推估，正式版盤中累積後為真實評分。</div>`:""}
-    <div class="meta">上市櫃1,988家；盤中停留此頁每2分鐘全掃、前20名每10秒更新，離開即停止。右邊小線從打開分頁後累積。</div>`;
+    <div class="meta">上市櫃1,988家；盤中停留此頁每2分鐘全掃、前100名顯示，離開即停止。右邊小線從打開分頁後累積。</div>`;
 }
 
 let rtJkData=null,rtJkSeries={},rtJkTimer=null,rtJkAt="";
@@ -4039,7 +4039,7 @@ function usStocksHTML(){
       return `<line x1="${x}" x2="${x}" y1="${Y(b[1])}" y2="${Y(b[2])}" stroke="${c}"/><rect x="${x-bw/2}" y="${Y(Math.max(b[0],b[3]))}" width="${bw}" height="${Math.max(1,Math.abs(Y(b[0])-Y(b[3])))}" fill="${c}"/><rect x="${x-bw/2}" y="${64-b[4]/vmax*14}" width="${bw}" height="${b[4]/vmax*14}" fill="${c}" opacity=".85"/>`; }).join("");
     return `<div data-usstock="${esc(r.code)}" style="display:flex;align-items:center;padding:12px 10px;border-bottom:1px solid #2a2416;cursor:pointer">
       <span style="width:36%"><span><b style="font-size:19px">${esc(r.code)}</b><br><span style="color:#cbbd97;font-size:15px">${esc(r.name)}</span></span></span>
-      <span style="width:16%;text-align:right;font-size:19px;color:${col}"><span class="${limitCls(r.chgPct).trim()}">${r.price.toFixed(2)}</span></span>
+      <span style="width:16%;text-align:right;font-size:19px;color:${col}"><span class="">${r.price.toFixed(2)}</span></span>
       <span style="width:14%;text-align:right;color:${col};font-size:15px">${r.chgPct>0?"+":""}${r.chgPct.toFixed(2)}%</span>
       ${usStockKind==="adr"?(()=>{const a=adrPrem[r.code];
         return `<span style="width:15%;text-align:right;font-size:16px;font-weight:800;color:${a?.premium==null?"#9aa7bd":a.premium>=0?"#ff5a5a":"#2ecc71"}">${a?.premium==null?"--":(a.premium>=0?"+":"")+a.premium.toFixed(2)+"%"}</span>`;})():""}
