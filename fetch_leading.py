@@ -16,6 +16,7 @@
 import argparse
 import csv
 import http.client
+import zipfile
 import io
 import json
 import os
@@ -504,6 +505,203 @@ def fetch_yield_curve(old):
     return curve
 
 
+
+def fetch_tw_leading(old):
+    """國發會景氣指標（data.gov.tw 資料集6099 ZIP，月更新）。
+    列：[年月,領先綜合,不含趨勢,外銷訂單動向,M1B百萬元,股價指數,受僱員工淨進入率%,
+    建築物開工千㎡,名目半導體設備進口百萬元,燈號,分數,製造業營業氣候測驗點(ZIP未提供=None)]"""
+    meta = json.loads(fetch_bytes("https://data.gov.tw/api/v2/rest/dataset/6099",
+                                  timeout=40).decode("utf-8", errors="replace"))
+    url = meta["result"]["distribution"][0]["resourceDownloadUrl"]
+    z = zipfile.ZipFile(io.BytesIO(fetch_bytes(url, timeout=60)))
+    def read_csv(name):
+        text = z.read(name).decode("utf-8-sig", errors="replace")
+        return list(csv.DictReader(io.StringIO(text)))
+    comp = {r["Date"]: r for r in read_csv("領先指標構成項目.csv")}
+    light = {r["Date"]: r for r in read_csv("景氣指標與燈號.csv")}
+    def col(r, prefix):
+        for k, v in r.items():
+            if k.startswith(prefix):
+                return num(v)
+        return None
+    rows = []
+    for ym in sorted(set(comp) & set(light)):
+        if len(ym) != 6 or not ym.isdigit():
+            continue
+        c, l = comp[ym], light[ym]
+        rows.append([f"{ym[:4]}-{ym[4:]}",
+                     col(l, "領先指標綜合指數"), col(l, "領先指標不含趨勢指數"),
+                     col(c, "外銷訂單動向指數"), col(c, "貨幣總計數M1B"),
+                     col(c, "股價指數"), col(c, "工業及服務業受僱員工淨進入率"),
+                     col(c, "建築物開工樓地板面積"), col(c, "名目半導體設備進口"),
+                     (l.get("景氣對策信號") or "").strip() or None,
+                     col(l, "景氣對策信號綜合分數"), None])
+    rows = [r for r in rows if r[1] is not None][-240:]
+    if len(rows) < 24:
+        raise ValueError(f"國發會領先指標筆數太少 {len(rows)}")
+    print(f"台灣領先指標 {len(rows)} 筆，最新 {rows[-1]}")
+    return rows
+
+
+def fred_csv(code, start="2016-01-01"):
+    """FRED 免金鑰 csv -> [[date,val]]；本機IP曾被tar pit，短逾時失敗保留舊值。"""
+    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={code}&cosd={start}"
+    text = fetch_bytes(url, timeout=25, tries=2).decode("utf-8", errors="replace")
+    rows = []
+    for r in csv.reader(io.StringIO(text)):
+        if len(r) >= 2 and len(r[0]) == 10 and r[0][4] == "-":
+            v = num(r[1])
+            if v is not None:
+                rows.append([r[0], v])
+    if len(rows) < 12:
+        raise ValueError(f"FRED {code} 筆數太少 {len(rows)}")
+    return rows[-240:]
+
+
+def bls_hours():
+    today = datetime.now(TAIPEI).date()
+    url = ("https://api.bls.gov/publicAPI/v2/timeseries/data/CES3000000002"
+           f"?startyear={today.year - 9}&endyear={today.year}")
+    d = json.loads(fetch_bytes(url, timeout=40).decode("utf-8", errors="replace"))
+    rows = []
+    for r in d["Results"]["series"][0]["data"]:
+        if r["period"].startswith("M") and r["period"] != "M13":
+            v = num(r["value"])
+            if v is not None:
+                rows.append([f"{r['year']}-{r['period'][1:]}-01", v])
+    rows.sort()
+    if len(rows) < 24:
+        raise ValueError("BLS 工時筆數太少")
+    return rows
+
+
+def michigan_ics():
+    text = fetch_bytes("https://www.sca.isr.umich.edu/files/tbmics.csv",
+                       timeout=40).decode("utf-8", errors="replace")
+    months = {m: i + 1 for i, m in enumerate(
+        ["January", "February", "March", "April", "May", "June", "July",
+         "August", "September", "October", "November", "December"])}
+    rows = []
+    for r in csv.reader(io.StringIO(text)):
+        if len(r) >= 3 and r[0] in months and r[1].isdigit():
+            v = num(r[2])
+            if v is not None:
+                rows.append([f"{r[1]}-{months[r[0]]:02d}-01", v])
+    rows.sort()
+    if len(rows) < 24:
+        raise ValueError("密大信心筆數太少")
+    return rows[-240:]
+
+
+def sp500_monthly():
+    url = ("https://query2.finance.yahoo.com/v8/finance/chart/%5EGSPC"
+           "?range=10y&interval=1mo")
+    d = json.loads(fetch_bytes(url, timeout=40).decode("utf-8", errors="replace"))
+    res = d["chart"]["result"][0]
+    rows = []
+    for t, c in zip(res["timestamp"], res["indicators"]["quote"][0]["close"]):
+        if c:
+            dt = datetime.fromtimestamp(t, timezone.utc)
+            rows.append([dt.strftime("%Y-%m-01"), round(c, 2)])
+    # 最後一筆為當月即時值，日期標當月
+    if len(rows) < 24:
+        raise ValueError("S&P500 筆數太少")
+    return rows
+
+
+def spread_10y_ff():
+    """10年期公債殖利率月均（財政部）- 有效聯邦基金利率月均（紐約聯準）。"""
+    today = datetime.now(TAIPEI).date()
+    t10 = {}
+    for year in range(today.year - 9, today.year + 1):
+        url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+               f"pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value={year}")
+        try:
+            text = fetch_bytes(url, timeout=60,
+                               headers={"Accept": "application/xml"}).decode("utf-8", errors="replace")
+        except Exception as e:  # noqa: BLE001
+            print(f"利差財政部 {year} 失敗跳過：{e}")
+            continue
+        for entry in text.split("<entry>")[1:]:
+            dm = re.search(r"<d:NEW_DATE[^>]*>(\d{4}-\d{2})-\d{2}", entry)
+            vm = re.search(r"<d:BC_10YEAR[^>]*>([\d.]+)</d:BC_10YEAR>", entry)
+            if dm and vm:
+                t10.setdefault(dm.group(1), []).append(float(vm.group(1)))
+    effr_url = ("https://markets.newyorkfed.org/api/rates/unsecured/effr/search.json"
+                f"?startDate={today.year - 9}-01-01&endDate={today.isoformat()}")
+    d = json.loads(fetch_bytes(effr_url, timeout=60).decode("utf-8", errors="replace"))
+    ff = {}
+    for r in d.get("refRates", []):
+        ff.setdefault(r["effectiveDate"][:7], []).append(float(r["percentRate"]))
+    rows = []
+    for ym in sorted(set(t10) & set(ff)):
+        rows.append([ym + "-01",
+                     round(sum(t10[ym]) / len(t10[ym]) - sum(ff[ym]) / len(ff[ym]), 3)])
+    if len(rows) < 24:
+        raise ValueError(f"利差筆數太少 {len(rows)}")
+    return rows
+
+
+
+def fetch_yield_lines(old):
+    """五線：EFFR + 美債3月/2年/10年/30年日殖利率（財政部XML+紐約聯準）。"""
+    today = datetime.now(TAIPEI).date()
+    treas = {}
+    for year in range(today.year - 4, today.year + 1):
+        url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+               f"pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value={year}")
+        try:
+            text = fetch_bytes(url, timeout=60, headers={"Accept": "application/xml"}).decode("utf-8", errors="replace")
+        except Exception as e:
+            print(f"五線財政部 {year} 失敗跳過：{e}"); continue
+        for entry in text.split("<entry>")[1:]:
+            dm = re.search(r"<d:NEW_DATE[^>]*>(\d{4}-\d{2}-\d{2})", entry)
+            if not dm: continue
+            vals = []
+            for tag in ("BC_3MONTH", "BC_2YEAR", "BC_10YEAR", "BC_30YEAR"):
+                vm = re.search(rf"<d:{tag}[^>]*>([\d.]+)</d:{tag}>", entry)
+                vals.append(float(vm.group(1)) if vm else None)
+            if any(v is not None for v in vals):
+                treas[dm.group(1)] = vals
+    effr_url = ("https://markets.newyorkfed.org/api/rates/unsecured/effr/search.json"
+                f"?startDate={today.year - 4}-01-01&endDate={today.isoformat()}")
+    d = json.loads(fetch_bytes(effr_url, timeout=60).decode("utf-8", errors="replace"))
+    effr = {r["effectiveDate"]: float(r["percentRate"]) for r in d.get("refRates", [])}
+    rows, last_effr = [], None
+    for date in sorted(treas):
+        # EFFR 落後數日，往前找最近值
+        cand = [v for k, v in effr.items() if k <= date]
+        if cand: last_effr = effr[max(k for k in effr if k <= date)]
+        rows.append([date, last_effr] + treas[date])
+    rows = [r for r in rows if r[1] is not None]
+    if len(rows) < 100:
+        raise ValueError(f"五線筆數太少 {len(rows)}")
+    print(f"五線 {len(rows)} 筆，最新 {rows[-1]}")
+    return rows
+
+def fetch_us_lei(old):
+    """美國 LEI 10 項構成；ISM新訂單/領先信用指數無公開程式來源，留空顯示--。"""
+    out = dict(old.get("usLeiItems") or {})
+    jobs = (("hours", bls_hours),
+            ("claims", lambda: fred_csv("IC4WSA")),
+            ("ordersConsumer", lambda: fred_csv("ACOGNO")),
+            ("ordersCapital", lambda: fred_csv("NEWORDER")),
+            ("permits", lambda: fred_csv("PERMIT")),
+            ("sp500", sp500_monthly),
+            ("spread", spread_10y_ff),
+            ("consumer", michigan_ics))
+    for key, fn in jobs:
+        try:
+            out[key] = fn()
+            print(f"美國LEI {key} {len(out[key])} 筆，最新 {out[key][-1]}")
+        except Exception as e:  # noqa: BLE001 - 單項失敗保留舊值
+            print(f"美國LEI {key} 失敗保留舊值：{e}")
+            out.setdefault(key, [])
+    out.setdefault("ism", [])
+    out.setdefault("credit", [])
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true", help="夜盤全量回抓近400天")
@@ -524,7 +722,10 @@ def main():
                     ("ewtDiv", lambda: fetch_ewt_div(old)),
                     ("hygLqd", lambda: fetch_ratio(old, "hygLqd", "HYG", "LQD")),
                     ("idxBars", lambda: fetch_idx_bars(old)),
-                    ("yieldCurve", lambda: fetch_yield_curve(old))):
+                    ("yieldCurve", lambda: fetch_yield_curve(old)),
+                    ("twLeading", lambda: fetch_tw_leading(old)),
+                    ("usLeiItems", lambda: fetch_us_lei(old)),
+                    ("yieldLines", lambda: fetch_yield_lines(old))):
         try:
             val = fn()
             if key == "adr":
@@ -539,10 +740,10 @@ def main():
     if not out.get("adr") and not out.get("night"):
         print("主要資料皆無，保留舊檔不覆寫")
         return
-    if len(errors) < 8:  # 全失敗不更新updated，避免假裝剛更新
+    if len(errors) < 10:  # 全失敗不更新updated，避免假裝剛更新
         out["updated"] = datetime.now(TAIPEI).isoformat(timespec="seconds")
     out["source"] = ("ADR/匯率/銅/金：Yahoo Finance 日線；夜盤/選擇權未平倉：期交所；"
-                     "殖利率曲線：美國財政部每日殖利率曲線")
+                     "殖利率曲線：美國財政部每日殖利率曲線；台灣領先指標：國發會開放資料；美國LEI構成：BLS/FRED/Yahoo/密大/紐約聯準")
     out["errors"] = errors
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
