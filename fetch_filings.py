@@ -265,6 +265,8 @@ def main():
     quarter = q_label(roc_year, season)
     current = {c: v for c, v in filed.items() if v["quarter_idx"] == latest_idx}
     print(f"來源成功 {ok_sources}/{len(SOURCES)}，最新一季 {quarter}，已申報 {len(current)} 家")
+    if ok_sources < len(SOURCES) * 0.5:
+        print("來源成功率過低，中止保留舊檔", file=sys.stderr); return 1
 
     # 公司對照（市場／產業／名稱以 stocks.json 為準）
     directory = {}
@@ -277,6 +279,9 @@ def main():
     prev_by_code = {f["code"]: f for f in prev.get("filings", [])}
     same_quarter = prev_meta.get("latest_quarter") == quarter
     first_build = not prev_by_code
+    if prev_by_code and not same_quarter and len(current) < 50:
+        print(f"新季 {quarter} 僅 {len(current)} 家（<50），不整批切換，保留舊季清單", file=sys.stderr)
+        return 0
 
     filings = []
     new_today = []
@@ -307,6 +312,11 @@ def main():
         covered = fill_filing_dates(filings, quarter, roc_year, season,
                                     workers=args.workers)
         print(f"申報日期覆蓋 {covered}/{len(filings)} 家")
+    if same_quarter and prev_by_code and len(filings) < len(prev_by_code) * 0.5:
+        have = {f["code"] for f in filings}
+        merged = [f for c, f in prev_by_code.items() if c not in have]
+        print(f"本季清單異常縮減 {len(filings)}/{len(prev_by_code)}，合併舊清單 {len(merged)} 家")
+        filings += merged
     # 排序：申報日期新到舊、無日期在後，同組依代號
     filings.sort(key=lambda f: (f["filing_date"] is None,
                                 -(int(f["filing_date"].replace("-", "")) if f["filing_date"] else 0),

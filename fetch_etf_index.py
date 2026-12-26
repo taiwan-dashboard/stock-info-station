@@ -221,6 +221,8 @@ def main():
         r["indexName"] = v or None
     have = sum(1 for r in rows if r["indexName"])
     print(f"indexName {have}/{len(rows)}（其餘主動式無追蹤指數或來源未收錄）")
+    if have == 0:
+        print("indexName 全空（來源失敗），不寫回 etf.json/etf_index.json"); return
     etf_path.write_text(json.dumps(data, ensure_ascii=False))
 
     idx_path = BASE / "data" / "etf_index.json"
@@ -248,6 +250,9 @@ def main():
                 indices[name] = h
     covered = sum(1 for r in rows if r["indexName"] in indices)
     print(f"指數歷史 {len(indices)}/{len(uniq)} 個指數，涵蓋ETF {covered}檔")
+    if not indices and old.get("indices"):
+        print("指數歷史全空，保留舊 etf_index.json 不覆寫"); return
+    indices = {**old.get("indices", {}), **indices}  # 缺漏保留舊指數
     out = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
            "tipNames": tip_names, "indices": indices}
     idx_path.write_text(json.dumps(out, ensure_ascii=False))

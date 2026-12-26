@@ -25,14 +25,18 @@ def num(x):
     try: return float(x)
     except ValueError: return None
 
+FETCH_ERROR = [False]  # 最近一次 get_json 是否為連線/HTTP失敗（與非交易日 stat!=OK 區分）
 def get_json(url, tries=3):
     for i in range(tries):
         try:
             r = S.get(url, timeout=30)
-            if r.ok: return r.json()
+            if r.ok:
+                FETCH_ERROR[0] = False
+                return r.json()
         except Exception:
             pass
         time.sleep(1.5 * (i + 1))
+    FETCH_ERROR[0] = True
     return None
 
 def twse_day(d):
@@ -455,10 +459,16 @@ def incremental_screen(args):
         d += datetime.timedelta(days=1)
     day_data = {}   # day -> (tw, tp)
     for day in cand:
-        tw, tp = twse_day(day), tpex_day(day)
+        FETCH_ERROR[0] = False
+        tw = twse_day(day); tw_err = FETCH_ERROR[0]
+        FETCH_ERROR[0] = False
+        tp = tpex_day(day); tp_err = FETCH_ERROR[0]
         if tw and tp:
             day_data[day] = (tw, tp)
             print(day, "上市", len(tw), "上櫃", len(tp), flush=True)
+        elif not tw and not tp and (tw_err or tp_err):
+            print(f"{day} 平日上市+上櫃同時抓取失敗（疑被擋），中止保留舊檔，下一班再補", flush=True)
+            return True
         elif not tw and not tp:
             print(day, "非交易日或尚未公布，略過", flush=True)
         else:
@@ -818,6 +828,11 @@ def main():
         for day,tw,tp in ex.map(fetch_day,cand):
             if tw: results[day]=(tw,tp)
     days=sorted(results)[-args.days:]
+    if not days or not results[days[-1]][1]:
+        print("全量抓取上櫃最新日全滅，中止不覆寫舊檔", flush=True); sys.exit(1)
+    _tp_days=sum(1 for d in days if results[d][1])
+    if _tp_days < len(days)*0.8:
+        print(f"全量上櫃覆蓋不足 {_tp_days}/{len(days)}，中止不覆寫舊檔", flush=True); sys.exit(1)
     series={}
     for day in days:
         tw,tp=results[day]

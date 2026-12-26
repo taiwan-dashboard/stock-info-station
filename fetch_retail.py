@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """阿股達 agdstock.club 逐檔抓散戶(50張以下)持股比例近15週，合併 extras.json h 第三欄。"""
-import json,re,sys,time,pathlib,html
+import json,re,sys,time,pathlib,html,datetime,gzip
 from concurrent.futures import ThreadPoolExecutor
 import requests
 BASE=pathlib.Path(__file__).parent
@@ -19,8 +19,8 @@ def one(code):
                 if len(cells)==7 and re.match(r'\d{2}/\d{2}$',cells[0]) and cells[1].endswith('%') and not cells[1].startswith(('+','-')):
                     pts.append((cells[0],float(cells[1].rstrip('%'))))
             if not pts: return code,None
-            # 年份推算：第一筆為最新（2026），往回月份變大代表跨年
-            out=[]; year=2026; prev_m=13
+            # 年份推算：第一筆為最新（台北今年），往回月份變大代表跨年
+            out=[]; year=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).year; prev_m=13
             for md,v in pts:
                 m=int(md[:2])
                 if m>prev_m: year-=1
@@ -35,7 +35,7 @@ def main():
     extras=json.loads(EX.read_text())
     state=json.loads(STATE.read_text()) if STATE.exists() else {"done":[]}
     done=set(state["done"])
-    screen=json.loads((BASE/"data/screen.json").read_text())
+    _sp=BASE/"data/screen.json"; screen=json.loads(_sp.read_text()) if _sp.exists() else json.loads(gzip.open(str(_sp)+".gz","rt",encoding="utf-8").read())
     codes=[s["code"] for s in screen["stocks"] if s["code"] not in done][:limit]
     print("todo",len(codes),flush=True)
     ok=err=0

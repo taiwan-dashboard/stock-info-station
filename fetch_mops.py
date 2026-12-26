@@ -383,30 +383,42 @@ def backfill_state_path(output):
 
 
 def load_backfill_state(output):
-    """{code: set(已嘗試但無資料的季別 idx)}，避免無申報季別每批重抓、卡住進度。"""
+    """{code: {季別idx: 嘗試日期}}；30天內不重抓，逾30天可重試（申報期限前跑不會永久漏）。
+    舊格式 attempted_no_data（無日期）視為已過期，允許重試一次後改記日期。"""
     path = backfill_state_path(output)
     state = {}
     if os.path.exists(path):
         try:
             with open(path, encoding="utf-8") as f:
-                for code, labels in json.load(f).get("attempted_no_data", {}).items():
-                    idxs = set()
-                    for lb in labels:
-                        parsed = parse_q_label(lb)
-                        if parsed:
-                            idxs.add(q_index(*parsed))
-                    if idxs:
-                        state[code] = idxs
+                raw = json.load(f)
+            for code, items in raw.get("attempted_no_data_dates", {}).items():
+                d = {}
+                for lb, dt in items.items():
+                    parsed = parse_q_label(lb)
+                    if parsed:
+                        d[q_index(*parsed)] = dt
+                if d:
+                    state[code] = d
         except Exception as e:  # noqa: BLE001
             print(f"  [警告] {path} 讀取失敗，視為無紀錄: {e}", file=sys.stderr)
     return state
 
 
+def attempted_fresh(attempted, t, days=30):
+    dt = attempted.get(t)
+    if not dt:
+        return False
+    try:
+        return (datetime.now(TAIPEI).date() - datetime.strptime(dt, "%Y-%m-%d").date()).days < days
+    except Exception:
+        return False
+
+
 def save_backfill_state(output, state):
     path = backfill_state_path(output)
-    data = {"attempted_no_data": {
-        code: [q_label(*q_from_index(i)) for i in sorted(idxs)]
-        for code, idxs in sorted(state.items()) if idxs}}
+    data = {"attempted_no_data_dates": {
+        code: {q_label(*q_from_index(i)): dt for i, dt in sorted(items.items())}
+        for code, items in sorted(state.items()) if items}}
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -499,7 +511,7 @@ def main():
         market_rank = {"上市": 0, "上櫃": 1, "興櫃": 2}
         pending = [c for c in codes
                    if any(t not in histories.get(c, {})
-                          and t not in backfill_state.get(c, set())
+                          and not attempted_fresh(backfill_state.get(c, {}), t)
                           for t in targets_all)]
         pending.sort(key=lambda c: (market_rank.get(companies[c]["market"], 3), c))
         print(f"  14 季待補 {len(pending)} 家，本批取 {min(args.limit, len(pending))} 家")
@@ -516,9 +528,10 @@ def main():
             targets = [latest_idx, latest_idx - 1]
         else:
             targets = [latest_idx]
-        attempted = backfill_state.get(code, set())
+        attempted = backfill_state.get(code, {})
         need = [t for t in targets
-                if args.force or (t not in hist and t not in attempted)]
+                if (args.force or (t not in hist and not attempted_fresh(attempted, t)))
+                and not (companies[code]["market"] == "興櫃" and q_from_index(t)[1] in (1, 3))]  # 興櫃只申報半年/年報，Q1/Q3不查MOPS
         if not need:
             skipped += 1
             continue
@@ -534,8 +547,8 @@ def main():
                     continue
                 time.sleep(args.interval)
                 if result is None and args.backfill:
-                    # 該季無申報資料（興櫃半年報、新上市等）：記下來，之後批次不再重抓
-                    backfill_state.setdefault(code, set()).add(t)
+                    # 該季無申報：記日期，30天後可重試，不永久標記
+                    backfill_state.setdefault(code, {})[t] = datetime.now(TAIPEI).strftime("%Y-%m-%d")
                 if result is None:
                     if t == latest_idx and not args.backfill:
                         # 最新季未申報：往前一季試，至少有最近一季

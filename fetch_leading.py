@@ -72,13 +72,20 @@ def fetch_bytes(url, timeout=60, tries=4, headers=None):
     raise last
 
 
-def yahoo_closes(symbol, rng="5y"):
-    """Yahoo 日線收盤 -> {date: close}"""
+def yahoo_closes(symbol, rng="5y", adj=False):
+    """Yahoo 日線收盤 -> {date: close}；adj=True 用還原收盤 adjclose（除息不跳空）"""
     url = (f"https://query2.finance.yahoo.com/v8/finance/chart/"
            f"{urllib.parse.quote(symbol)}?range={rng}&interval=1d")
     d = json.loads(fetch_bytes(url, timeout=40).decode("utf-8", errors="replace"))
     res = d["chart"]["result"][0]
-    closes = res["indicators"]["quote"][0]["close"]
+    closes = None
+    if adj:
+        try:
+            closes = res["indicators"]["adjclose"][0]["adjclose"]
+        except Exception:
+            closes = None
+    if not closes:
+        closes = res["indicators"]["quote"][0]["close"]
     out = {}
     for t, c in zip(res["timestamp"], closes):
         if c:
@@ -96,18 +103,42 @@ def last_on_or_before(series, dt):
     return d, series[d]
 
 
+def merge_rows(old_rows, new_rows, cap=750):
+    """新資料太短（Yahoo回短資料）時依日期合併舊歷史，不覆寫750根。"""
+    if old_rows and len(new_rows) < max(100, len(old_rows) * 0.5):
+        merged = {r[0]: r for r in old_rows}
+        merged.update({r[0]: r for r in new_rows})
+        return [merged[d] for d in sorted(merged)][-cap:]
+    return new_rows or old_rows
+
+
 def fetch_adr(old):
-    fx = yahoo_closes("TWD=X")
+    try:
+        fx = yahoo_closes("TWD=X")
+    except Exception as e:
+        print(f"匯率抓取失敗，保留舊ADR：{e}")
+        return old.get("adr", []), old.get("tsmHist", [])
+    old_rows = {r.get("code"): r for r in old.get("adr", [])}
     rows, tsm_hist = [], []
     for code, name, tw, ratio in ADR:
-        adr = yahoo_closes(code)
+        try:
+            adr = yahoo_closes(code)
+        except Exception as e:  # 單檔失敗保留舊列，不整組停更
+            print(f"ADR {code} 失敗保留舊列：{e}")
+            if code in old_rows:
+                rows.append(old_rows[code])
+            continue
         adr_date = max(adr)
         row = {"code": code, "name": name, "tw": tw, "ratio": ratio,
                "adrDate": adr_date, "adrClose": adr[adr_date],
                "converted": None, "twClose": None, "twDate": None,
                "fx": None, "premium": None}
         if tw and ratio:
-            tws = yahoo_closes(f"{tw}.TW")
+            try:
+                tws = yahoo_closes(f"{tw}.TW")
+            except Exception as e:
+                print(f"ADR {code} 台股價失敗，溢價留空：{e}")
+                tws = {}
             tw_date, tw_close = last_on_or_before(tws, adr_date)
             fx_date, fx_v = last_on_or_before(fx, adr_date)
             if tw_close and fx_v:
@@ -124,8 +155,7 @@ def fetch_adr(old):
                 tsm_hist = tsm_hist[-750:]
         rows.append(row)
         print(f"ADR {code} {adr_date} {row['adrClose']} 溢價 {row['premium']}")
-    if not tsm_hist:
-        tsm_hist = old.get("tsmHist", [])
+    tsm_hist = merge_rows(old.get("tsmHist", []), tsm_hist)
     return rows, tsm_hist
 
 
@@ -285,7 +315,63 @@ def fetch_copper_gold(old):
     rows = rows[-1250:]
     if rows:
         print(f"銅金比 {len(rows)} 筆，最新 {rows[-1][0]} {rows[-1][1]}")
-    return rows or old.get("copperGold", [])
+    return merge_rows(old.get("copperGold", []), rows, cap=1250)
+
+
+def fetch_ratio(old, key, num_sym, den_sym, dec=4):
+    a, b = yahoo_closes(num_sym, adj=True), yahoo_closes(den_sym, adj=True)  # 還原收盤，配息不假尖峰
+    rows = [[d, round(a[d] / b[d], dec), a[d], b[d]]
+            for d in sorted(set(a) & set(b))][-750:]
+    if rows:
+        print(f"{key} {len(rows)} 筆，最新 {rows[-1][0]} {rows[-1][1]}")
+    return merge_rows(old.get(key, []), rows)
+
+
+def fetch_ewt_div(old):
+    ewt, tsm = yahoo_closes("EWT", adj=True), yahoo_closes("TSM", adj=True)
+    dates = sorted(set(ewt) & set(tsm))
+    rows = []
+    for i in range(1, len(dates)):
+        d, p = dates[i], dates[i - 1]
+        ep = (ewt[d] / ewt[p] - 1) * 100
+        tp = (tsm[d] / tsm[p] - 1) * 100
+        rows.append([d, round(ep - tp, 2), round(ep, 2), round(tp, 2)])
+    rows = rows[-750:]
+    if rows:
+        print(f"EWT背離 {len(rows)} 筆，最新 {rows[-1]}")
+    return merge_rows(old.get("ewtDiv", []), rows)
+
+
+def yahoo_bars(symbol, rng="5y"):
+    url = (f"https://query2.finance.yahoo.com/v8/finance/chart/"
+           f"{urllib.parse.quote(symbol)}?range={rng}&interval=1d")
+    d = json.loads(fetch_bytes(url, timeout=40).decode("utf-8", errors="replace"))
+    res = d["chart"]["result"][0]
+    q = res["indicators"]["quote"][0]
+    rows = []
+    for i, t in enumerate(res["timestamp"]):
+        o, h, l, c = q["open"][i], q["high"][i], q["low"][i], q["close"][i]
+        if None in (o, h, l, c):
+            continue
+        dt = datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d")
+        rows.append([dt, round(o, 2), round(h, 2), round(l, 2), round(c, 2),
+                     int(q["volume"][i] or 0)])
+    if not rows:
+        raise ValueError(f"Yahoo {symbol} 無K線")
+    return rows[-750:]
+
+
+def fetch_idx_bars(old):
+    syms = {"nq": "NQ=F", "ym": "YM=F", "es": "ES=F", "nikkei": "^N225",
+            "kospi": "^KS11", "sse": "000001.SS", "szse": "399001.SZ", "hsi": "^HSI"}
+    out = dict(old.get("idxBars") or {})
+    for key, sym in syms.items():
+        try:
+            out[key] = merge_rows(out.get(key) or [], yahoo_bars(sym))
+            print(f"K線 {key} {len(out[key])} 筆 最新 {out[key][-1][0]}")
+        except Exception as e:  # noqa: BLE001 - 單項失敗保留舊資料
+            print(f"K線 {key} 失敗保留舊資料：{e}")
+    return out
 
 
 def fetch_yield_curve(old):
@@ -295,8 +381,12 @@ def fetch_yield_curve(old):
                  today.year - 1, today.year):
         url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
                f"pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value={year}")
-        text = fetch_bytes(url, timeout=60,
-                           headers={"Accept": "application/xml"}).decode("utf-8", errors="replace")
+        try:
+            text = fetch_bytes(url, timeout=60,
+                               headers={"Accept": "application/xml"}).decode("utf-8", errors="replace")
+        except Exception as e:  # 單年失敗不整組停更
+            print(f"殖利率 {year} 年抓取失敗跳過：{e}")
+            continue
         for entry in text.split("<entry>")[1:]:
             dm = re.search(r"<d:NEW_DATE[^>]*>(\d{4}-\d{2}-\d{2})", entry)
             if not dm:
@@ -310,6 +400,9 @@ def fetch_yield_curve(old):
                 by_date[dm.group(1)] = vals
     if not by_date:
         raise ValueError("財政部殖利率曲線無資料")
+    if len(by_date) < 100 and old.get("yieldCurve"):
+        print("殖利率資料太短，保留舊曲線")
+        return old["yieldCurve"]
     dates = sorted(by_date)
     latest_date = dates[-1]
     year_ago = max([d for d in dates
@@ -345,6 +438,9 @@ def main():
                     ("night", lambda: fetch_night(old, args.full)),
                     ("options", lambda: fetch_options(old)),
                     ("copperGold", lambda: fetch_copper_gold(old)),
+                    ("ewtDiv", lambda: fetch_ewt_div(old)),
+                    ("hygLqd", lambda: fetch_ratio(old, "hygLqd", "HYG", "LQD")),
+                    ("idxBars", lambda: fetch_idx_bars(old)),
                     ("yieldCurve", lambda: fetch_yield_curve(old))):
         try:
             val = fn()

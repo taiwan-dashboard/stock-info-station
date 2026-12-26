@@ -457,6 +457,14 @@ def main():
         for k, v in (old.get(r["code"]) or {}).items():
             if r.get(k) in (None, []) and v:
                 r[k] = v
+    # 失敗ETF保留舊列；完整度門檻：新抓成功率<80%且舊檔較完整則不覆寫
+    have = {r["code"] for r in rows}
+    missing_old = [old[c] for c in have.symmetric_difference(old) if c in old and c not in have]
+    if old and len(rows) < len(old) * 0.8:
+        print(f"ETF抓取完整度不足 {len(rows)}/{len(old)}，保留舊檔不覆寫"); return
+    if missing_old:
+        print(f"失敗ETF保留舊列 {len(missing_old)} 檔")
+        rows += missing_old
     try:
         enrich_basic(rows, old)
     except Exception as e:

@@ -15,7 +15,7 @@ checkpoint 存 data/insider_history_state.json（done 為 "code:ym"），可中�
   python3 fetch_insider_history.py --codes 5258,2330 --from 2026-10 --to 2026-11
   python3 fetch_insider_history.py --months 36 --limit 2000   # 本次最多跑2000個任務（排程分批）
 """
-import argparse, html, json, pathlib, re, threading, time
+import argparse, gzip, html, json, pathlib, re, threading, time
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
@@ -156,7 +156,8 @@ def main():
     elif args.all_markets:
         codes = list(stocks)
     else:
-        screen = json.loads((ROOT / "data/screen.json").read_text())
+        _sp = ROOT / "data/screen.json"
+        screen = json.loads(_sp.read_text()) if _sp.exists() else json.loads(gzip.open(str(_sp)+".gz","rt",encoding="utf-8").read())
         codes = [s["code"] for s in screen["stocks"]]
 
     issued_path = ROOT / "data/issued_shares.json"

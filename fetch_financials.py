@@ -150,7 +150,10 @@ def mops_report(api, code, idx, interval, retries=3):
                 time.sleep(interval)
             if data.get("code") == 200 and data.get("result"):
                 return data["result"]
-            return None  # 406 等：該季未申報/無此報表，不重試
+            if data.get("code") in (200, 404, 406):
+                return None  # 查無申報/無此報表，不重試
+            last = RuntimeError(f"MOPS 回傳 code={data.get('code')}")  # 伺服器錯誤：重試
+            time.sleep(1.0 * (i + 1))
         except Exception as e:  # noqa: BLE001 - MOPS 常斷線，重試
             last = e
             time.sleep(1.0 * (i + 1))
@@ -365,8 +368,14 @@ def build_rows(raw, out_periods, step):
                 single = slot["single"]
         elif season == 2 and step == 2:
             single = slot["cum"]  # 興櫃上半年
+        elif season == 1:
+            single = slot["single"] or slot["cum"]  # Q1累計即單季
         else:
-            single = slot["single"] or slot["cum"]
+            # Q2/Q3單季欄缺失：累計減前季累計，絕不直接用累計（會放大2-3倍）
+            single = slot["single"]
+            if not single or all(v is None for v in single.values()):
+                prev = raw.get(idx - step) or blank_raw()
+                single = sub_amounts(slot["cum"], prev["cum"])
         if not single or all(v is None for v in single.values()):
             continue  # 該季未申報/上市前，不造假列
         months = 6 if step == 2 else 3

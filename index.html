@@ -444,7 +444,7 @@
       linear-gradient(180deg,#332b1c 0%,#1d1912 58%,#17130d 100%)}
   .card,.panel{background:rgba(42,36,24,.9); border-color:rgba(201,168,106,.26)}
   nav.tabs{background:rgba(30,25,16,.96);box-shadow:0 -10px 28px rgba(0,0,0,.38)}
-  .rt-tab-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0 0 12px}.rt-tab-card{background:#17130d;border:1px solid #3a3222;border-radius:8px;color:#fff;padding:9px 2px;text-align:center}.rt-tab-card.on{border-color:#c9a86a;background:#2a2113}.rt-tab-card b{display:block;font-size:14.5px;white-space:nowrap}.rt-tab-card .v{display:block;font-size:16.5px;font-weight:900;margin:3px 0;white-space:nowrap}.rt-tab-card .c{font-size:11px;font-weight:800;white-space:nowrap}.rt-tab-panel{background:#0d0b07;border:1px solid #3a3222;border-radius:10px;padding:10px;margin-bottom:12px}.rt-tab-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}.rt-tab-head b{font-size:18px}.rt-tab-cats{display:flex;gap:4px;overflow-x:auto;padding:4px 0 8px;touch-action:pan-x}.rt-tab-cats button{flex:0 0 auto;background:#17130d;border:1px solid #3a3222;color:#cbbd97;border-radius:8px;padding:7px 10px;font-size:15px}.rt-tab-cats button.on{background:linear-gradient(145deg,#e3c88f,#c9a86a);color:#1c160c;font-weight:900}.rt-hot-row{display:grid;grid-template-columns:28px 1.35fr .75fr .85fr 1.1fr;gap:6px;align-items:center;padding:9px 2px;border-bottom:1px solid #2a2416}.rt-hot-rank{color:#ffd400;font-size:20px;font-weight:900}.rt-hot-name{font-size:18px;font-weight:800;color:#fff}.rt-hot-sub{font-size:12.5px;color:#9a8f74}.rt-hot-ind{font-size:12.5px;color:#c9a86a}.rt-hot-price{font-size:18px;font-weight:900;text-align:right}.rt-hot-chg{font-size:14px;font-weight:800;text-align:right;line-height:1.35}
+  .rt-tab-cards{display:flex;gap:5px;margin:0 0 12px;overflow-x:auto;touch-action:pan-x;padding-bottom:2px}.rt-tab-card{flex:0 0 23.5%}.rt-tab-card{background:#17130d;border:1px solid #3a3222;border-radius:8px;color:#fff;padding:9px 2px;text-align:center}.rt-tab-card.on{border-color:#c9a86a;background:#2a2113}.rt-tab-card b{display:block;font-size:14.5px;white-space:nowrap}.rt-tab-card .v{display:block;font-size:16.5px;font-weight:900;margin:3px 0;white-space:nowrap}.rt-tab-card .c{font-size:11px;font-weight:800;white-space:nowrap}.rt-tab-panel{background:#0d0b07;border:1px solid #3a3222;border-radius:10px;padding:10px;margin-bottom:12px}.rt-tab-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}.rt-tab-head b{font-size:18px}.rt-tab-cats{display:flex;gap:4px;overflow-x:auto;padding:4px 0 8px;touch-action:pan-x}.rt-tab-cats button{flex:0 0 auto;background:#17130d;border:1px solid #3a3222;color:#cbbd97;border-radius:8px;padding:7px 10px;font-size:15px}.rt-tab-cats button.on{background:linear-gradient(145deg,#e3c88f,#c9a86a);color:#1c160c;font-weight:900}.rt-hot-row{display:grid;grid-template-columns:28px 1.35fr .75fr .85fr 1.1fr;gap:6px;align-items:center;padding:9px 2px;border-bottom:1px solid #2a2416}.rt-hot-rank{color:#ffd400;font-size:20px;font-weight:900}.rt-hot-name{font-size:18px;font-weight:800;color:#fff}.rt-hot-sub{font-size:12.5px;color:#9a8f74}.rt-hot-ind{font-size:12.5px;color:#c9a86a}.rt-hot-price{font-size:18px;font-weight:900;text-align:right}.rt-hot-chg{font-size:14px;font-weight:800;text-align:right;line-height:1.35}
   .rt-stock-box{background:#0d0b07;border:1px solid #3a3222;border-radius:10px;padding:10px;margin-bottom:10px}
   .rt-five-row{display:grid;grid-template-columns:58px 1fr 58px 58px 1fr 58px;gap:5px;align-items:center;padding:6px 0;border-bottom:1px solid #241d12;font-size:16px}
   .rt-five-bar{height:18px;border-radius:3px}.rt-pv-row{display:grid;grid-template-columns:76px 76px 1fr 64px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #241d12;font-size:16px}
@@ -1035,7 +1035,7 @@ const DATA_SOURCES = {
 };
 const TAB_SOURCES = {
   watch:   ["stocks","screen","market","indices","marketExtra","largeTrader","leading","emerging","k60"],
-  intraday:["stocks","screen","market","indices"],
+  intraday:["stocks","screen","market","indices","global","leading"],
   radar:   ["screen","extras","intraday","financials","profiles","emerging"],
   us:      ["usStocks","usProfiles","leading","global"],
   news:    ["global","leading"],
@@ -1785,6 +1785,19 @@ $("#main").addEventListener("click", e => {
     if(etfSelected.size){ const codes=[...etfSelected];
       calcRows = codes.map((x,i) => ({code:x, pct: codes.length<=10 ? Math.floor(100/codes.length)+(i<100%codes.length?1:0) : 10})); }
     const y = window.scrollY; renderETF(); window.scrollTo(0, y); return; }
+  if(e.target.closest("[data-vol-profile]")&&currentTab==="us"){ showVolProfile=!showVolProfile; renderUS(true); return; }
+  if(e.target.closest("[data-gap-toggle]")&&currentTab==="us"){ showGap=!showGap; renderUS(true); return; }
+  const usZoom2 = e.target.closest("[data-radar-zoom]");
+  if(usZoom2 && currentTab==="us"){ const st=usIdxStock(usIndexKey); if(st){const n=st.k.length;
+    if(usZoom2.dataset.radarZoom==="reset")radarView=null;
+    else{const cur=radarView||{start:Math.max(0,n-120),end:n-1};const span=cur.end-cur.start+1;
+      const ns=usZoom2.dataset.radarZoom==="in"?Math.max(15,Math.round(span*0.7)):Math.min(n,Math.round(span*1.4));
+      radarView={start:Math.max(0,cur.end-ns+1),end:cur.end};}
+    renderUS(true);} return; }
+  const usIdx = e.target.closest("[data-us-index]");
+  if(usIdx){ usIndexKey=usIdx.dataset.usIndex; radarView=null; renderUS(true); return; }
+  const usPer = e.target.closest("[data-us-period]");
+  if(usPer){ radarPeriod=usPer.dataset.usPeriod; radarView=null; renderUS(true); return; }
   const usRow = e.target.closest("[data-usstock]");
   if(usRow){ usDetail = usRow.dataset.usstock; usDetailTab = "k"; try{navPush();}catch(e){} renderUSDetail(); return; }
   if(e.target.closest("[data-usdetail-back]")){ usDetail = null; renderUS(); return; }
@@ -1853,24 +1866,40 @@ function clearSearch(focusBack){
 
 /* ---------- 盤中即時分頁（預覽547：指數卡＋走勢累積＋熱股排行） ---------- */
 let rtTabIndex="taiex",rtTabCat="volRatio",rtTabQuotes={},rtTabIndexQuotes={},rtTabScanAt=0,rtTabAt=null,rtTabError=null,rtTabBusy=false,rtTabTimer=null,rtTabTick=0;
-let rtTabSeries={taiex:[],otc:[],tx:[],nq:[]},rtTabStockSeries={},rtTabDate=null;
+let rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]},rtTabStockSeries={},rtTabDate=null;
 const RT_TAB_CATS=[["volRatio","出量股"],["fiveMin","5分強勢"],["newHigh","創新高"],["maBreak","均線突破"],["strong","強勢股"],["limitUp","漲停股"]];
 let rtTabSnapshots=[];
 function rtTabBase(key){
   if(key==="nq")return{name:"小那斯達克",close:null,prev:null,chg:null,date:null};
+  if(key==="ym")return{name:"小道瓊",close:null,prev:null,chg:null,date:null};
+  if(key==="es")return{name:"小S&P500",close:null,prev:null,chg:null,date:null};
+  if(["nikkei","kospi","sse","szse","hsi"].includes(key)){const g=GLOBAL?.instruments?.find(i=>i.key===key),r=g?.rows||[],l=r[r.length-1],pv=r[r.length-2];
+    const names={nikkei:"日經指數",kospi:"韓股綜合",sse:"上海綜合",szse:"深圳綜合",hsi:"恆生指數"};
+    if(!l)return{name:names[key],close:null,prev:null,chg:null,date:null};
+    return{name:names[key],close:l[4],prev:pv?.[4]??l[4],chg:+(l[4]-(pv?.[4]??l[4])).toFixed(2),open:l[1],high:l[2],low:l[3],vol:l[5],prevVol:pv?.[5],date:l[0]};}
   if(key==="taiex"){const r=(MARKET?.rows||[]).filter(x=>x.close!=null),l=r[r.length-1],pv=r[r.length-2];if(!l)return null;
     return{name:"加權指數",close:l.close,prev:pv?.close??l.close-l.change,chg:l.change,open:l.open,high:l.high,low:l.low,vol:null,amountYi:l.amountYi,prevAmountYi:pv?.amountYi,date:l.date};}
   const d=INDICES?.[key],r=d?.rows||[],l=r[r.length-1],pv=r[r.length-2];if(!l)return null;
   return{name:d.name,close:l[4],prev:pv?.[4]??l[4],chg:+(l[4]-(pv?.[4]??l[4])).toFixed(2),open:l[1],high:l[2],low:l[3],vol:l[5],prevVol:pv?.[5],date:l[0]};
 }
 function rtTabIndexData(key){
-  const b=rtTabBase(key);if(!b)return null;const q=rtTabIndexQuotes[key],win=realtimeWindow();
+  const b=rtTabBase(key);if(!b)return null;const win=realtimeWindow();
+  const jq=rtJkData?.[key];const jqFresh=jq?.date&&(Date.now()-new Date(jq.date+"T23:59:59+08:00").getTime()<36*3600*1000);
+  if(jq&&jq.close>0&&jqFresh)return{...b,close:jq.close,prev:jq.prev_close||b.prev,chg:+(jq.close-(jq.prev_close||b.prev)).toFixed(2),live:true,delayed:(key==="ym"||key==="es")?10:15,quoteTime:jq.time?.slice(0,5)};
+  const q=rtTabIndexQuotes[key];
   if(q&&q.close>0&&(key==="nq"||q.date===win.today))return{...b,...q,name:b.name,prev:q.prev_close||b.prev,chg:q.change??+(q.close-(q.prev_close||b.prev)).toFixed(2),vol:q.volume?Math.round(q.volume/1000):b.vol,live:true};
   return{...b,live:false};
 }
 function rtTabPct(d){return d&&d.prev>0?Math.round((d.close/d.prev-1)*10000)/100:null;}
+
+function rtCardsTrack(el){
+  const thumb=$("#rtCardsThumb");if(!thumb||!el)return;
+  const max=el.scrollWidth-el.clientWidth,ratio=max>0?el.scrollLeft/max:0;
+  const w=Math.max(12,el.clientWidth/el.scrollWidth*100);
+  thumb.style.width=w+"%";thumb.style.left=(ratio*(100-w))+"%";
+}
 function rtTabCardsHTML(){
-  return ["taiex","otc","tx","nq"].map(k=>{const d=rtTabIndexData(k);if(!d)return"";const pct=rtTabPct(d),c=cls(pct);
+  return ["taiex","otc","tx","nq","ym","es","nikkei","kospi","sse","szse","hsi"].map(k=>{const d=rtTabIndexData(k);if(!d)return"";const pct=rtTabPct(d),c=cls(pct);
     return `<button type="button" class="rt-tab-card${rtTabIndex===k?" on":""}" data-rt-tab-index="${k}"><b>${d.name}</b><span class="v ${c}">${d.close==null?"--":Number(d.close).toLocaleString("en-US",{maximumFractionDigits:2})}</span><span class="c ${c}">${d.chg==null?"--":`${d.chg>0?"▲ +":d.chg<0?"▼ ":""}${d.chg} (${pct>0?"+":""}${pct}%)`}</span></button>`;}).join("");
 }
 function rtTabChartHTML(){
@@ -1885,19 +1914,19 @@ function rtTabChartHTML(){
   if(d.live&&win.mins>=540){const frac=Math.min(1,Math.max(.03,(win.mins-540)/270));
     const cur=rtTabIndex==="taiex"?d.amountYi:d.vol,prev=rtTabIndex==="taiex"?d.prevAmountYi:d.prevVol;
     if(cur>0&&prev>0){const est=(cur/frac/prev-1)*100;volText=`<span class="${est>=0?"up":"down"}" style="font-weight:800">預估今日量${est>=0?"增":"縮"}${Math.abs(est).toFixed(1)}%</span>`;}}
-  const head=`<div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>${d.name}</b>${volText}<span style="flex:1"></span><span class="meta">${demoTab?"預覽示意，非即時資料":d.live?(d.delayed?"延遲"+d.delayed+"分鐘 "+esc(d.quoteTime||rtTabAt||""):"即時 "+esc(rtTabAt||"")):d.date?"盤後 "+esc(String(d.date).slice(5).replace("-","/")):"尚無資料"}</span></div>`;
+  const head=`<div class="rt-tab-head" style="margin-bottom:2px"><b style="font-size:15px">${d.name}</b>${volText}<span style="flex:1"></span><button type="button" data-rt-kpage style="background:#17130d;border:1px solid #c9a86a;color:#e8d5a8;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:800">K線</button></div>`;
   if(d.close==null&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無小那斯達克資料<br><span class="meta">Worker更新後顯示延遲10分鐘報價，不補假資料。</span></div>`;
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">尚無今日盤中走勢<br><span class="meta">盤中打開此分頁後，每10秒累積畫線；不補假資料。</span></div>`;
-  const W=680,H=300,padL=8,padR=62,top=24,ph=205,volTop=242,volH=38;
+  const W=680,H=345,padL=8,padR=62,top=20,ph=245,volTop=282,volH=40;
   const vals=pts.flatMap(p=>[p.price,p.avg,d.prev]),hi=Math.max(...vals),lo=Math.min(...vals),pad=(hi-lo)*.12||1;
-  const x0=rtTabIndex==="nq"?Math.min(...pts.map(p=>p.mins)):540,x1=rtTabIndex==="nq"?Math.max(...pts.map(p=>p.mins),x0+10):810;
+  const x0=["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?Math.min(...pts.map(p=>p.mins)):540,x1=["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?Math.max(...pts.map(p=>p.mins),x0+10):810;
   const X=m=>padL+(Math.min(x1,Math.max(x0,m))-x0)/((x1-x0)||1)*(W-padL-padR),Y=v=>top+(hi+pad-v)/((hi-lo+pad*2)||1)*ph;
   const line=pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ");
   const avg=pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.avg).toFixed(1)}`).join(" ");
   const col=pct>=0?"#e5484d":"#1ea05a",fill=pct>=0?"rgba(229,72,77,.28)":"rgba(30,160,90,.28)";
   const deltas=pts.map((p,i)=>i?Math.max(0,(p.vol||0)-(pts[i-1].vol||0)):0),mx=Math.max(...deltas,1);
   const bars=deltas.map((v,i)=>v?`<rect x="${(X(pts[i].mins)-2).toFixed(1)}" y="${(volTop+volH-v/mx*volH).toFixed(1)}" width="4" height="${Math.max(1,v/mx*volH).toFixed(1)}" fill="#4da3ff" opacity=".8"/>`:"").join("");
-  const grid=(rtTabIndex==="nq"?[x0,(x0+x1)/2,x1]:[540,600,660,720,780]).map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(m)-14}" y="${H-4}" fill="#9a8f74" font-size="15">${rtTabIndex==="nq"?String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(Math.round(m%60)).padStart(2,"0"):m/60}</text>`).join("");
+  const grid=(["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?[x0,(x0+x1)/2,x1]:[540,600,660,720,780]).map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(m)-14}" y="${H-4}" fill="#9a8f74" font-size="15">${["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(Math.round(m%60)).padStart(2,"0"):m/60}</text>`).join("");
   return head+`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;background:#080604;border:1px solid #2a2416;border-radius:8px">${grid}
     <polygon points="${line} ${X(pts[pts.length-1].mins)},${Y(d.prev)} ${X(pts[0].mins)},${Y(d.prev)}" fill="${fill}"/>
     <line x1="${padL}" x2="${W-padR}" y1="${Y(d.prev)}" y2="${Y(d.prev)}" stroke="#8a7a55" stroke-dasharray="5 4"/>
@@ -1906,7 +1935,7 @@ function rtTabChartHTML(){
     <text x="${W-padR+5}" y="${Y(hi)+5}" fill="#ff5a5f" font-size="15">${Number(hi).toLocaleString("en-US",{maximumFractionDigits:2})}</text>
     <text x="${W-padR+5}" y="${Y(d.prev)+5}" fill="#cbbd97" font-size="15">${Number(d.prev).toLocaleString("en-US",{maximumFractionDigits:2})}</text>
     <text x="${W-padR+5}" y="${Y(lo)+5}" fill="#2fbf71" font-size="15">${Number(lo).toLocaleString("en-US",{maximumFractionDigits:2})}</text></svg>
-    <div class="meta">白線均價線・藍柱成交量・虛線昨收；走勢從打開分頁後累積。</div>`;
+`;
 }
 function rtTick(p){return p<10?.01:p<50?.05:p<100?.1:p<500?.5:p<1000?1:5;}
 function rtLimitPrice(prev,up){const raw=prev*(up?1.1:.9),t=rtTick(raw);return Math.round((up?Math.floor(raw/t+1e-9)*t:Math.ceil(raw/t-1e-9)*t)*100)/100;}
@@ -2017,23 +2046,95 @@ function rtHotHTML(){
   const body=rows.map((r,i)=>{const c=cls(r.pct);return `<div class="rt-hot-row" data-rt-tab-stock="${r.code}">
     <div class="rt-hot-rank">${i+1}</div><div><div class="rt-hot-name">${esc(r.name)}</div><div class="rt-hot-sub">${r.code}・${esc(r.market)}</div><div class="rt-hot-ind">${esc(r.industry)}</div></div>
     <div class="rt-hot-price ${c}"${r.price>=rtLimitPrice(r.prev,true)-.001?' style="background:#e5484d;color:#fff;border-radius:6px;padding:2px 4px"':""}>${fmt(r.price)}</div><div class="rt-hot-chg ${rtTabCat==="fiveMin"?cls(r.pct5):c}">${rtTabCat==="volRatio"?`${r.volRatio}倍<br><span style="font-size:12px">日 ${r.pct>0?"+":""}${r.pct}%</span>`:rtTabCat==="fiveMin"?`${r.hotScore}分<br><span style="font-size:12px">5分 ${r.pct5>0?"+":""}${r.pct5}%</span>`:`${r.chg>0?"▲ +":r.chg<0?"▼ ":""}${r.chg}<br>${r.pct>0?"+":""}${r.pct}%`}</div><div>${rtSparkHTML(r)}</div></div>`;}).join("");
-  return `<div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>熱股排行</b><span style="flex:1"></span><span class="meta">${live?"盤中 "+esc(rtTabAt||""):"盤後 "+esc(String(SCREEN?.meta?.date||"").slice(5).replace("-","/"))}</span></div>
+  return `<div class="rt-tab-head"><b>熱股排行</b><span style="flex:1"></span><span class="meta">${live?"盤中 "+esc(rtTabAt||""):"盤後 "+esc(String(SCREEN?.meta?.date||"").slice(5).replace("-","/"))}</span></div>
     <div class="rt-tab-cats">${cats}</div><div class="rt-hot-row" style="padding:4px 2px;color:#9a8f74;font-size:13.5px;font-weight:600"><div></div><div>公司</div><div style="text-align:right">股價</div><div style="text-align:right">${rtTabCat==="fiveMin"?"分數":rtTabCat==="volRatio"?"量比":"%"}</div><div style="text-align:right">即時走勢</div></div>${body||`<div class="empty">${rtTabCat==="fiveMin"?"累積中，盤中停留約5分鐘後顯示":"目前沒有符合的股票"}</div>`}${rtTabCat==="fiveMin"&&IS_PREVIEW&&!live?`<div class="meta">預覽示意：分數以當日漲跌推估，正式版盤中累積後為真實評分。</div>`:""}
     <div class="meta">上市櫃1,988家；盤中停留此頁每2分鐘全掃、前20名每10秒更新，離開即停止。右邊小線從打開分頁後累積。</div>`;
 }
+
+let rtJkData=null,rtJkSeries={},rtJkTimer=null,rtJkAt="";
+function rtJkHTML(){
+  const names=[["kospi","韓股綜合"],["hynix","SK海力士"],["samsung","三星電子"],["nikkeiFut","日經期貨"]];
+  const demo=IS_PREVIEW&&!rtJkData;
+  const data=rtJkData||(demo?{kospi:{close:4120.5,change_pct:0.82,time:"08:35:00"},hynix:{close:512000,change_pct:1.64,time:"08:35:00"},samsung:{close:98400,change_pct:0.41,time:"08:35:00"},nikkeiFut:{close:51230,change_pct:0.35,time:"08:35:00"}}:null);
+  const rows=names.map(([k,t])=>{const d=data?.[k];const pct=d?.change_pct;
+    const pts=(rtJkSeries[k]||[]).map(p=>p.pct);
+    let spark="";
+    if(pts.length>1){const hi=Math.max(...pts,0),lo=Math.min(...pts,0),rg=(hi-lo)||1;
+      spark=`<svg viewBox="0 0 120 36" style="width:120px;height:36px"><line x1="0" x2="120" y1="${2+(hi-0)/rg*32}" y2="${2+(hi-0)/rg*32}" stroke="#3a3222"/><polyline points="${pts.map((v,i)=>`${i/(pts.length-1)*118+1},${2+(hi-v)/rg*32}`).join(" ")}" fill="none" stroke="${pct>=0?"#ff5a5a":"#2ecc71"}" stroke-width="1.8"/></svg>`;}
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #2a2416">
+      <div style="flex:1"><b style="font-size:17px">${t}</b></div>${spark}
+      <div style="text-align:right;min-width:110px"><span style="font-size:17px">${d?fmt(d.close):"--"}</span><br><span class="${pct==null?"":cls(pct)}" style="font-size:14px">${pct==null?"--":(pct>0?"+":"")+pct+"%"}</span></div></div>`;}).join("");
+  return `<div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>日韓早盤走勢</b><span style="flex:1"></span><span class="meta">${demo?"預覽示意":rtJkAt?"更新 "+esc(rtJkAt):"08:00開盤後更新"}</span></div>${rows}
+    <div class="meta">韓股08:00開盤（比台股早1小時），盤中每60秒更新，Yahoo延遲報價；小線從打開分頁後累積。</div>`;
+}
+async function fetchRtJk(){
+  const mins=taipeiClock().mins;
+  if(document.hidden||currentTab!=="intraday")return;
+  
+  try{const j=await rtWorkerJSON("jk=1");if(j?.jk&&Object.keys(j.jk).length){
+    rtJkData=j.jk;rtJkAt=j.jk.kospi?.time?.slice(0,5)||"";
+    for(const k in j.jk){const arr=rtTabSeries[k]||(rtTabSeries[k]=[]),last=arr[arr.length-1];
+      if(!last||mins-last.mins>=1||last.price!==j.jk[k].close)arr.push({mins,price:j.jk[k].close,avg:j.jk[k].close,vol:0});}
+    updateIntradayTabDOM();
+  }}catch(e){/* 保留上次 */}
+}
+function startRtJkPolling(){
+  if(rtJkTimer)return;fetchRtJk();
+  rtJkTimer=setInterval(()=>{if(currentTab!=="intraday"){clearInterval(rtJkTimer);rtJkTimer=null;return;}fetchRtJk();},60000);
+}
+
+let rtForeignDetail=null,rtForeignPeriod="day";
+function rtForeignBars(key){return LEADING?.idxBars?.[key]||[];}
+function renderRtForeignDetail(){
+  const key=rtForeignDetail,bars0=rtForeignBars(key);
+  const d=rtTabIndexData(key);
+  if(!bars0.length){$("#main").innerHTML=`<div class="empty">尚無K線資料</div>`;return;}
+  const all=usAgg(bars0,rtForeignPeriod),bars=all.slice(-120);
+  const last=bars0[bars0.length-1],prev=bars0[bars0.length-2]||last;
+  const chg=+(last[4]-prev[4]).toFixed(2),pct=prev[4]?+(chg/prev[4]*100).toFixed(2):0,col=chg>=0?"#ff5a5a":"#2ecc71";
+  const closes=all.map(b=>b[4]);
+  const ma=n=>bars.map((b,i)=>{const idx=all.length-bars.length+i,seg=closes.slice(Math.max(0,idx-n+1),idx+1);return seg.length===n?seg.reduce((a,x)=>a+x,0)/n:null;});
+  const mas=[5,10,20,60].map(ma),maCols=["#4da3ff","#f5c518","#ff7ac8","#2ecc71"];
+  const W=680,R=78,mainH=435,volH=120,T=14;
+  const mn=Math.min(...bars.map(b=>b[3])),mx=Math.max(...bars.map(b=>b[2])),pad=(mx-mn)*.05||1;
+  const Y=v=>T+(mx+pad-v)/(mx-mn+2*pad)*mainH,step=(W-R)/bars.length,bw=Math.max(1.5,step*.66);
+  const vmax=Math.max(...bars.map(b=>b[5]))||1;
+  let main=`<svg viewBox="0 0 ${W} ${mainH+34}" style="width:100%;display:block">`;
+  bars.forEach((b,i)=>{const c=b[4]>=b[1]?"#ff5a5a":"#2ecc71",x=i*step+step/2;
+    main+=`<line x1="${x}" x2="${x}" y1="${Y(b[2])}" y2="${Y(b[3])}" stroke="${c}"/><rect x="${x-bw/2}" y="${Y(Math.max(b[1],b[4]))}" width="${bw}" height="${Math.max(1,Math.abs(Y(b[1])-Y(b[4])))}" fill="${c}"/>`;});
+  mas.forEach((arr,mi)=>{const pts=arr.map((v,i)=>v==null?null:`${i*step+step/2},${Y(v)}`).filter(Boolean).join(" ");
+    if(pts)main+=`<polyline points="${pts}" fill="none" stroke="${maCols[mi]}" stroke-width="1.6"/>`;});
+  main+=`<text x="${W-R+6}" y="${Y(mx)+5}" fill="#ff5a5f" font-size="15">${mx.toLocaleString()}</text><text x="${W-R+6}" y="${Y(mn)+5}" fill="#2fbf71" font-size="15">${mn.toLocaleString()}</text></svg>`;
+  let vol=`<svg viewBox="0 0 ${W} ${volH+24}" style="width:100%;display:block">`;
+  bars.forEach((b,i)=>{const c=b[4]>=b[1]?"#ff5a5a":"#2ecc71";
+    vol+=`<rect x="${i*step+step/2-bw/2}" y="${volH-b[5]/vmax*volH}" width="${bw}" height="${Math.max(1,b[5]/vmax*volH)}" fill="${c}" opacity=".85"/>`;});
+  vol+=`<text x="2" y="${volH+18}" fill="#9a8f74" font-size="14">${esc(bars[0][0])}</text><text x="${W-R-70}" y="${volH+18}" fill="#9a8f74" font-size="14">${esc(bars[bars.length-1][0])}</text></svg>`;
+  const pBtn=(k,t)=>`<button type="button" data-rt-foreign-period="${k}" style="padding:7px 18px;border:1px solid #3a3222;border-radius:8px;background:${rtForeignPeriod===k?"linear-gradient(145deg,#e3c88f,#c9a86a)":"#17130d"};color:${rtForeignPeriod===k?"#1c160c":"#cbbd97"};font-size:16px;font-weight:800">${t}</button>`;
+  $("#main").innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+    <button type="button" data-rt-foreign-back style="background:#17130d;border:1px solid #3a3222;color:#e8d5a8;border-radius:8px;padding:7px 14px;font-size:16px">← 返回</button>
+    <b style="font-size:22px">${esc(d?.name||key)}</b>
+    <span style="color:${col};font-size:22px;font-weight:900">${last[4].toLocaleString()}</span>
+    <span style="color:${col};font-weight:800">${chg>0?"▲ +":chg<0?"▼ ":""}${chg} (${pct>0?"+":""}${pct}%)</span></div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">${pBtn("day","日")}${pBtn("week","週")}${pBtn("month","月")}</div>
+    <div class="rt-tab-panel">${main}${vol}<div class="meta">均線 5/10/20/60・資料日 ${esc(last[0])}・Yahoo Finance</div></div>`;
+  window.scrollTo(0,0);
+}
 function renderIntradayTab(){
   $("#main").innerHTML=`<div class="rt-tab-panel" id="rtTabChart">${rtTabChartHTML()}</div>
-    <div id="rtTabCards" class="rt-tab-cards">${rtTabCardsHTML()}</div>
+    <div id="rtTabCards" class="rt-tab-cards" onscroll="rtCardsTrack(this)">${rtTabCardsHTML()}</div>
+    <div style="display:flex;align-items:center;gap:6px;margin:-6px 2px 12px"><span style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1">‹</span><div style="flex:1;height:5px;background:#2a2416;border-radius:3px;position:relative"><div id="rtCardsThumb" style="position:absolute;top:0;left:0;height:5px;width:36%;background:linear-gradient(145deg,#e3c88f,#c9a86a);border-radius:3px"></div></div><span style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1">›</span></div>
     <div class="rt-tab-panel" id="rtTabHot">${rtHotHTML()}</div>
     ${rtTabError?`<div class="error">${esc(rtTabError)}</div>`:""}`;
-  startIntradayTabPolling();
+  startIntradayTabPolling();startRtJkPolling();
 }
 function updateIntradayTabDOM(){
+  if($("#radarPage")?.classList.contains("open")&&(radarPageCode==="TAIEXM"||radarPageCode?.startsWith("RTIDX:"))){
+    const sc=$("#radarPage").scrollTop;openRadarPage(radarPageCode,true);$("#radarPage").scrollTop=sc;}
   if(currentTab!=="intraday"||document.querySelector("#radarPage.open,#watchPage.open,#pePage.open"))return;
   const a=$("#rtTabCards"),b=$("#rtTabChart"),c=$("#rtTabHot");if(!a||!b||!c)return;
-  const catsEl=c.querySelector(".rt-tab-cats"),catsScroll=catsEl?catsEl.scrollLeft:0;
+  const catsEl=c.querySelector(".rt-tab-cats"),catsScroll=catsEl?catsEl.scrollLeft:0,cardsScroll=a.scrollLeft;
   a.innerHTML=rtTabCardsHTML();b.innerHTML=rtTabChartHTML();c.innerHTML=rtHotHTML();
-  const catsEl2=c.querySelector(".rt-tab-cats");if(catsEl2&&catsScroll)catsEl2.scrollLeft=catsScroll;
+  const catsEl2=c.querySelector(".rt-tab-cats");if(catsEl2&&catsScroll)catsEl2.scrollLeft=catsScroll;if(cardsScroll)a.scrollLeft=cardsScroll;
 }
 async function rtWorkerJSON(qs){
   const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
@@ -2041,7 +2142,7 @@ async function rtWorkerJSON(qs){
     if(!r.ok)throw new Error("Worker HTTP "+r.status);return await r.json();}finally{clearTimeout(to);}
 }
 function rtTabPushSeries(){
-  const win=realtimeWindow();if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[]};rtTabStockSeries={};}
+  const win=realtimeWindow();if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};rtTabStockSeries={};rtTabSnapshots=[];}
   for(const k of["taiex","otc","tx","nq"]){const d=rtTabIndexData(k);if(!d?.live)continue;const arr=rtTabSeries[k],last=arr[arr.length-1];
     if(last&&win.mins-last.mins<1&&last.price===d.close)continue;
     const vol=d.vol||last?.vol||0,dv=last?Math.max(0,vol-(last.vol||0)):0;
@@ -2101,6 +2202,12 @@ document.addEventListener("click",e=>{
   if(!e.target.closest(".calcres")&&!e.target.closest("[data-calc-search]"))
     document.querySelectorAll(".calcres").forEach(x=>x.style.display="none");
   const idx=e.target.closest("[data-rt-tab-index]");if(idx){rtTabIndex=idx.dataset.rtTabIndex;updateIntradayTabDOM();return;}
+  if(e.target.closest("[data-rt-kpage]")){
+    if(["taiex","otc","tx"].includes(rtTabIndex)){watchIndex=rtTabIndex;openRadarPage("TAIEXM",true);}
+    else{openRadarPage("RTIDX:"+rtTabIndex,true);}
+    return;}
+  if(e.target.closest("[data-rt-foreign-back]")){rtForeignDetail=null;renderIntradayTab();return;}
+  const fp=e.target.closest("[data-rt-foreign-period]");if(fp){rtForeignPeriod=fp.dataset.rtForeignPeriod;renderRtForeignDetail();return;}
   const cat=e.target.closest("[data-rt-tab-cat]");if(cat){rtTabCat=cat.dataset.rtTabCat;updateIntradayTabDOM();fetchIntradayTab(false);return;}
   const st=e.target.closest("[data-rt-tab-stock]");if(st)openRadarPage(st.dataset.rtTabStock,false,"intraday");
 });
@@ -2269,7 +2376,7 @@ function radarFieldValue(st, id){
   }
   return "--";
 }
-let radarPageCode = null, radarListScrollY = 0, radarPageHistoryPushed = false;
+let radarPageCode = null, radarListScrollY = 0, radarPageHistoryPushed = false, suppressPopstate = false;
 let _detailRefreshFor = null; // DETAIL_SOURCES 補載後只刷新一次，避免抓不到時無限重開
 function radarKD(k){
   const K=[],D=[]; let kv=50,dv=50;
@@ -2294,10 +2401,11 @@ let showVolProfile=false; let showGap=false; let crossIdx=null; // 日分價量�
 function radarRows(st){
   const dates=st.dates||SCREEN.meta.chartDays||[], k=st.k||[];
   let lastSbl=null;
+  const sblPad=Math.max(0,(st.sbl||[]).length-k.length),instPad=Math.max(0,(st.instHist||[]).length-k.length);
   const rows=k.map((r,i)=>{
-    if((st.sbl||[])[i]!=null) lastSbl=st.sbl[i];
+    if((st.sbl||[])[sblPad+i]!=null) lastSbl=st.sbl[sblPad+i];
     return {d:dates[dates.length-k.length+i]||"",r,
-    inst:(st.instHist||[])[i],sbl:lastSbl};});
+    inst:(st.instHist||[])[instPad+i],sbl:lastSbl};});
   if(radarPeriod==="day") return rows;
   const keyOf=d=>{
     if(radarPeriod==="month") return d.slice(0,7);
@@ -2333,8 +2441,8 @@ function radarChartSVG(st){
   let out="";
   const ex=EXTRAS[st.code]||{};
   const lastOf=arr=>arr?.length?arr[arr.length-1]:null;
-  const volPanel={h:155,label:st.code==="TAIEX"?(watchIndex==="tx"?"成交量":"成交金額"):"成交量",val:()=>{const i=crossIdx!=null?crossIdx-off:n-1;
-    return `${(crossIdx!=null?`<span style="color:#e8d5a8">${view[i].d.slice(5).replace("-","/")} </span>`:"")}${k[i][4].toLocaleString()} ${st.code==="TAIEX"&&watchIndex!=="tx"?"億":"張"}`;}};
+  const volPanel={h:155,label:st.isForeignIdx?"成交量":st.code==="TAIEX"?(watchIndex==="tx"?"成交量":"成交金額"):"成交量",val:()=>{const i=crossIdx!=null?crossIdx-off:n-1;
+    return `${(crossIdx!=null?`<span style="color:#e8d5a8">${view[i].d.slice(5).replace("-","/")} </span>`:"")}${k[i][4].toLocaleString()} ${st.code==="TAIEX"&&!st.isForeignIdx&&watchIndex!=="tx"?"億":"張"}`;}};
   let panels;
   if(radarPeriod==="week"){
     const lh=lastOf(ex.h);
@@ -2400,7 +2508,8 @@ function radarChartSVG(st){
       return v==null?"--":`<span style="color:${v>=0?"#ff5a5f":"#2ecc71"}">${v>0?"+":""}${v.toLocaleString()} 張</span>（法人買賣超）`;}},
     ...[["外資買賣超","foreignHist","bar"],["投信買賣超","trustHist","bar"],
 ["融資餘額","marginHist","bal"],["當沖量","daytradeHist","bal"]].map(([label,key,mode])=>{
-      const arr=key?view.map((vw,i)=>(st[key]||[])[off+i]??null):view.map(()=>null);
+      const pad2=Math.max(0,(st[key]||[]).length-(st.k||[]).length);
+      const arr=key?view.map((vw,i)=>(st[key]||[])[pad2+off+i]??null):view.map(()=>null);
       const vals2=arr.filter(v=>v!=null), last=vals2[vals2.length-1], prev=vals2[vals2.length-2];
       return {h:155,label,series:arr,mode,
         val:()=>{ if(last==null) return "尚無公開資料";
@@ -2426,7 +2535,13 @@ function radarChartSVG(st){
       {h:155,label:"大戶持股",kind:"big",val:()=>{if(!lh)return "尚無資料";const ph=ex.h[ex.h.length-2];const d=ph?Math.round((lh[1]-ph[1])*100)/100:null;return `${lh[1]}%（${lh[0].slice(5).replace("-","/")}）`+(d==null?"":`　<span style="color:${d>=0?"#ff5a5f":"#2ecc71"}">${d>=0?"▲+":"▼"}${d}%</span>`);}},
       {h:155,label:"散戶持股",kind:"retail",val:()=>{if(!lh)return "尚無資料";const ph=ex.h[ex.h.length-2];const d=ph?Math.round((lh[2]-ph[2])*100)/100:null;return `${lh[2]}%（${lh[0].slice(5).replace("-","/")}）`+(d==null?"":`　<span style="color:${d>=0?"#ff5a5f":"#2ecc71"}">${d>=0?"▲+":"▼"}${d}%</span>`);}}); }
   }
-  if(st.code==="TAIEX"&&!st.marketPage){ panels=panels.filter(pn=>["K線","成交量","成交金額"].includes(pn.label));
+  if(st.isForeignIdx&&st.usNoSub){ panels=[panels[0],volPanel]; }
+  else if(st.isForeignIdx){ panels=[panels[0],volPanel,
+      {h:155,label:"KD",kd:true,val:()=>{const{K,D}=radarKD(allK);const i=crossIdx!=null?crossIdx:K.length-1;
+        return `<span style="color:#4da3ff">K ${K[i].toFixed(1)}</span>　<span style="color:#f5c518">D ${D[i].toFixed(1)}</span>`;}},
+      {h:155,label:"MACD",macd:true,val:()=>{const{dif,dea,osc}=radarMACD(allK);const i=crossIdx!=null?crossIdx:dif.length-1;
+        return `<span style="color:#4da3ff">DIF ${dif[i].toFixed(2)}</span>　<span style="color:#f5c518">DEA ${dea[i].toFixed(2)}</span>　<span style="color:${osc[i]>=0?"#ff5a5f":"#2ecc71"}">OSC ${osc[i].toFixed(2)}</span>`;}}]; }
+  if(st.code==="TAIEX"&&!st.marketPage&&!st.isForeignIdx){ panels=panels.filter(pn=>["K線","成交量","成交金額"].includes(pn.label));
     panels.forEach(pn=>pn.h=pn.label==="K線"?275:95);
  }
   if(st.marketPage){
@@ -2478,6 +2593,8 @@ function radarChartSVG(st){
           return {h:230,label:"選擇權最大未平倉",optOI:op||null,
             val:()=>op?`<span style="color:#ff5a5f">壓力 買權 ${op.callStrike.toLocaleString()}（${op.callOI.toLocaleString()}口）</span>　<span style="color:#2ecc71">支撐 賣權 ${op.putStrike.toLocaleString()}（${op.putOI.toLocaleString()}口）</span>　${op.month}（${op.date.slice(5).replace("-","/")}）`:"尚無資料"}; })()]; }
   }
+  if(st.marketPage&&(watchIndex==="otc"||watchIndex==="tx"))
+    panels=panels.filter(pn=>["K線","成交量","成交金額","KD","MACD"].includes(pn.label));
   if(st.market==="興櫃"){
     panels=panels.filter(pn=>!["主力買賣","借券賣出餘額"].includes(pn.label)
       && !(pn.kind==="big"||pn.kind==="retail" ? !ex.h?.length : false)
@@ -2886,16 +3003,20 @@ function taiexStock(){
   if(watchIndex!=="taiex" && INDICES?.[watchIndex]?.rows?.length){
     const rr=INDICES[watchIndex].rows, last=rr[rr.length-1], prev=rr.length>1?rr[rr.length-2][4]:last[4];
     const chg=+(last[4]-prev).toFixed(2);
+    const _d=rr.map(r=>r[0]),_k=rr.map(r=>[r[1],r[2],r[3],r[4],r[5]||0]);
+    rtLiveBar(watchIndex,_d,_k);
     return {code:"TAIEX",name:INDICES[watchIndex].name,market:"上市",
-      dates:rr.map(r=>r[0]),k:rr.map(r=>[r[1],r[2],r[3],r[4],r[5]||0]),
+      dates:_d,k:_k,
       open:last[1],high:last[2],low:last[3],close:last[4],prev,vol:last[5],
       chg,chgPct:prev?+(chg/prev*100).toFixed(2):0,instHist:[],sbl:[],sig:[]};
   }
   const rows=(MARKET?.rows||[]).filter(r=>r.close!=null);
   if(!rows.length) return null;
   const last=rows[rows.length-1], prev=rows.length>1?rows[rows.length-2].close:last.close;
+  const _d=rows.map(r=>r.date),_k=rows.map(r=>[r.open??r.close,r.high??r.close,r.low??r.close,r.close,r.amountYi||0]);
+  rtLiveBar("taiex",_d,_k);
   return {code:"TAIEX",name:"加權指數",market:"上市",
-    dates:rows.map(r=>r.date),k:rows.map(r=>[r.open??r.close,r.high??r.close,r.low??r.close,r.close,r.amountYi||0]),
+    dates:_d,k:_k,
     open:last.open,high:last.high,low:last.low,close:last.close,prev,vol:last.amountYi,
     chg:last.change,chgPct:prev&&last.change!=null?+(last.change/prev*100).toFixed(2):0,
     instHist:[],sbl:[],sig:[]};
@@ -3116,8 +3237,28 @@ function rtStockIntradayHTML(st){
     <div class="rt-pv-row meta" style="grid-template-columns:90px 1fr 70px"><span>成交價</span><span>成交量</span><span style="text-align:right">比例</span></div>${pvRows}
     <div class="meta">從打開「即」後每5秒依總量增加累積，非全日逐筆分價量。</div></div>`;
 }
+
+
+function rtLiveBar(key,dates,k){
+  const d=rtTabIndexData(key);if(!d?.live||!(d.close>0))return;
+  const today=realtimeWindow().today;
+  if(dates[dates.length-1]===today){const last=k[k.length-1];
+    last[1]=Math.max(last[1],d.high||d.close,d.close);last[2]=Math.min(last[2]>0?last[2]:d.close,d.low||d.close,d.close);last[3]=d.close;if(d.vol>0)last[4]=d.vol;}
+  else{dates.push(today);k.push([d.open||d.close,Math.max(d.high||d.close,d.close),Math.min(d.low||d.close,d.close),d.close,d.vol||0]);}
+}
+function rtIdxStock(key){
+  const bars=LEADING?.idxBars?.[key]||[];if(!bars.length)return null;
+  const names={nq:"小那斯達克",ym:"小道瓊",es:"小S&P500",nikkei:"日經指數",kospi:"韓股綜合",sse:"上海綜合",szse:"深圳綜合",hsi:"恆生指數"};
+  const last=bars[bars.length-1],prev=bars[bars.length-2]||last,chg=+(last[4]-prev[4]).toFixed(2);
+  const dates=bars.map(r=>r[0]),k=bars.map(r=>[r[1],r[2],r[3],r[4],r[5]||0]);
+  rtLiveBar(key,dates,k);
+  return {code:"TAIEX",name:names[key]||key,market:"指數",dates,k,
+    open:last[1],high:last[2],low:last[3],close:last[4],prev:prev[4],vol:last[5],
+    chg,chgPct:prev[4]?+(chg/prev[4]*100).toFixed(2):0,instHist:[],sbl:[],sig:[],isForeignIdx:true};
+}
 function openRadarPage(code, fromWatch, period){
-  const st = code==="TAIEXM" ? (()=>{const t=taiexStock(); if(t){t.marketPage=true;t.code="TAIEX";} return t;})()
+  const st = code.startsWith("RTIDX:") ? rtIdxStock(code.slice(6))
+    : code==="TAIEXM" ? (()=>{const t=taiexStock(); if(t){t.marketPage=true;t.code="TAIEX";} return t;})()
     : code==="TAIEX" ? taiexStock() : (SCREEN?.stocks.find(x=>x.code===code) || emergingStock(code) || etfStock(code));
   if(!st) return;
   if(radarPageCode!==code){ radarPeriod="day"; radarView=null; etfDivMode=false; etfHoldMode=false; profileOpen=false; }
@@ -3140,7 +3281,7 @@ function openRadarPage(code, fromWatch, period){
       </div>
       <div style="margin-top:3px;display:flex;align-items:baseline;gap:8px"><b data-rt-company-price class="${rtFlashClass(st.code).trim()}" style="color:#fff;font-size:25px">${st.close}</b>
         <span data-rt-company-change class="${st.chgPct>0?"up":st.chgPct<0?"down":""}" style="font-size:15px;font-weight:800">
-        ${st.chg>0?"+":""}${st.chg}（${st.chgPct>0?"+":""}${st.chgPct}%）</span><span data-rt-estvol style="margin-left:auto;font-size:16px;font-weight:800;color:${rtEstVolText(st).includes("增")?"#ff5a5f":"#2ecc71"}">${rtEstVolText(st)}</span></div>
+        ${st.chg>0?"+":""}${st.chg}（${st.chgPct>0?"+":""}${st.chgPct}%）</span>${st.isForeignIdx?"":`<span data-rt-estvol style="margin-left:auto;font-size:16px;font-weight:800;color:${rtEstVolText(st).includes("增")?"#ff5a5f":"#2ecc71"}">${rtEstVolText(st)}</span>`}</div>
       <div class="meta" data-rt-company-meta style="margin:3px 0 0;font-size:12.5px">開 ${st.open}・高 ${st.high}・低 ${st.low}・昨收 ${st.prev}・量 ${(st.vol||0).toLocaleString()} 張</div>
       ${matches.length?`<div class="radar-sel" style="margin-top:6px">${matches.map(m=>
         `<span class="radar-tag" style="font-size:12px;padding:3px 8px">${esc(m.label)}${m.date?"・"+m.date.slice(5).replace("-","/"):""}</span>`).join("")}</div>`:""}
@@ -3156,7 +3297,7 @@ function openRadarPage(code, fromWatch, period){
       <button data-radar-zoom="reset" style="${etfDivMode||etfHoldMode?"visibility:hidden":""}">重置</button>`}
     </div>
     <div id="radarChartBox">${radarPeriod==="intraday"?rtStockIntradayHTML(st):st.isEtf&&etfDivMode?etfHoldHTML(st).replace(/<\/div>\s*$/,"")+etfDivHTML(st).replace(/^<div[^>]*>/,""):radarChartSVG(st)}</div>
-    ${st.isEtf||radarPeriod==="intraday"?"":`<div class="meta">${radarPeriod==="week"?"大戶／散戶為集保結算所每週股權分散表（大戶400張以上、散戶50張以下），歷史每週累積。":radarPeriod==="month"?"月營收與內部人（董監）持股比率為公開資訊觀測站申報，歷史每月累積。":"主力買賣以三大法人買賣超呈現（券商分點主力需付費資料）；借券賣出餘額為證交所／櫃買中心官方日報。"}</div>
+    ${st.isEtf||st.isForeignIdx||st.marketPage||radarPeriod==="intraday"?"":`<div class="meta">${radarPeriod==="week"?"大戶／散戶為集保結算所每週股權分散表（大戶400張以上、散戶50張以下），歷史每週累積。":radarPeriod==="month"?"月營收與內部人（董監）持股比率為公開資訊觀測站申報，歷史每月累積。":"主力買賣以三大法人買賣超呈現（券商分點主力需付費資料）；借券賣出餘額為證交所／櫃買中心官方日報。"}</div>
     <button class="radar-btn primary" data-radar-watch="${st.code}" style="width:100%;margin-top:12px;min-height:48px">
       看本益比河流圖＋合約負債</button>`}`;
   $("#radarPage").onclick=e=>{ if(e.target.closest("[data-rt-pv]")){ rtShowPV=!rtShowPV; const box=$("#radarChartBox"); if(box)box.innerHTML=rtStockIntradayHTML(st); return; }
@@ -3171,7 +3312,7 @@ function openRadarPage(code, fromWatch, period){
   page.classList.add("open");
   page.scrollTop = 0;
   if(code!=="TAIEX" && code!=="TAIEXM" && !(REALTIME[code] && Date.now()-REALTIME[code]._at<5000))
-    refreshRealtime(); // 個股頁開啟立刻抓（已有5秒內報價不重抓），之後每5秒
+    if(!String(code).startsWith("RTIDX:")&&code!=="TAIEXM")refreshRealtime(); // 個股頁開啟立刻抓，指數頁不重抓自選股
   document.body.style.overflow = "hidden";
   if(!wasOpen){ try{ navPush(); radarPageHistoryPushed = true; }catch(e){} }
   if(DETAIL_SOURCES.some(k=>!_loaded.has(k)) && _detailRefreshFor!==code){
@@ -3191,7 +3332,7 @@ function closeRadarPage(fromPopState){
   renderDataStatus();
   document.body.style.overflow = "";
   window.scrollTo(0, radarListScrollY);
-  if(!fromPopState && radarPageHistoryPushed){ radarPageHistoryPushed=false; history.back(); }
+  if(!fromPopState && radarPageHistoryPushed){ radarPageHistoryPushed=false; suppressPopstate=true; history.back(); setTimeout(()=>{suppressPopstate=false;},300); }
   else radarPageHistoryPushed=false;
 }
 function renderRadar(){
@@ -3231,16 +3372,15 @@ function renderRadar(){
     results.sort((a,b)=> radarDir==="long" ? b.chgPct-a.chgPct : a.chgPct-b.chgPct);
   }
   const watch = new Set(JSON.parse(localStorage.getItem("watchlist")||"[]"));
-  const rows = results.slice(0,200).map(st=>{
-    const cls = st.chgPct>0 ? "up" : st.chgPct<0 ? "down" : "";
-    const wcls = st.weekPct>0 ? "up" : st.weekPct<0 ? "down" : "";
-    return `<div class="radar-row" data-radar-code="${st.code}">
-      <span data-star="${st.code}" style="font-size:26px;line-height:1;padding:6px 2px;color:${watch.has(st.code)?"#f5c518":"#8fa3c4"}">${watch.has(st.code)?"★":"☆"}</span>
-      <div class="nm"><b>${esc(st.name)}</b> <span style="color:#9aa7bd;font-size:12.5px">${st.code}・${esc(st.market)}</span>
-        <small>成交量 ${(st.vol||0).toLocaleString()} 張・振幅 ${st.amp}%・週漲跌 <span class="${wcls}">${st.weekPct>0?"+":""}${st.weekPct}%</span></small></div>
-      <div class="radar-num"><b class="${cls}">${st.close}</b><small class="${cls}">${st.chgPct>0?"+":""}${st.chgPct}%</small></div>
-    </div>`;
-  }).join("");
+  const rows = `<table class="watch"><thead><tr><th>公司</th><th>股價</th><th>%</th><th>${realtimeWindow().mode==="intraday"?"即時走勢":"三十日K"}</th></tr></thead><tbody>`
+    + results.slice(0,200).map(st=>{
+      const info=DATA?.stocks.find(x=>x.code===st.code);
+      return `<tr class="row" data-radar-code="${st.code}">
+      <td>${companyCellHTML(st.name,"",`${esc(st.code)}・${esc(st.market)}${info?.industry?`<br><span style="color:#c9a86a">${esc(info.industry)}</span>`:""}`,st.code)}</td>
+      <td class="rt-hot-price ${cls(st.chgPct)}">${fmt(st.close)}</td>
+      <td class="rt-hot-chg ${cls(st.chgPct)}">${st.chg==null?"":(st.chg>0?"▲ +":st.chg<0?"▼ ":"")+st.chg}<br>${fmtPct(st.chgPct)}</td>
+      <td><span class="spark" data-spark="${esc(st.code)}" data-market="${esc(st.market)}" style="display:block;width:100%;height:56px"></span></td></tr>`;
+    }).join("") + `</tbody></table>`;
   main.innerHTML = `
     <div class="radar-step" style="display:flex;align-items:baseline"><span>第一步</span>設定搜尋的日期範圍<span style="margin-left:auto;font-size:13px;color:#9aa7bd">資料日 ${esc(meta.date||"")}</span></div>
     <div class="radar-card radar-box"><div class="radar-range">
@@ -3270,6 +3410,7 @@ function renderRadar(){
         : '<div class="empty">沒有符合的股票，換個條件或放寬日期範圍</div>'}
     </div>
     <div class="meta">訊號以收盤後日K計算（證交所／櫃買中心），長紅＝實體≥3%、均線合一＝5/10/20/60日糾結3%內、波段新高＝近${meta.historyDays||80}日新高。僅供整理參考，不是買賣建議。</div>`;
+  loadSparks();
 }
 
 /* ---------- 重點資訊：台股資料圖表（照台股資料空間規格） ----------
@@ -3662,19 +3803,78 @@ function glbPanelHTML(inst){
   </div>`;
 }
 const US_KEYS = ["dji","ixic","gspc","sox"];
-const HIDDEN_KEYS = ["rut","nvda","aapl","msft","googl","amzn","meta","tsla"];
+const HIDDEN_KEYS = ["rut","nvda","aapl","msft","googl","amzn","meta","tsla","nikkei","kospi","sse","szse","hsi"];
 const ETF_KEYS = ["e0050", "e0056", "e00878", "e00919", "e00929", "e006208", "spy", "qqq", "voo", "vti", "soxx", "smh"];
+
+let usIndexKey="dji";
+function usIndexButtonsHTML(){
+  const names={dji:"道瓊指數",ixic:"那斯達克",gspc:"標普500",sox:"費城半導體"};
+  return `<div style="display:flex;gap:6px;margin:0 0 10px">${US_KEYS.map(k=>`<button type="button" data-us-index="${k}" class="radar-btn${usIndexKey===k?" primary":""}" style="flex:1;min-height:38px;font-size:15px">${names[k]}</button>`).join("")}</div>`;
+}
+function usSubPanelsHTML(inst){
+  const agg=glbAggregate(inst.rows,glbPeriod),bars=agg.slice(-GLB_BARS[glbPeriod]);
+  const k=bars.map(b=>[b[1],b[2],b[3],b[4],b[5]||0]);
+  const {K,D}=radarKD(agg.map(b=>[b[1],b[2],b[3],b[4],b[5]||0]));
+  const {dif,dea,osc}=radarMACD(agg.map(b=>[b[1],b[2],b[3],b[4],b[5]||0]));
+  const off=agg.length-bars.length;
+  const linePanel=(label,val,seriesList,cols,lo,hi)=>{
+    const W=680,R=54,H=150,pad=(hi-lo)*.08||1;
+    const X=i=>2+(W-2-R)*(bars.length>1?i/(bars.length-1):0),Y=v=>10+(hi+pad-v)/(hi-lo+2*pad)*(H-24);
+    let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;background:#080604;border:1px solid #2a2416;border-radius:8px">`;
+    seriesList.forEach((arr,si)=>{
+      if(si===2){arr.forEach((v,i)=>{if(v==null)return;const y0=Y(0),y1=Y(v);
+        svg+=`<rect x="${X(i)-2}" y="${Math.min(y0,y1)}" width="4" height="${Math.max(1,Math.abs(y1-y0))}" fill="${v>=0?"#ff5a5f":"#2ecc71"}"/>`;});}
+      else{const pts=arr.map((v,i)=>v==null?null:`${X(i)},${Y(v)}`).filter(Boolean).join(" ");
+        if(pts)svg+=`<polyline points="${pts}" fill="none" stroke="${cols[si]}" stroke-width="1.8"/>`;}});
+    svg+=`<text x="${W-R+6}" y="${Y(hi)+5}" fill="#9a8f74" font-size="14">${hi.toFixed(1)}</text><text x="${W-R+6}" y="${Y(lo)+5}" fill="#9a8f74" font-size="14">${lo.toFixed(1)}</text></svg>`;
+    return `<div class="glb-panel"><div style="display:flex;gap:10px;align-items:center"><span class="ck-chip">${label}</span><span style="color:#fff;font-size:15px">${val}</span></div>${svg}</div>`;
+  };
+  const kdK=K.slice(off),kdD=D.slice(off),mDif=dif.slice(off),mDea=dea.slice(off),mOsc=osc.slice(off);
+  const mHi=Math.max(...mDif,...mDea,...mOsc),mLo=Math.min(...mDif,...mDea,...mOsc);
+  return linePanel("KD",`<span style="color:#4da3ff">K ${kdK[kdK.length-1].toFixed(1)}</span>　<span style="color:#f5c518">D ${kdD[kdD.length-1].toFixed(1)}</span>`,[kdK,kdD],["#4da3ff","#f5c518"],0,100)
+    +linePanel("MACD",`<span style="color:#4da3ff">DIF ${mDif[mDif.length-1].toFixed(2)}</span>　<span style="color:#f5c518">DEA ${mDea[mDea.length-1].toFixed(2)}</span>　<span style="color:${mOsc[mOsc.length-1]>=0?"#ff5a5f":"#2ecc71"}">OSC ${mOsc[mOsc.length-1].toFixed(2)}</span>`,[mDif,mDea,mOsc],["#4da3ff","#f5c518",""],mLo,mHi);
+}
+
+function usIdxStock(key){
+  const inst=GLOBAL?.instruments.find(i=>i.key===key);if(!inst?.rows?.length)return null;
+  const rows=inst.rows,last=rows[rows.length-1],prev=rows[rows.length-2];
+  return {code:"TAIEX",name:inst.name,market:"指數",isForeignIdx:true,usNoSub:true,
+    dates:rows.map(r=>r[0]),k:rows.map(r=>[r[1],r[2],r[3],r[4],r[5]||0]),
+    open:last[1],high:last[2],low:last[3],close:last[4],prev:prev?prev[4]:last[4],
+    vol:last[5]||0,chg:prev?+(last[4]-prev[4]).toFixed(2):0,
+    chgPct:prev&&prev[4]?+((last[4]-prev[4])/prev[4]*100).toFixed(2):0,
+    instHist:[],sbl:[],sig:[]};
+}
+function usIndexPanelHTML(){
+  const st=usIdxStock(usIndexKey);if(!st)return "";
+  const col=st.chg>0?"#ff5a5f":st.chg<0?"#2ecc71":"#c6cdd9";
+  const pBtn=(v,t)=>`<button data-us-period="${v}" class="${radarPeriod===v?"on":""}" style="padding:4px 10px;font-size:13px;border-radius:7px">${t}</button>`;
+  return `<div class="glb-panel" style="padding:10px 8px;margin:0 -6px 12px">
+    <div style="display:flex;align-items:baseline;column-gap:8px;flex-wrap:wrap">
+      <b style="font-size:20px">${esc(st.name)}</b>
+      <span style="color:${col};font-size:24px;font-weight:900">${st.close.toLocaleString("en-US",{minimumFractionDigits:2})}</span>
+      <span style="color:${col};font-weight:800">${st.chg>0?"▲ +":st.chg<0?"▼ ":""}${st.chg} (${st.chgPct>0?"+":""}${st.chgPct}%)</span></div>
+    <div style="color:#9a8f74;font-size:15px;margin-top:2px">開 ${st.open.toLocaleString()}・高 ${st.high.toLocaleString()}・低 ${st.low.toLocaleString()}・昨收 ${st.prev.toLocaleString()}</div>
+    <div class="ck-bar" style="padding:3px 0">${pBtn("day","日")}${pBtn("week","週")}${pBtn("month","月")}
+      <span style="flex:1"></span>
+      <button data-radar-zoom="in" style="padding:4px 10px;font-size:13px;border-radius:7px">＋</button>
+      <button data-radar-zoom="out" style="padding:4px 10px;font-size:13px;border-radius:7px">－</button>
+      <button data-radar-zoom="reset" style="padding:4px 10px;font-size:13px;border-radius:7px">重置</button></div>
+    <div id="usChartBox">${radarChartSVG(st)}</div>
+  </div>`+usIndexButtonsHTML();
+}
 function globalHTML(mode){ // mode: "intl" | "us" | "etf"
   if(!GLOBAL || !GLOBAL.instruments || !GLOBAL.instruments.length){
     return `<div class="glb-head"><span class="glb-title">${mode === "us" ? "美股行情技術分析" : mode === "etf" ? "ETF精選技術分析" : "國際財經技術分析"}</span></div>`
       + (loadErrorHTML("global", "國際財經")
         || `<div class="empty">國際財經資料載入中…</div>`);
   }
-  return `<div class="glb-head"><span class="glb-title">${mode === "us" ? "美股行情技術分析" : mode === "etf" ? "ETF精選技術分析" : "國際財經技術分析"}</span>
+  return (mode === "us" ? "" : `<div class="glb-head"><span class="glb-title">${mode === "etf" ? "ETF精選技術分析" : "國際財經技術分析"}</span>
       <span style="display:flex;gap:6px">${GLB_PERIODS.map(([k,label]) =>
         `<button type="button" data-glb-period="${k}" class="radar-btn${glbPeriod===k?" primary":""}" style="min-height:26px;padding:2px 10px;font-size:13px">${label}</button>`).join("")}
-      </span></div>`
-    + GLOBAL.instruments.filter(i => mode === "us" ? US_KEYS.includes(i.key) : mode === "etf" ? ETF_KEYS.includes(i.key) : !US_KEYS.includes(i.key) && !ETF_KEYS.includes(i.key) && !HIDDEN_KEYS.includes(i.key)).map(glbPanelHTML).join("")
+      </span></div>`)
+    + (mode === "us" ? usIndexPanelHTML()
+      : GLOBAL.instruments.filter(i => mode === "etf" ? ETF_KEYS.includes(i.key) : !US_KEYS.includes(i.key) && !ETF_KEYS.includes(i.key) && !HIDDEN_KEYS.includes(i.key)).map(glbPanelHTML).join(""))
 ;
 }
 function leadingLineSVG(rows,dec,color){
@@ -3744,8 +3944,29 @@ function yieldCurveHTML(){
     <div style="color:#cbbd97;font-size:14px;font-weight:700;margin-top:4px">10年-2年利差</div>
     ${leadingLineSVG(yc.spreadHist||[],2,"#4da3ff")}</div>`;
 }
+
+function ewtDivHTML(){
+  const rows=LEADING?.ewtDiv||[];if(!rows.length)return "";
+  const last=rows[rows.length-1],col=last[1]>=0?"#ff6b6f":"#2fbf71";
+  return `<div class="glb-panel"><div style="display:flex;align-items:baseline;column-gap:8px;flex-wrap:wrap">
+    <b style="font-size:18px">EWT背離</b>
+    <span style="color:${col};font-size:20px;font-weight:800">${last[1]>0?"+":""}${last[1]}%</span>
+    <span style="color:#9aa7bd;font-size:13px">台股ETF ${last[2]>0?"+":""}${last[2]}%・台積電ADR ${last[3]>0?"+":""}${last[3]}%（${esc(last[0].slice(5).replace("-","/"))}）正值全面看多、負值拉積盤警訊</span></div>
+    ${leadingLineSVG(rows,2,"#4da3ff")}</div>`;
+}
+function hygLqdHTML(){
+  const rows=LEADING?.hygLqd||[];if(!rows.length)return "";
+  const last=rows[rows.length-1],prev=rows[rows.length-2];
+  const chg=prev?last[1]-prev[1]:null,col=chg==null||chg>=0?"#ff6b6f":"#2fbf71";
+  return `<div class="glb-panel"><div style="display:flex;align-items:baseline;column-gap:8px;flex-wrap:wrap">
+    <b style="font-size:18px">美債風險指標</b>
+    <span style="color:${col};font-size:20px;font-weight:800">${last[1].toFixed(4)}</span>
+    <span style="color:${col}">${chg==null?"":(chg>=0?"▲ +":"▼ ")+chg.toFixed(4)}</span>
+    <span style="color:#9aa7bd;font-size:13px">高收益債÷投資級債（${esc(last[0].slice(5).replace("-","/"))}）上升偏多、下跌警訊</span></div>
+    ${leadingLineSVG(rows,3,"#e8833a")}</div>`;
+}
 function renderNews(){
-  $("#main").innerHTML = globalHTML("intl") + copperGoldHTML() + yieldCurveHTML();
+  $("#main").innerHTML = globalHTML("intl") + copperGoldHTML()  + ewtDivHTML() + hygLqdHTML();
   bindGlbCross();
 }
 
@@ -3897,8 +4118,10 @@ function renderUSDetail(keepScroll,chartOnly){
     const end=()=>{clearTimeout(timer); if(active){active=false;usCross=null;renderUSDetail(window.scrollY,true);}};
     ub.onpointerup=end; ub.onpointercancel=end; }
 }
-function renderUS(){
+function renderUS(keepScroll){
+  const sc=keepScroll?window.scrollY:0;
   $("#main").innerHTML = globalHTML("us") + usStocksHTML();
+  if(keepScroll)requestAnimationFrame(()=>window.scrollTo(0,sc));
   bindGlbCross();
 }
 
@@ -5279,7 +5502,8 @@ $("#radarPageBody").addEventListener("click", e => {
   if(mode){ radarPeriod = mode.dataset.radarPeriod; radarView=null; etfDivMode=false; etfHoldMode=false; openRadarPage(radarPageCode); return; }
   const zoom = e.target.closest("[data-radar-zoom]");
   if(zoom && !etfDivMode && !etfHoldMode){
-    const st = (radarPageCode==="TAIEXM"||radarPageCode==="TAIEX") ? taiexStock() : SCREEN?.stocks.find(x=>x.code===radarPageCode) || etfStock(radarPageCode) || emergingStock(radarPageCode); if(!st) return;
+    const st = radarPageCode?.startsWith("RTIDX:") ? rtIdxStock(radarPageCode.slice(6))
+      : (radarPageCode==="TAIEXM"||radarPageCode==="TAIEX") ? taiexStock() : SCREEN?.stocks.find(x=>x.code===radarPageCode) || etfStock(radarPageCode) || emergingStock(radarPageCode); if(!st) return;
     const N = radarRows(st).length;
     if(zoom.dataset.radarZoom==="reset" || !radarView) radarView=null;
     else{
@@ -5357,7 +5581,7 @@ function watchListHTML(){
       <td class="rt-hot-price ${cls(pct)}"><span data-rt-price="${esc(s.code)}" class="${rtFlashClass(s.code).trim()}">${fmt(price)}</span></td>
       <td data-rt-pct="${esc(s.code)}" class="rt-hot-chg ${cls(pct)}">${chg==null?"":(chg>0?"▲ +":chg<0?"▼ ":"")+chg}<br>${fmtPct(pct)}</td>
       <td><span class="spark" data-spark="${esc(s.code)}" data-market="${esc(s.market)}" style="display:block;width:100%;height:56px"></span></td></tr>`; };
-  const table = list => `<table class="watch"><thead><tr><th>公司</th><th>股價</th><th>%</th><th>${realtimeWindow().mode==="intraday"||IS_PREVIEW?"即時走勢":"三十日K"}</th></tr></thead>
+  const table = list => `<table class="watch"><thead><tr><th>公司</th><th>股價</th><th>%</th><th>${realtimeWindow().mode==="intraday"?"即時走勢":"三十日K"}</th></tr></thead>
     <tbody>${list.map(row).join("")}</tbody></table>`;
   let html = "";
   if(items.length) html += table(items);
@@ -5562,7 +5786,7 @@ function bindWatchAdd(){
 }
 function renderWatch(){
   document.querySelectorAll("body > #watchSearchWrap").forEach(w=>w.remove());
-  $("#main").innerHTML = taiexKHTML() + `
+  $("#main").innerHTML = `
     <div id="watchSearchWrap" style="margin:14px 2px 10px"><input id="watchSearch" type="search" placeholder="查詢：輸入代號或公司名稱" autocomplete="off" enterkeyhint="search" value="${esc(watchQuery)}" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid #c9a86a;background:#111;color:#fff;font-size:17px;box-sizing:border-box">
     <div id="watchCandidates">${watchCandidatesHTML()}</div></div>
     <div id="watchList">${watchListHTML()}</div>`;
@@ -5765,6 +5989,7 @@ function showExitDialog(){
 }
 for(let i=0;i<5;i++) navPush();
 window.addEventListener("popstate", () => {
+  if(suppressPopstate){ suppressPopstate=false; return; }
   if($("#radarPage").classList.contains("open")) closeRadarPage(true);
   else if($("#watchPage").classList.contains("open")) closeWatchPage(true);
   else if($("#pePage").classList.contains("open")) closePePage(true);
