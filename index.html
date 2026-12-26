@@ -603,7 +603,7 @@
   .rt-flash-up{animation:rtFlashUp .9s ease-out;border-radius:6px}
   .rt-flash-down{animation:rtFlashDown .9s ease-out;border-radius:6px}
 
-  header{margin:6px 6px 0;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;border-radius:16px}
+  header{margin:2px 6px 0;padding:calc(env(safe-area-inset-top) + 2px) 10px 4px;border-radius:16px}
   .brand{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;min-height:34px;white-space:nowrap}
   .brand-left{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto;white-space:nowrap}
   .brand-right{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:auto;white-space:nowrap}
@@ -963,7 +963,7 @@ function decodePackedExtras(ex){
   return out;
 }
 let LOAD_ERRORS = {};         // 各資料檔載入失敗原因（顯示提示，不停在載入中）
-let glbPeriod = "day"; let glbCross = null; // {key, idx} 全球市場十字線        // 全球市場共用切換：day 日線／week 週線／month 月線
+let glbPeriod = "day"; let glbCross = null; let leadCross = null; const LEAD_CHARTS = {}; // {key, idx} 全球市場十字線        // 全球市場共用切換：day 日線／week 週線／month 月線
 
 const fmt = (v, d=2) => v === null || v === undefined ? "--" : Number(v).toFixed(d);
 const fmtPct = v => v === null || v === undefined ? "--" : (v > 0 ? "+" : "") + Number(v).toFixed(1) + "%";
@@ -1873,7 +1873,7 @@ function rtTabBase(key){
   if(key==="nq")return{name:"小那斯達克",close:null,prev:null,chg:null,date:null};
   if(key==="ym")return{name:"小道瓊",close:null,prev:null,chg:null,date:null};
   if(key==="es")return{name:"小S&P500",close:null,prev:null,chg:null,date:null};
-  if(["nikkei","kospi","sse","szse","hsi"].includes(key)){const g=GLOBAL?.instruments?.find(i=>i.key===key),r=g?.rows||[],l=r[r.length-1],pv=r[r.length-2];
+  if(["nikkei","kospi","sse","szse","hsi","us2y"].includes(key)){const g=GLOBAL?.instruments?.find(i=>i.key===key),r=g?.rows||[],l=r[r.length-1],pv=r[r.length-2];
     const names={nikkei:"日經指數",kospi:"韓股綜合",sse:"上海綜合",szse:"深圳綜合",hsi:"恆生指數"};
     if(!l)return{name:names[key],close:null,prev:null,chg:null,date:null};
     return{name:names[key],close:l[4],prev:pv?.[4]??l[4],chg:+(l[4]-(pv?.[4]??l[4])).toFixed(2),open:l[1],high:l[2],low:l[3],vol:l[5],prevVol:pv?.[5],date:l[0]};}
@@ -1891,6 +1891,35 @@ function rtTabIndexData(key){
   return{...b,live:false};
 }
 function rtTabPct(d){return d&&d.prev>0?Math.round((d.close/d.prev-1)*10000)/100:null;}
+let rtSaveAt=0,rtSavedCache=undefined;
+function rtSaveSeries(){
+  if(Date.now()-rtSaveAt<10000)return;rtSaveAt=Date.now();
+  try{
+    const series={},prevs={};let any=false;
+    for(const k in rtTabSeries){const a=rtTabSeries[k]||[];if(a.length>=2){series[k]=a.slice(-400);any=true;prevs[k]=rtTabIndexData(k)?.prev??null;}}
+    if(!any)return;
+    localStorage.setItem("stockDnaRtSeries",JSON.stringify({date:realtimeWindow().today,series,prevs}));
+    rtSavedCache=undefined;
+  }catch(e){}
+}
+function rtSavedSeries(key){
+  if(rtSavedCache===undefined){try{rtSavedCache=JSON.parse(localStorage.getItem("stockDnaRtSeries")||"null");}catch(e){rtSavedCache=null;}}
+  const a=rtSavedCache?.series?.[key];
+  return a&&a.length>=2?{pts:a,date:rtSavedCache.date,prev:rtSavedCache.prevs?.[key]??null}:null;
+}
+function rtClose30(key){
+  let rows=[];
+  if(key==="taiex")rows=(MARKET?.rows||[]).filter(x=>x.close!=null).map(x=>[x.date,x.close,x.amountYi||0]);
+  else if(key==="otc"||key==="tx")rows=(INDICES?.[key]?.rows||[]).map(r=>[r[0],r[4],r[5]||0]);
+  else{rows=(LEADING?.idxBars?.[key]||[]).map(r=>[r[0],r[4],r[5]||0]);
+    if(rows.length<2)rows=(GLOBAL?.instruments?.find(i=>i.key===key)?.rows||[]).map(r=>[r[0],r[4],r[5]||0]);}
+  rows=rows.filter(r=>r[1]>0);
+  if(rows.length<2)return null;
+  const win=rows.slice(-30),before=rows[rows.length-win.length-1];
+  let cum=0;
+  const pts=win.map((r,i)=>{cum+=r[2]||0;return{mins:540+i*(270/Math.max(1,win.length-1)),price:r[1],avg:r[1],vol:cum,date:r[0]};});
+  return{pts,prev:before?before[1]:win[0][1]};
+}
 
 function rtCardsTrack(el){
   const thumb=$("#rtCardsThumb");if(!thumb||!el)return;
@@ -1899,12 +1928,18 @@ function rtCardsTrack(el){
   thumb.style.width=w+"%";thumb.style.left=(ratio*(100-w))+"%";
 }
 function rtTabCardsHTML(){
-  return ["taiex","otc","tx","nq","ym","es","nikkei","kospi","sse","szse","hsi"].map(k=>{const d=rtTabIndexData(k);if(!d)return"";const pct=rtTabPct(d),c=cls(pct);
+  return ["taiex","otc","tx","nq","ym","es","nikkei","kospi","sse","szse","hsi","us2y"].map(k=>{const d=rtTabIndexData(k);if(!d)return"";const pct=rtTabPct(d),c=cls(pct);
     return `<button type="button" class="rt-tab-card${rtTabIndex===k?" on":""}" data-rt-tab-index="${k}"><b>${d.name}</b><span class="v ${c}">${d.close==null?"--":Number(d.close).toLocaleString("en-US",{maximumFractionDigits:2})}</span><span class="c ${c}">${d.chg==null?"--":`${d.chg>0?"▲ +":d.chg<0?"▼ ":""}${d.chg} (${pct>0?"+":""}${pct}%)`}</span></button>`;}).join("");
 }
 function rtTabChartHTML(){
   const d=rtTabIndexData(rtTabIndex);if(!d)return `<div class="empty">指數資料載入中…</div>`;
-  let pts=rtTabSeries[rtTabIndex]||[];const win=realtimeWindow(),pct=rtTabPct(d);
+  let pts=rtTabSeries[rtTabIndex]||[];const win=realtimeWindow();let pct=rtTabPct(d),effPrev=d.prev,chartLabel="",is30=false;
+  if(pts.length<2&&win.mode!=="intraday"){
+    const saved=rtSavedSeries(rtTabIndex);
+    if(saved){pts=saved.pts;effPrev=saved.prev||pts[0].price;chartLabel="盤後 "+String(saved.date||"").slice(5).replace("-","/");}
+    else{const c30=rtClose30(rtTabIndex);if(c30){pts=c30.pts;effPrev=c30.prev;is30=true;chartLabel="近30日收盤";}}
+    if(pts.length>=2&&effPrev>0)pct=Math.round((pts[pts.length-1].price/effPrev-1)*10000)/100;
+  }
   const demoTab=IS_PREVIEW&&pts.length<2;
   if(demoTab){const baseClose=d.close||28000,basePrev=d.prev||baseClose*.996;let cum=0;
     pts=Array.from({length:19},(_,i)=>{const t=i/18,price=basePrev+(baseClose-basePrev)*t+Math.sin(t*9)*(baseClose-basePrev)*.18;
@@ -1914,26 +1949,26 @@ function rtTabChartHTML(){
   if(d.live&&win.mins>=540){const frac=Math.min(1,Math.max(.03,(win.mins-540)/270));
     const cur=rtTabIndex==="taiex"?d.amountYi:d.vol,prev=rtTabIndex==="taiex"?d.prevAmountYi:d.prevVol;
     if(cur>0&&prev>0){const est=(cur/frac/prev-1)*100;volText=`<span class="${est>=0?"up":"down"}" style="font-weight:800">預估今日量${est>=0?"增":"縮"}${Math.abs(est).toFixed(1)}%</span>`;}}
-  const head=`<div class="rt-tab-head" style="margin-bottom:2px"><b style="font-size:15px">${d.name}</b>${volText}<span style="flex:1"></span><button type="button" data-rt-kpage style="background:#17130d;border:1px solid #c9a86a;color:#e8d5a8;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:800">K線</button></div>`;
-  if(d.close==null&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無小那斯達克資料<br><span class="meta">Worker更新後顯示延遲10分鐘報價，不補假資料。</span></div>`;
+  const head=`<div class="rt-tab-head" style="margin-bottom:2px"><b style="font-size:15px">${d.name}</b>${chartLabel?`<span class="meta">${chartLabel}</span>`:""}${volText}<span style="flex:1"></span><button type="button" data-rt-kpage style="background:#17130d;border:1px solid #c9a86a;color:#e8d5a8;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:800">K線</button></div>`;
+  if(d.close==null&&pts.length<2&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無小那斯達克資料<br><span class="meta">Worker更新後顯示延遲10分鐘報價，不補假資料。</span></div>`;
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">尚無今日盤中走勢<br><span class="meta">盤中打開此分頁後，每10秒累積畫線；不補假資料。</span></div>`;
   const W=680,H=345,padL=8,padR=62,top=20,ph=245,volTop=282,volH=40;
-  const vals=pts.flatMap(p=>[p.price,p.avg,d.prev]),hi=Math.max(...vals),lo=Math.min(...vals),pad=(hi-lo)*.12||1;
-  const x0=["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?Math.min(...pts.map(p=>p.mins)):540,x1=["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?Math.max(...pts.map(p=>p.mins),x0+10):810;
+  const vals=pts.flatMap(p=>[p.price,p.avg,effPrev]),hi=Math.max(...vals),lo=Math.min(...vals),pad=(hi-lo)*.12||1;
+  const x0=["nq","ym","es","nikkei","kospi","sse","szse","hsi","us2y"].includes(rtTabIndex)?Math.min(...pts.map(p=>p.mins)):540,x1=["nq","ym","es","nikkei","kospi","sse","szse","hsi","us2y"].includes(rtTabIndex)?Math.max(...pts.map(p=>p.mins),x0+10):810;
   const X=m=>padL+(Math.min(x1,Math.max(x0,m))-x0)/((x1-x0)||1)*(W-padL-padR),Y=v=>top+(hi+pad-v)/((hi-lo+pad*2)||1)*ph;
   const line=pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ");
   const avg=pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.avg).toFixed(1)}`).join(" ");
   const col=pct>=0?"#e5484d":"#1ea05a",fill=pct>=0?"rgba(229,72,77,.28)":"rgba(30,160,90,.28)";
   const deltas=pts.map((p,i)=>i?Math.max(0,(p.vol||0)-(pts[i-1].vol||0)):0),mx=Math.max(...deltas,1);
   const bars=deltas.map((v,i)=>v?`<rect x="${(X(pts[i].mins)-2).toFixed(1)}" y="${(volTop+volH-v/mx*volH).toFixed(1)}" width="4" height="${Math.max(1,v/mx*volH).toFixed(1)}" fill="#4da3ff" opacity=".8"/>`:"").join("");
-  const grid=(["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?[x0,(x0+x1)/2,x1]:[540,600,660,720,780]).map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(m)-14}" y="${H-4}" fill="#9a8f74" font-size="15">${["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(Math.round(m%60)).padStart(2,"0"):m/60}</text>`).join("");
+  const grid=is30?[0,Math.floor((pts.length-1)/2),pts.length-1].map(i=>`<line x1="${X(pts[i].mins)}" x2="${X(pts[i].mins)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(pts[i].mins)-22}" y="${H-4}" fill="#9a8f74" font-size="15">${String(pts[i].date||"").slice(5).replace("-","/")}</text>`).join(""):(["nq","ym","es","nikkei","kospi","sse","szse","hsi","us2y"].includes(rtTabIndex)?[x0,(x0+x1)/2,x1]:[540,600,660,720,780]).map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(m)-14}" y="${H-4}" fill="#9a8f74" font-size="15">${["nq","ym","es","nikkei","kospi","sse","szse","hsi","us2y"].includes(rtTabIndex)?String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(Math.round(m%60)).padStart(2,"0"):m/60}</text>`).join("");
   return head+`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;background:#080604;border:1px solid #2a2416;border-radius:8px">${grid}
-    <polygon points="${line} ${X(pts[pts.length-1].mins)},${Y(d.prev)} ${X(pts[0].mins)},${Y(d.prev)}" fill="${fill}"/>
-    <line x1="${padL}" x2="${W-padR}" y1="${Y(d.prev)}" y2="${Y(d.prev)}" stroke="#8a7a55" stroke-dasharray="5 4"/>
+    <polygon points="${line} ${X(pts[pts.length-1].mins)},${Y(d.prev)} ${X(pts[0].mins)},${Y(effPrev)}" fill="${fill}"/>
+    <line x1="${padL}" x2="${W-padR}" y1="${Y(effPrev)}" y2="${Y(effPrev)}" stroke="#8a7a55" stroke-dasharray="5 4"/>
     <polyline points="${avg}" fill="none" stroke="#e8e2d2" stroke-width="1.6"/>
     <polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.4"/>${bars}
     <text x="${W-padR+5}" y="${Y(hi)+5}" fill="#ff5a5f" font-size="15">${Number(hi).toLocaleString("en-US",{maximumFractionDigits:2})}</text>
-    <text x="${W-padR+5}" y="${Y(d.prev)+5}" fill="#cbbd97" font-size="15">${Number(d.prev).toLocaleString("en-US",{maximumFractionDigits:2})}</text>
+    <text x="${W-padR+5}" y="${Y(effPrev)+5}" fill="#cbbd97" font-size="15">${Number(effPrev).toLocaleString("en-US",{maximumFractionDigits:2})}</text>
     <text x="${W-padR+5}" y="${Y(lo)+5}" fill="#2fbf71" font-size="15">${Number(lo).toLocaleString("en-US",{maximumFractionDigits:2})}</text></svg>
 `;
 }
@@ -2060,6 +2095,7 @@ async function fetchRtJk(){
     rtJkData=j.jk;rtJkAt=j.jk.kospi?.time?.slice(0,5)||"";
     for(const k in j.jk){const arr=rtTabSeries[k]||(rtTabSeries[k]=[]),last=arr[arr.length-1];
       if(!last||mins-last.mins>=1||last.price!==j.jk[k].close)arr.push({mins,price:j.jk[k].close,avg:j.jk[k].close,vol:0});}
+    rtSaveSeries();
     updateIntradayTabDOM();
   }}catch(e){/* 保留上次 */}
 }
@@ -2140,6 +2176,7 @@ function rtTabPushSeries(){
   }
   for(const r of rtHotRows()){if(!r.live)continue;const arr=rtTabStockSeries[r.code]||(rtTabStockSeries[r.code]=[]),last=arr[arr.length-1];
     if(!last||win.mins-last.mins>=1||last.price!==r.price)arr.push({mins:win.mins,price:r.price});}
+  rtSaveSeries();
 }
 async function fetchIntradayTab(force){
   const win=realtimeWindow();if(rtTabBusy||document.hidden)return;
@@ -3788,7 +3825,7 @@ function glbPanelHTML(inst){
   </div>`;
 }
 const US_KEYS = ["dji","ixic","gspc","sox"];
-const HIDDEN_KEYS = ["rut","nvda","aapl","msft","googl","amzn","meta","tsla","nikkei","kospi","sse","szse","hsi"];
+const HIDDEN_KEYS = ["rut","nvda","aapl","msft","googl","amzn","meta","tsla","nikkei","kospi","sse","szse","hsi","us2y"];
 const ETF_KEYS = ["e0050", "e0056", "e00878", "e00919", "e00929", "e006208", "spy", "qqq", "voo", "vti", "soxx", "smh"];
 
 let usIndexKey="dji";
@@ -3816,8 +3853,8 @@ function usIndexPanelHTML(){
       <b style="font-size:20px">${esc(st.name)}</b>
       <span style="color:${col};font-size:24px;font-weight:900">${st.close.toLocaleString("en-US",{minimumFractionDigits:2})}</span>
       <span style="color:${col};font-weight:800">${st.chg>0?"▲ +":st.chg<0?"▼ ":""}${st.chg} (${st.chgPct>0?"+":""}${st.chgPct}%)</span></div>
-    <div style="color:#9a8f74;font-size:15px;margin-top:2px">開 ${st.open.toLocaleString()}・高 ${st.high.toLocaleString()}・低 ${st.low.toLocaleString()}・昨收 ${st.prev.toLocaleString()}</div>
-    <div class="ck-bar" style="padding:3px 0">${pBtn("day","日")}${pBtn("week","週")}${pBtn("month","月")}
+    <div style="color:#9a8f74;font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden">開 ${st.open.toLocaleString()}・高 ${st.high.toLocaleString()}・低 ${st.low.toLocaleString()}・昨收 ${st.prev.toLocaleString()}</div>
+    <div class="ck-bar" style="padding:2px 0;margin:0">${pBtn("day","日")}${pBtn("week","週")}${pBtn("month","月")}
       <span style="flex:1"></span>
       <button data-radar-zoom="in" style="padding:4px 10px;font-size:13px;border-radius:7px">＋</button>
       <button data-radar-zoom="out" style="padding:4px 10px;font-size:13px;border-radius:7px">－</button>
@@ -3839,9 +3876,10 @@ function globalHTML(mode){ // mode: "intl" | "us" | "etf"
       : GLOBAL.instruments.filter(i => mode === "etf" ? ETF_KEYS.includes(i.key) : !US_KEYS.includes(i.key) && !ETF_KEYS.includes(i.key) && !HIDDEN_KEYS.includes(i.key)).map(glbPanelHTML).join(""))
 ;
 }
-function leadingLineSVG(rows,dec,color){
+function leadingLineSVG(rows,dec,color,key,suffix,raw){
   // rows [[date,val,...]] 近120筆折線
   const use=rows.slice(-120); if(use.length<2) return '<div class="glb-note">尚無資料</div>';
+  if(key) LEAD_CHARTS[key]={rows:use,dec,color,suffix:suffix||""};
   const W=680,L=2,R=64,T=18,H=300,B=34,pw=W-L-R,ph=H-T-B;
   let hi=Math.max(...use.map(a=>a[1])),lo=Math.min(...use.map(a=>a[1]));
   const pad=(hi-lo)*0.08||1; hi+=pad; lo-=pad;
@@ -3855,7 +3893,16 @@ function leadingLineSVG(rows,dec,color){
   s+=`<circle cx="${X(use.length-1)}" cy="${Y(last[1])}" r="4" fill="${color}"/>`;
   [0,Math.floor(use.length/3),Math.floor(2*use.length/3),use.length-1].forEach(i=>{
     s+=`<text x="${Math.max(52,Math.min(X(i),L+pw-52))}" y="${H-7}" text-anchor="middle" fill="#c9d4e8" font-size="17">${esc(use[i][0].slice(2).replace(/-/g,"/"))}</text>`;});
-  return s+"</svg>";
+  if(key&&leadCross&&leadCross.key===key&&use[leadCross.idx]){
+    const i=leadCross.idx,a=use[i],prev=use[i-1];
+    const chg=prev?a[1]-prev[1]:null, col=chg==null||chg>=0?"#ff5a5f":"#2ecc71";
+    s+=`<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${T+ph}" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/>`
+      +`<line x1="${L}" x2="${L+pw}" y1="${Y(a[1])}" y2="${Y(a[1])}" stroke="#fff" stroke-width="1" stroke-dasharray="4 3"/>`
+      +`<circle cx="${X(i)}" cy="${Y(a[1])}" r="4.5" fill="#fff"/>`
+      +`<text x="${L+4}" y="${T+2}" fill="#ffffff" font-size="22" font-weight="800" style="paint-order:stroke;stroke:rgba(0,0,0,.85);stroke-width:4">${esc(a[0].slice(2).replace(/-/g,"/"))} <tspan fill="${col}">${a[1].toFixed(dec)}${suffix||""}${chg==null?"":" ("+(chg>=0?"+":"")+chg.toFixed(dec)+")"}</tspan></text>`;
+  }
+  s+="</svg>";
+  return key&&!raw?`<div class="lead-chartbox" data-lead-key="${key}" style="touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">${s}</div>`:s;
 }
 function copperGoldHTML(){
   let rows=LEADING?.copperGold||[];
@@ -3872,7 +3919,7 @@ function copperGoldHTML(){
     <span style="color:${col};font-size:20px;font-weight:800">${last[1].toFixed(3)}</span>
     <span style="color:${col}">${chg==null?"":(chg>=0?"▲ +":"▼ ")+chg.toFixed(3)}</span>
     <span style="color:#9aa7bd;font-size:13px">銅×1000÷金（${esc(last[0].slice(5).replace("-","/"))}，銅 ${last[2]} 美元/磅・金 ${last[3].toLocaleString()} 美元/盎司）</span></div>
-    ${leadingLineSVG(rows,3,"#e8833a")}</div>`;
+    ${leadingLineSVG(rows,3,"#e8833a","copperGold")}</div>`;
 }
 
 function ewtDivHTML(){
@@ -3882,7 +3929,7 @@ function ewtDivHTML(){
     <b style="font-size:18px">EWT背離</b>
     <span style="color:${col};font-size:20px;font-weight:800">${last[1]>0?"+":""}${last[1]}%</span>
     <span style="color:#9aa7bd;font-size:13px">台股ETF ${last[2]>0?"+":""}${last[2]}%・台積電ADR ${last[3]>0?"+":""}${last[3]}%（${esc(last[0].slice(5).replace("-","/"))}）正值全面看多、負值拉積盤警訊</span></div>
-    ${leadingLineSVG(rows,2,"#4da3ff")}</div>`;
+    ${leadingLineSVG(rows,2,"#4da3ff","ewtDiv","%")}</div>`;
 }
 function hygLqdHTML(){
   const rows=LEADING?.hygLqd||[];if(!rows.length)return "";
@@ -3893,10 +3940,85 @@ function hygLqdHTML(){
     <span style="color:${col};font-size:20px;font-weight:800">${last[1].toFixed(4)}</span>
     <span style="color:${col}">${chg==null?"":(chg>=0?"▲ +":"▼ ")+chg.toFixed(4)}</span>
     <span style="color:#9aa7bd;font-size:13px">高收益債÷投資級債（${esc(last[0].slice(5).replace("-","/"))}）上升偏多、下跌警訊</span></div>
-    ${leadingLineSVG(rows,3,"#e8833a")}</div>`;
+    ${leadingLineSVG(rows,4,"#e8833a","hygLqd")}</div>`;
+}
+
+function leadingItemHTML(title,rows,dec,unit,note,fmt,key){
+  const use=(rows||[]).filter(r=>r[1]!=null);
+  if(!use.length) return "";
+  const last=use[use.length-1],prev=use[use.length-2];
+  const chg=prev?last[1]-prev[1]:null,col=chg==null||chg>=0?"#ff6b6f":"#2fbf71";
+  const show=fmt?fmt(last[1]):last[1].toLocaleString(undefined,{minimumFractionDigits:dec,maximumFractionDigits:dec});
+  const chgShow=chg==null?"":(fmt?fmt(Math.abs(chg)):Math.abs(chg).toFixed(dec));
+  return `<div class="glb-panel"><div style="display:flex;align-items:baseline;column-gap:8px;flex-wrap:wrap">
+    <b style="font-size:18px">${title}</b>
+    <span style="color:${col};font-size:20px;font-weight:800">${show}${unit}</span>
+    <span style="color:${col}">${chg==null?"":(chg>=0?"▲ +":"▼ -")+chgShow}</span>
+    <span style="color:#9aa7bd;font-size:13px">${esc(last[0].slice(0,7).replace("-","/"))}・${note}</span></div>
+    ${leadingLineSVG(use,dec,"#c9a86a",key||title,unit)}</div>`;
+}
+function twLeadingHTML(){
+  const rows=LEADING?.twLeading||[]; if(!rows.length) return "";
+  const col=i=>rows.map(r=>[r[0],r[i]]);
+  const last=rows[rows.length-1];
+  let h=`<div class="glb-head"><span class="glb-title">台灣景氣領先指標（國發會）</span>
+    <span style="color:#9aa7bd;font-size:13px">綜合 ${last[1]?.toFixed(2)}・${esc(last[9]||"")}燈 ${last[10]??"--"}分（${esc(last[0].replace("-","/"))}）</span></div>`;
+  h+=leadingItemHTML("外銷訂單動向指數",col(3),2,"","以家數計，50以上擴張");
+  h+=leadingItemHTML("實質貨幣總計數 M1B",col(4),2,"兆元","名目值（來源未提供實質值）",v=>(v/1e6).toFixed(2));
+  h+=leadingItemHTML("股價指數",col(5),0,"","加權指數月均");
+  h+=leadingItemHTML("工業及服務業受僱員工淨進入率",col(6),2,"%","最新月官方常落後一月");
+  h+=leadingItemHTML("建築物開工樓地板面積",col(7),0,"千㎡","住宅、商辦、工業倉儲");
+  h+=leadingItemHTML("實質半導體設備進口值",col(8),0,"億元","名目值（來源未提供實質值）",v=>Math.round(v/100).toLocaleString());
+  h+=leadingItemHTML("製造業營業氣候測驗點",col(11),2,"點","台經院，來源未提供程式抓取");
+  return h;
+}
+const YIELD_LINES=[["聯邦基金基準利率","#ffffff"],["美國3個月公債","#4da3ff"],["美國2年公債","#2fbf71"],["美國10年公債","#ff6b6f"],["美國30年公債","#c9a86a"]];
+function yieldLinesSVG(rows,raw){
+  const use=rows.slice(-500); if(use.length<2) return "";
+  LEAD_CHARTS["yieldLines"]={rows:use,dec:2,multi:true};
+  const W=680,L=2,R=64,T=54,H=340,B=34,pw=W-L-R,ph=H-T-B;
+  const vals=use.flatMap(r=>r.slice(1).filter(v=>v!=null));
+  let hi=Math.max(...vals),lo=Math.min(...vals); const pad=(hi-lo)*0.08||1; hi+=pad; lo-=pad;
+  const X=i=>L+pw*(i/(use.length-1)), Y=v=>T+(hi-v)/(hi-lo)*ph;
+  let s=`<svg class="glb" viewBox="0 0 ${W} ${H}">`;
+  [hi-pad,(hi+lo)/2,lo+pad].forEach(v=>{
+    s+=`<line x1="${L}" x2="${L+pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.09)"/>`
+      +`<text x="${L+pw+6}" y="${Y(v)+5}" fill="#c9d4e8" font-size="17">${v.toFixed(2)}</text>`;});
+  YIELD_LINES.forEach(([name,color],j)=>{
+    const pts=use.map((r,i)=>r[j+1]==null?null:`${X(i)},${Y(r[j+1])}`).filter(Boolean).join(" ");
+    s+=`<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.2"/>`;
+    const last=[...use].reverse().find(r=>r[j+1]!=null);
+    if(last) s+=`<circle cx="${X(use.indexOf(last))}" cy="${Y(last[j+1])}" r="4" fill="${color}"/>`;
+  });
+  [0,Math.floor(use.length/3),Math.floor(2*use.length/3),use.length-1].forEach(i=>{
+    s+=`<text x="${Math.max(52,Math.min(X(i),L+pw-52))}" y="${H-7}" text-anchor="middle" fill="#c9d4e8" font-size="17">${esc(use[i][0].slice(2).replace(/-/g,"/"))}</text>`;});
+  if(leadCross&&leadCross.key==="yieldLines"&&use[leadCross.idx]){
+    const i=leadCross.idx,a=use[i];
+    s+=`<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${T+ph}" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/>`;
+    YIELD_LINES.forEach(([name,color],j)=>{ if(a[j+1]!=null)
+      s+=`<circle cx="${X(i)}" cy="${Y(a[j+1])}" r="4.5" fill="${color}"/>`; });
+    const txt=a[0].slice(2).replace(/-/g,"/")+" "+YIELD_LINES.map(([n],j)=>`${n.replace("美國","").replace("公債","").replace("聯邦基金基準利率","基準")} ${a[j+1]==null?"--":a[j+1].toFixed(2)}%`).join(" ");
+    s+=`<text x="${L+4}" y="${T-28}" fill="#ffffff" font-size="19" font-weight="800" style="paint-order:stroke;stroke:rgba(0,0,0,.85);stroke-width:4">${esc(txt)}</text>`;
+  }
+  s+="</svg>";
+  return raw?s:`<div class="lead-chartbox" data-lead-key="yieldLines" style="touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">${s}</div>`;
+}
+function usLeiHTML(){
+  const rows=LEADING?.yieldLines||[]; if(rows.length<2) return "";
+  const last=rows[rows.length-1], base=last[1];
+  const legend=YIELD_LINES.map(([name,color],j)=>{
+    const v=last[j+1], diff=(v!=null&&base!=null)?v-base:null;
+    return `<span style="color:${color};font-size:14px;font-weight:700">■ ${name} ${v==null?"--":v.toFixed(2)+"%"}</span>`
+      +`<span style="color:#9aa7bd;font-size:13px">利差 ${diff==null?"--":(diff>=0?"+":"")+diff.toFixed(2)+"%"}</span>`;
+  }).join("　");
+  return `<div class="glb-panel"><div style="display:flex;align-items:baseline;column-gap:8px;flex-wrap:wrap">
+    <b style="font-size:18px">美國基準利率與各天期公債殖利率</b>
+    <span style="color:#9aa7bd;font-size:13px">${esc(last[0].replace(/-/g,"/"))}・財政部/紐約聯準</span></div>
+    <div style="display:flex;flex-wrap:wrap;column-gap:10px;row-gap:2px;margin-top:4px">${legend}</div>
+    ${yieldLinesSVG(rows)}</div>`;
 }
 function renderNews(){
-  $("#main").innerHTML = globalHTML("intl") + copperGoldHTML()  + ewtDivHTML() + hygLqdHTML();
+  $("#main").innerHTML = globalHTML("intl") + copperGoldHTML()  + ewtDivHTML() + hygLqdHTML() + usLeiHTML();
   bindGlbCross();
 }
 
@@ -4809,8 +4931,10 @@ function bindGlbCross(){
       const inst=GLOBAL.instruments.find(x=>x.key===key); if(!inst) return null;
       const agg=glbAggregate(inst.rows, glbPeriod), bars=agg.slice(-GLB_BARS[glbPeriod]);
       const r=box.getBoundingClientRect(), vx=(e.clientX-r.left)/r.width*680;
-      const step=(680-2-58)/bars.length;
-      return Math.max(0,Math.min(bars.length-1,Math.floor((vx-2)/step)));
+      const maxClose=Math.max(...bars.map(b=>Math.abs(b[4]||0)));
+      const R=maxClose>=10000?64:maxClose>=1000?54:maxClose>=100?38:62;
+      const step=(680-R)/bars.length;
+      return Math.max(0,Math.min(bars.length-1,Math.floor(vx/step)));
     };
     const redraw=()=>{
       const inst=GLOBAL.instruments.find(x=>x.key===key); if(!inst) return;
@@ -4831,6 +4955,30 @@ function bindGlbCross(){
       else if(Math.abs(e.clientX-downX)>8||Math.abs(e.clientY-downY)>8){ mode="scroll"; clearTimeout(timer); } };
     const end=()=>{ clearTimeout(timer);
       if(mode==="cross"){ glbCross=null; redraw(); } mode=""; };
+    box.onpointerup=end; box.onpointercancel=end;
+  });
+  document.querySelectorAll(".lead-chartbox").forEach(box=>{
+    const key=box.dataset.leadKey;
+    let timer=0, mode="", downX=0, downY=0;
+    const idxFromEvent=e=>{
+      const c=LEAD_CHARTS[key]; if(!c) return null;
+      const r=box.getBoundingClientRect(), vx=(e.clientX-r.left)/r.width*680;
+      const pw=680-2-64, i=Math.round((vx-2)/pw*(c.rows.length-1));
+      return Math.max(0,Math.min(c.rows.length-1,i));
+    };
+    const redraw=()=>{ const c=LEAD_CHARTS[key]; if(!c) return;
+      box.innerHTML=c.multi?yieldLinesSVG(c.rows,true):leadingLineSVG(c.rows,c.dec,c.color,key,c.suffix,true); };
+    box.onpointerdown=e=>{ downX=e.clientX; downY=e.clientY; mode="";
+      clearTimeout(timer);
+      timer=setTimeout(()=>{ if(!mode){ mode="cross";
+        try{ box.setPointerCapture(e.pointerId); }catch(err){}
+        leadCross={key, idx:idxFromEvent(e)}; redraw(); } },350); };
+    box.onpointermove=e=>{
+      if(mode==="cross"){ const idx=idxFromEvent(e);
+        if(idx!=null&&leadCross?.idx!==idx){ leadCross={key,idx}; redraw(); } }
+      else if(Math.abs(e.clientX-downX)>8||Math.abs(e.clientY-downY)>8){ mode="scroll"; clearTimeout(timer); } };
+    const end=()=>{ clearTimeout(timer);
+      if(mode==="cross"){ leadCross=null; redraw(); } mode=""; };
     box.onpointerup=end; box.onpointercancel=end;
   });
 }
