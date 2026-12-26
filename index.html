@@ -678,9 +678,73 @@
     .detail-brand .brand-date b{font-size:14px;letter-spacing:.08em}
     .detail-brand .brand-date span{font-size:13px}
   }
+
+  /* 預覽642：開啟密碼鎖（黑金） */
+  #pinLock{position:fixed; inset:0; z-index:9999; display:grid; place-items:center; padding:24px;
+    background:radial-gradient(70% 40% at 50% 30%,rgba(219,188,128,.32),transparent 70%),linear-gradient(180deg,#241c10,#000)}
+  #pinLock .pin-box{width:min(88vw,340px); text-align:center; background:#000; border:1px solid #c9a86a;
+    border-radius:20px; padding:30px 24px 26px; box-shadow:0 18px 50px rgba(0,0,0,.7)}
+  #pinLock .pin-title{font-size:30px; font-weight:900; letter-spacing:2px;
+    background:linear-gradient(180deg,#f3dfae,#c9a86a); -webkit-background-clip:text; background-clip:text; color:transparent}
+  #pinLock .pin-sub{color:#c9a86a; font-size:15px; margin:10px 0 20px}
+  #pinInput{width:100%; box-sizing:border-box; text-align:center; font-size:32px; letter-spacing:14px; padding:12px 6px 12px 20px;
+    color:#fff; background:#111; border:1px solid #8a6d35; border-radius:14px; outline:none}
+  #pinInput:focus{border-color:#e8c97a; box-shadow:0 0 0 3px rgba(201,168,106,.25)}
+  #pinBtn{width:100%; margin-top:16px; padding:14px; font-size:19px; font-weight:900; letter-spacing:4px; cursor:pointer;
+    color:#1a1408; background:linear-gradient(180deg,#f3dfae,#c9a86a); border:none; border-radius:14px}
+  #pinErr{min-height:22px; margin-top:12px; color:#ff6b6b; font-size:15px; font-weight:700}
+  @keyframes pin-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  #pinLock .pin-box.shake{animation:pin-shake .3s ease 2}
 </style>
 </head>
 <body>
+<div id="pinLock" role="dialog" aria-label="輸入密碼">
+  <div class="pin-box" id="pinBox">
+    <div class="pin-title">股市DNA</div>
+    <div class="pin-sub">請輸入8位數密碼</div>
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="密碼">
+    <button id="pinBtn" type="button">解鎖</button>
+    <div id="pinErr" aria-live="polite"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var HASH="738bb1fc11631e698425a9dc12787375a2e41bf29ec2cfc549e05b23fa9dbdb7", KEY="stockdna-pin-ok";
+  var lock=document.getElementById("pinLock");
+  try{ if(localStorage.getItem(KEY)===HASH){ lock.remove(); return; } }catch(e){}
+  var input=document.getElementById("pinInput"), btn=document.getElementById("pinBtn"),
+      err=document.getElementById("pinErr"), box=document.getElementById("pinBox"), busy=false;
+  setTimeout(function(){ input.focus(); },350);
+  async function sha256(text){
+    var buf=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
+  }
+  async function tryUnlock(){
+    if(busy) return;
+    var v=input.value.replace(/\D/g,"");
+    if(v.length!==8){ err.textContent="請輸入8位數密碼"; return; }
+    busy=true;
+    try{
+      if(await sha256(v)===HASH){
+        try{ localStorage.setItem(KEY,HASH); }catch(e){}
+        lock.remove(); return;
+      }
+      err.textContent="密碼錯誤，請再試一次";
+      input.value=""; box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+      input.focus();
+    }catch(e){ err.textContent="此環境無法驗證密碼"; }
+    busy=false;
+  }
+  btn.addEventListener("click",tryUnlock);
+  input.addEventListener("keydown",function(e){ if(e.key==="Enter") tryUnlock(); });
+  input.addEventListener("input",function(){
+    input.value=input.value.replace(/\D/g,"").slice(0,8);
+    err.textContent="";
+    if(input.value.length===8) tryUnlock();
+  });
+})();
+</script>
+
 <div class="splash" id="splash" role="status" aria-label="股市DNA載入中">
   <div class="splash-inner">
     <div class="splash-icon-wrap"><img class="splash-icon" src="icons/icon-512.png?v=3" alt="股市DNA" fetchpriority="high"></div>
@@ -1200,6 +1264,7 @@ async function pollHighFreq(){
 /* 盤中即時（預覽521 Worker）：09:00–13:35自選10秒/個股5秒；13:35–15:00空窗自動抓一次終價；
    is_today=false停輪詢；背景暫停、前景立刻抓；價格閃爍；最新日K同步；異常價保留舊價。 */
 const REALTIME_WORKER_URL = "https://stock-dna-quote.grmprmp.workers.dev";
+const REALTIME_API_KEY = "0NUzjQ6MbtDkMlglw5tzsbEzN5WDBXPF"; // 預覽646：Worker金鑰，請求自動帶 ?key=，Worker檢查不對回403
 let REALTIME = {};            // code -> Worker 今日即時價
 let REALTIME_MODE = "close";  // intraday 綠／gap 橘／close 藍
 let REALTIME_AT = null, REALTIME_ERROR = null, downgradedDate = null; // 休市降級只記當天，隔天自動重置
@@ -1377,7 +1442,7 @@ async function refreshRealtime(force){
     for(const qs of reqs){ // 循序送出，避免併發突波
       const ctrl = new AbortController(); const to = setTimeout(()=>ctrl.abort(), 6000);
       try{
-        const res = await fetch(REALTIME_WORKER_URL+"/?"+qs+"&t="+Date.now(),
+        const res = await fetch(REALTIME_WORKER_URL+"/?"+qs+"&key="+REALTIME_API_KEY+"&t="+Date.now(),
           {cache:"no-store", signal:ctrl.signal});
         if(!res.ok) throw new Error("Worker HTTP "+res.status);
         settled.push({status:"fulfilled", value: await res.json()});
@@ -2160,7 +2225,7 @@ function updateIntradayTabDOM(){
 }
 async function rtWorkerJSON(qs){
   const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
-  try{const r=await fetch(REALTIME_WORKER_URL+"/?"+qs+"&t="+Date.now(),{cache:"no-store",signal:ctrl.signal});
+  try{const r=await fetch(REALTIME_WORKER_URL+"/?"+qs+"&key="+REALTIME_API_KEY+"&t="+Date.now(),{cache:"no-store",signal:ctrl.signal});
     if(!r.ok)throw new Error("Worker HTTP "+r.status);return await r.json();}finally{clearTimeout(to);}
 }
 function rtTabPushSeries(){
