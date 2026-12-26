@@ -1,6 +1,6 @@
 {
  "meta": {
-  "updated_at": "2026-12-26T03:24:38+08:00",
+  "updated_at": "2026-12-27T02:50:11+08:00",
   "latest_quarter": "3Q26",
   "source": "MOPS / TWSE / TPEx OpenAPI",
   "total_count": 2381,
@@ -79458,7 +79458,7 @@
   },
   {
    "code": "3708",
-   "name": "上緯投控",
+   "name": "上緯控股",
    "market": "上市",
    "industry": "綠能環保",
    "price": 93.9,
