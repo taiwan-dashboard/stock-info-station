@@ -42,24 +42,28 @@ jobs:
 
       - name: 每天批量股價更新（官方最新收盤校正當月月收盤）
         if: ${{ !inputs.codes }}
+        continue-on-error: true
         run: python3 fetch_pe.py --price-daily
 
       - name: 每天補最新一季 EPS（只抓缺的公司）
         if: ${{ !inputs.codes }}
+        continue-on-error: true
         run: python3 fetch_pe.py --eps-refresh 600 --interval 0.1
 
       - name: 逐家補抓全部公司河流資料（邊抓邊寫入）
+        continue-on-error: true
         env:
           CODES: ${{ inputs.codes }}
         run: |
           if [ -n "$CODES" ]; then
             python3 fetch_pe.py --codes "$CODES" --interval 0.1 --workers 4
           else
-            python3 fetch_pe.py --limit 300 --interval 0.1 --workers 4
+            python3 fetch_pe.py --limit 300 --interval 0.1 --workers 4 --no-consensus
           fi
 
       - name: 每天更新機構共識預估 EPS（補查＋重查＋刷新）
         if: ${{ !inputs.codes }}
+        continue-on-error: true
         run: python3 fetch_pe.py --consensus-daily --consensus-backfill 500 --interval 0.2
 
       - name: 有變更才 commit data/pe.json

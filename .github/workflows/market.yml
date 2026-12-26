@@ -35,6 +35,7 @@ jobs:
 
       - name: 抓取證交所/期交所最新資料合併更新圖表數據
         run: python3 fetch_market.py --days 40
+        continue-on-error: true
 
       # fetch_market_pe.py 需要 requests（非標準函式庫），未安裝會 ModuleNotFoundError
       # 導致整個 workflow 失敗；失敗不擋主資料提交，舊檔保留、下一班補抓

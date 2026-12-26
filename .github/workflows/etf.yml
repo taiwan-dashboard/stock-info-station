@@ -9,6 +9,7 @@ on:
   schedule:
     - cron: "42 5 * * 1-5"   # 台北13:42盤後快跑（當日價量/大盤）
     - cron: "30 8 * * 1-5"   # 台北16:30籌碼補跑（法人/融資券/官股齊全後）
+    - cron: "0 0 * * 6"      # 台北週六08:00每週補追蹤指數（fetch_etf_index）
 
 permissions:
   contents: write
@@ -37,12 +38,16 @@ jobs:
         if: ${{ always() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '30 8 * * 1-5') }}
         run: python3 fetch_etf_holdings.py || true
 
+      - name: 每週補ETF追蹤指數名稱與指數歷史（週六班，失敗保留舊檔）
+        if: ${{ always() && github.event.schedule == '0 0 * * 6' }}
+        run: python3 fetch_etf_index.py || true
+
       - name: 有變更才 commit data/etf.json
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/etf.json
+          git add data/etf.json data/etf_index.json
           if git diff --cached --quiet; then
             echo "資料無變更，不 commit"
           else

@@ -33,6 +33,7 @@ jobs:
         run: python3 fetch_mops.py
 
       - name: 有變更才 commit data/stocks.json
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
