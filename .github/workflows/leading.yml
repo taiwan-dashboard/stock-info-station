@@ -30,7 +30,9 @@ jobs:
           python-version: "3.12"
 
       - name: 抓取領先指標
-        run: python3 fetch_leading.py
+        run: |
+          pip install requests
+          python3 fetch_leading.py
         continue-on-error: true
 
       - name: 有變更才 commit data/leading.json

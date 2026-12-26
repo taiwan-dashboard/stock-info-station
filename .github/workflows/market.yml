@@ -34,7 +34,9 @@ jobs:
           python-version: "3.12"
 
       - name: 抓取證交所/期交所最新資料合併更新圖表數據
-        run: python3 fetch_market.py --days 40
+        run: |
+          pip install requests
+          run: python3 fetch_market.py --days 40
         continue-on-error: true
 
       # fetch_market_pe.py 需要 requests（非標準函式庫），未安裝會 ModuleNotFoundError
@@ -63,7 +65,9 @@ jobs:
 
       - name: 抓取十大交易人多空（16:30籌碼補跑才抓）
         if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '30 8 * * 1-5' }}
-        run: python3 fetch_large_trader.py
+        run: |
+          pip install requests
+          run: python3 fetch_large_trader.py
         continue-on-error: true
 
       - name: 有變更才 commit data/market.json
