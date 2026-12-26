@@ -123,8 +123,53 @@ def fetch_otc(start, end):
     return out
 
 
+def taifex_openapi(endpoint):
+    """期交所 OpenAPI（www 已上 Cloudflare 驗證回 403）；只回最新一日。"""
+    last = None
+    for i in range(3):
+        try:
+            import requests  # urllib 對 OpenAPI chunked 回應會讀到 0 bytes
+            r = requests.get(f"https://openapi.taifex.com.tw/v1/{endpoint}",
+                             headers=UA, timeout=90)
+            r.raise_for_status()
+            raw = r.content
+            return json.loads(raw.decode("utf-8", errors="replace"))
+        except Exception as e:  # noqa: BLE001 - 截斷 JSON 重試
+            last = e
+            time.sleep(1.5 * (i + 1))
+    raise last
+
+
+def fetch_tx_openapi(start, end):
+    by_date = {}
+    for c in taifex_openapi("DailyMarketReportFut"):
+        if c.get("Contract") != "TX" or c.get("TradingSession") != "一般":
+            continue
+        month = str(c.get("ContractMonth(Week)", "")).strip()
+        if not month.isdigit():
+            continue
+        o, h, l = num(c.get("Open")), num(c.get("High")), num(c.get("Low"))
+        close, vol = num(c.get("Last")), num(c.get("Volume"))
+        d = str(c.get("Date", ""))
+        dt = f"{d[:4]}-{d[4:6]}-{d[6:8]}" if len(d) == 8 else d
+        if None in (o, h, l, close) or not (start.isoformat() <= dt <= end.isoformat()):
+            continue
+        prev = by_date.get(dt)
+        if prev is None or month < prev[0]:  # 近月＝到期月份最小
+            by_date[dt] = (month, [dt, o, h, l, close,
+                                   int(vol) if vol is not None else None])
+    return {dt: r for dt, (_, r) in by_date.items()}
+
+
 def fetch_tx(start, end):
-    """臺股期貨 TX 近月連續：期交所 futDataDown 一般時段，28天分段。"""
+    """臺股期貨 TX 近月連續：OpenAPI 最新一日優先，失敗退回 futDataDown 分段。"""
+    try:
+        out = fetch_tx_openapi(start, end)
+        if out:
+            return out
+        raise ValueError("DailyMarketReportFut 無 TX 資料")
+    except Exception as e:  # noqa: BLE001 - 退回舊抓法，失敗由呼叫端保留舊資料
+        print(f"台股期貨 OpenAPI 失敗，退回 futDataDown：{e}")
     segs = []
     cur = start
     while cur <= end:

@@ -23,8 +23,37 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(BASE, "data", "large_trader.json")
 TAIPEI = timezone(timedelta(hours=8))
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) stock-info-station/1.0"}
-URL = "https://www.taifex.com.tw/cht/3/largeTraderFutDown"
+URL = "https://www.taifex.com.tw/cht/3/largeTraderFutDown"  # 舊下載，www 已上 Cloudflare 回 403
+OPENAPI = "https://openapi.taifex.com.tw/v1/OpenInterestOfLargeTradersFutures"
 KEEP_DAYS = 365 * 3 + 45
+
+
+def fetch_openapi():
+    """OpenAPI 最新一日：TX、SettlementMonth 999912（所有契約）、TypeOfTraders 0。"""
+    last = None
+    for i in range(3):
+        try:
+            import requests  # urllib 對 OpenAPI chunked 回應會讀到 0 bytes
+            r = requests.get(OPENAPI, headers=UA, timeout=90)
+            r.raise_for_status()
+            raw = r.content
+            rows = {}
+            for c in json.loads(raw.decode("utf-8", errors="replace")):
+                if (c.get("Contract") != "TX" or str(c.get("SettlementMonth")) != "999912"
+                        or str(c.get("TypeOfTraders")) != "0"):
+                    continue
+                d = str(c.get("Date", ""))
+                dt = f"{d[:4]}-{d[4:6]}-{d[6:8]}" if len(d) == 8 else d
+                buy, sell = int(c["Top10Buy"]), int(c["Top10Sell"])
+                rows[dt] = {"date": dt, "long": buy, "short": sell,
+                            "net": buy - sell, "oi": int(c["OIOfMarket"])}
+            if rows:
+                return rows
+            raise ValueError("OpenInterestOfLargeTradersFutures 無 TX 所有契約資料")
+        except Exception as e:  # noqa: BLE001 - 截斷 JSON 重試
+            last = e
+            time.sleep(1.5 * (i + 1))
+    raise last
 
 
 def fetch_chunk(start, end):
@@ -103,6 +132,16 @@ def main():
         s = e + timedelta(days=1)
     print(f"抓取 {start} ~ {today}，共 {len(chunks)} 段")
     merged = dict(old)
+    oa_ok = False
+    try:
+        merged.update(fetch_openapi())
+        oa_ok = True
+        save(merged, today)
+        print(f"十大交易人(OpenAPI) 最新 {max(merged)}")
+    except Exception as e:  # noqa: BLE001 - 退回舊下載
+        print(f"十大交易人 OpenAPI 失敗，退回 largeTraderFutDown：{e}")
+    if oa_ok and not full and old:
+        chunks = []  # 每日增量 OpenAPI 最新一日已足，歷史靠舊檔保留
     for c in chunks:  # 期交所平行抓取易斷線，逐段抓、單段失敗保留舊資料續跑
         try:
             rows = {}

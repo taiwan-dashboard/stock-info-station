@@ -277,9 +277,11 @@ def fetch_tw_vix(existing_rows):
     for (yy, mm) in months:
         ym = f"{yy}{mm:02d}"
         try:
+            # 台灣 VIX 無 OpenAPI 對應端點（2026-12-26 查 135 端點皆無），
+            # 保留舊抓法；www 上 Cloudflare 回 403 時單月失敗跳過、舊值保留
             text = fetch_bytes(
                 f"https://www.taifex.com.tw/file/taifex/Dailydownload/vix/log2data/{ym}new.txt",
-                timeout=40).decode("big5", errors="replace")
+                timeout=40, tries=1).decode("big5", errors="replace")
         except Exception:  # noqa: BLE001 - 單月失敗跳過，舊資料保留
             continue
         for line in text.splitlines():
@@ -305,7 +307,7 @@ def fetch_tw_vix(existing_rows):
     def intraday(dt):
         text = fetch_bytes(
             f"https://www.taifex.com.tw/cht/7/getVixData?filesname={dt.replace('-', '')}",
-            timeout=40).decode("big5", errors="replace")
+            timeout=40, tries=1).decode("big5", errors="replace")
         vals = []
         for line in text.splitlines():
             p = line.split()

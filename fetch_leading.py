@@ -190,6 +190,28 @@ def num(s):
         return None
 
 
+def taifex_openapi(endpoint):
+    """期交所 OpenAPI（www 已上 Cloudflare 驗證回 403）；只回最新一日。"""
+    last = None
+    for i in range(3):
+        try:
+            import requests  # urllib 對 OpenAPI chunked 回應會讀到 0 bytes
+            r = requests.get(f"https://openapi.taifex.com.tw/v1/{endpoint}",
+                             headers=UA, timeout=90)
+            r.raise_for_status()
+            raw = r.content
+            return json.loads(raw.decode("utf-8", errors="replace"))
+        except Exception as e:  # noqa: BLE001 - 截斷 JSON 重試
+            last = e
+            time.sleep(1.5 * (i + 1))
+    raise last
+
+
+def oa_date(s):
+    s = str(s).strip()
+    return f"{s[:4]}-{s[4:6]}-{s[6:8]}" if len(s) == 8 and s.isdigit() else s
+
+
 def fetch_night(old, full):
     today = datetime.now(TAIPEI).date()
     merged = {r["date"]: r for r in old.get("night", [])}
@@ -199,6 +221,29 @@ def fetch_night(old, full):
     while cur <= today:
         segs.append((cur, min(cur + timedelta(days=27), today)))
         cur += timedelta(days=28)
+    try:  # OpenAPI 盤後時段最新一日；歷史靠 merged 保留
+        best = None
+        for c in taifex_openapi("DailyMarketReportFut"):
+            if c.get("Contract") != "TX" or c.get("TradingSession") != "盤後":
+                continue
+            month = str(c.get("ContractMonth(Week)", "")).strip()
+            o, h, l = num(c.get("Open")), num(c.get("High")), num(c.get("Low"))
+            close, vol = num(c.get("Last")), num(c.get("Volume"))
+            if not month.isdigit() or None in (o, h, l, close):
+                continue
+            if best is None or month < best[0]:
+                best = (month, {"date": oa_date(c.get("Date", "")), "month": month,
+                                "open": o, "high": h, "low": l, "close": close,
+                                "vol": int(vol) if vol is not None else None})
+        if best and best[1]["date"]:
+            merged[best[1]["date"]] = best[1]
+            cutoff = (today - timedelta(days=400)).isoformat()
+            out = [merged[d] for d in sorted(merged) if d >= cutoff]
+            print(f"夜盤(OpenAPI) {len(out)} 筆，最新 {out[-1]['date']} 收 {out[-1]['close']}")
+            return out
+        raise ValueError("DailyMarketReportFut 無盤後 TX 資料")
+    except Exception as e:  # noqa: BLE001 - 退回舊分段抓法
+        print(f"夜盤 OpenAPI 失敗，退回 futDataDown：{e}")
     for cur, seg_end in reversed(segs):  # 最近一段先抓，確保最新夜盤先到手
         try:
             rows = taifex_csv("futDataDown", cur, seg_end, "TX")
@@ -254,6 +299,44 @@ def fetch_options(old):
     today = datetime.now(TAIPEI).date()
     hist = {r["date"]: r for r in old.get("optHist", [])}
     latest = old.get("options")
+    try:  # OpenAPI 一般時段最新一日，近月月選（6 碼月份最小者）
+        cand, day_s = [], ""
+        for c in taifex_openapi("DailyMarketReportOpt"):
+            if c.get("Contract") != "TXO" or c.get("TradingSession") != "一般":
+                continue
+            month = str(c.get("ContractMonth(Week)", "")).strip()
+            strike, oi = num(c.get("StrikePrice")), num(c.get("OpenInterest"))
+            if not (len(month) == 6 and month.isdigit()) or not strike or not oi:
+                continue
+            cand.append((month, strike, str(c.get("CallPut", "")).strip(), int(oi)))
+            day_s = oa_date(c.get("Date", ""))
+        if cand and day_s:
+            month = min(c[0] for c in cand)
+            calls, puts = {}, {}
+            for m, strike, kind, oi in cand:
+                if m != month:
+                    continue
+                tgt = calls if kind == "買權" else puts
+                tgt[strike] = tgt.get(strike, 0) + oi
+            if calls and puts:
+                max_call = max(calls.items(), key=lambda x: x[1])
+                max_put = max(puts.items(), key=lambda x: x[1])
+                hist[day_s] = {"date": day_s, "month": month,
+                               "callStrike": max_call[0], "callOI": max_call[1],
+                               "putStrike": max_put[0], "putOI": max_put[1]}
+                if latest is None or day_s >= latest["date"]:
+                    strikes = sorted(set(calls) | set(puts))
+                    latest = {"date": day_s, "month": month,
+                              "callStrike": max_call[0], "callOI": max_call[1],
+                              "putStrike": max_put[0], "putOI": max_put[1],
+                              "strikes": [[x, calls.get(x, 0), puts.get(x, 0)]
+                                          for x in strikes]}
+                print(f"選擇權(OpenAPI) {day_s} {month} 買權最大 {max_call} 賣權最大 {max_put}")
+                cutoff = (today - timedelta(days=400)).isoformat()
+                return latest, [hist[d] for d in sorted(hist) if d >= cutoff]
+        raise ValueError("DailyMarketReportOpt 無 TXO 月選資料")
+    except Exception as e:  # noqa: BLE001 - 退回舊逐日抓法，失敗保留舊值
+        print(f"選擇權 OpenAPI 失敗，退回 optDataDown：{e}")
     for back in range(0, 8):
         day = today - timedelta(days=back)
         if day.weekday() >= 5:

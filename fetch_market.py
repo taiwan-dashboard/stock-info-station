@@ -30,6 +30,7 @@
 """
 import argparse
 import csv
+import http.client
 import io
 import json
 import os
@@ -62,7 +63,10 @@ def fetch_bytes(url, timeout=60, tries=3):
         try:
             req = urllib.request.Request(url, headers=UA)
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read()
+                try:
+                    return r.read()
+                except http.client.IncompleteRead as e:
+                    return e.partial  # 期交所 OpenAPI 常提早斷線，完整 JSON 才解析得過
         except Exception as e:  # noqa: BLE001 - 記錄後重試
             last = e
             if i + 1 < tries:
@@ -133,6 +137,29 @@ def norm_date(s):
     return s
 
 
+def taifex_openapi(endpoint):
+    """期交所 OpenAPI（www 已上 Cloudflare 驗證回 403，改走 openapi）。
+    多數端點只回最新一日，PutCallRatio 約近 19 日；歷史靠既有合併保留。"""
+    last = None
+    for i in range(3):
+        try:
+            import requests  # urllib 對 OpenAPI chunked 回應會讀到 0 bytes
+            r = requests.get(f"https://openapi.taifex.com.tw/v1/{endpoint}",
+                             headers=UA, timeout=90)
+            r.raise_for_status()
+            raw = r.content
+            return json.loads(raw.decode("utf-8", errors="replace"))
+        except Exception as e:  # noqa: BLE001 - 截斷 JSON 重試
+            last = e
+            time.sleep(1.5 * (i + 1))
+    raise last
+
+
+def oa_date(s):
+    s = str(s).strip()
+    return f"{s[:4]}-{s[4:6]}-{s[6:8]}" if len(s) == 8 and s.isdigit() else norm_date(s)
+
+
 def fetch_taiex(start, end, rows_by_date, errors):
     """證交所 FMTQIK 逐月：收盤、漲跌、成交金額（億）。"""
     cur = date(start.year, start.month, 1)
@@ -189,6 +216,27 @@ def fetch_taiex(start, end, rows_by_date, errors):
 
 
 def fetch_putcall(start, end, rows_by_date, errors):
+    try:
+        got = 0
+        for c in taifex_openapi("PutCallRatio"):
+            dt = oa_date(c.get("Date", ""))
+            if not (start.isoformat() <= dt <= end.isoformat()):
+                continue
+            put_oi, call_oi = num(c.get("PutOI")), num(c.get("CallOI"))
+            raw = num(c.get("PutCallOIRatio%"))
+            if raw is None and put_oi is not None and call_oi:
+                raw = round(put_oi / call_oi * 100, 2)
+            r = rows_by_date.setdefault(dt, {"date": dt})
+            r["pcRaw"] = raw
+            r["pcMacro"] = round(raw - 100, 2) if raw is not None else None
+            r["putOI"] = int(put_oi) if put_oi is not None else None
+            r["callOI"] = int(call_oi) if call_oi is not None else None
+            got += 1
+        if got:
+            return
+        raise ValueError("PutCallRatio 無區間內資料")
+    except Exception as e:  # noqa: BLE001 - OpenAPI 失敗退回舊下載（失敗保留舊值）
+        errors.append(f"PutCallRatio OpenAPI: {e}")
     rows, errs = fetch_taifex_range("dlPcRatioDown", start, end)
     errors.extend(errs)
     for c in rows:
@@ -204,8 +252,40 @@ def fetch_putcall(start, end, rows_by_date, errors):
         r["callOI"] = int(call_oi) if call_oi is not None else None
 
 
+INST_OA = {  # commodityId -> (OpenAPI 端點, ContractCode)
+    "TXO": ("MarketDataOfMajorInstitutionalTradersDetailsOfOptionsContractsBytheDate", "臺指選擇權"),
+    "TXF": ("MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate", "臺股期貨"),
+    "MXF": ("MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate", "小型臺指期貨"),
+    "TMF": ("MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate", "微型臺指期貨"),
+}
+
+
 def fetch_inst(endpoint, commodity, start, end, errors):
-    """三大法人逐日：{date: {foreign/trust/dealer: {...}}}"""
+    """三大法人逐日：{date: {foreign/trust/dealer: {...}}}（OpenAPI 最新一日優先）"""
+    if commodity in INST_OA:
+        ep, name = INST_OA[commodity]
+        try:
+            by_date = {}
+            for c in taifex_openapi(ep):
+                if c.get("ContractCode") != name:
+                    continue
+                key = IDENT.get(str(c.get("Item", "")).strip())
+                dt = oa_date(c.get("Date", ""))
+                if not key or not (start.isoformat() <= dt <= end.isoformat()):
+                    continue
+                amt = num(c.get("TradingValue(Net)(Thousands)"))
+                by_date.setdefault(dt, {})[key] = {
+                    "tradeNet": num(c.get("TradingVolume(Net)")),
+                    "amountNet": round(amt / 1000) if amt is not None else None,
+                    "oiLong": num(c.get("OpenInterest(Long)")),
+                    "oiShort": num(c.get("OpenInterest(Short)")),
+                    "oiNet": num(c.get("OpenInterest(Net)")),
+                }
+            if by_date and all(len(v) == 3 for v in by_date.values()):
+                return by_date
+            raise ValueError(f"{name} 三大法人不齊")
+        except Exception as e:  # noqa: BLE001 - 退回舊下載
+            errors.append(f"{name}三大法人 OpenAPI: {e}")
     rows, errs = fetch_taifex_range(endpoint, start, end, f"&commodityId={commodity}")
     errors.extend(errs)
     by_date = {}
@@ -229,6 +309,23 @@ def fetch_inst(endpoint, commodity, start, end, errors):
 
 def fetch_fut_total_oi(commodity, start, end, errors):
     """期貨總未平倉：一般時段、各到期月份（排除價差）合計。"""
+    try:
+        by_date = {}
+        for c in taifex_openapi("DailyMarketReportFut"):
+            if c.get("Contract") != commodity or c.get("TradingSession") != "一般":
+                continue
+            if "/" in str(c.get("ContractMonth(Week)", "")):
+                continue
+            oi = num(c.get("OpenInterest"))
+            dt = oa_date(c.get("Date", ""))
+            if oi is None or not (start.isoformat() <= dt <= end.isoformat()):
+                continue
+            by_date[dt] = by_date.get(dt, 0) + oi
+        if by_date:
+            return by_date
+        raise ValueError(f"{commodity} 無未平倉資料")
+    except Exception as e:  # noqa: BLE001 - 退回舊下載
+        errors.append(f"{commodity}總未平倉 OpenAPI: {e}")
     rows, errs = fetch_taifex_range(
         "futDataDown", start, end,
         f"&down_type=1&commodity_id={commodity}&commodity_id2=")
