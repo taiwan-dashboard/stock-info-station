@@ -709,37 +709,51 @@
 </div>
 <script>
 (function(){
-  var HASH="738bb1fc11631e698425a9dc12787375a2e41bf29ec2cfc549e05b23fa9dbdb7", KEY="stockdna-pin-ok";
+  /* 預覽647：密碼送Worker伺服器驗證，正確回token存本機；App不放密碼雜湊/金鑰 */
+  var WORKER="https://stock-dna-quote.grmprmp.workers.dev", TKEY="stockdna-token";
   var lock=document.getElementById("pinLock");
-  try{ if(localStorage.getItem(KEY)===HASH){ lock.remove(); return; } }catch(e){}
+  function tokenValid(t){
+    if(!t) return false;
+    var parts=t.split("."); if(parts.length!==3||parts[0]!=="v1") return false;
+    return Number(parts[1])*1000>Date.now();
+  }
+  try{ if(tokenValid(localStorage.getItem(TKEY))){ lock.remove(); return; } }catch(e){}
   var input=document.getElementById("pinInput"), btn=document.getElementById("pinBtn"),
       err=document.getElementById("pinErr"), box=document.getElementById("pinBox"), busy=false;
   setTimeout(function(){ input.focus(); },350);
-  async function sha256(text){
-    var buf=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-    return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
+  function shake(msg){
+    err.textContent=msg; input.value="";
+    box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+    input.focus();
   }
   async function tryUnlock(){
     if(busy) return;
     var v=input.value.replace(/\D/g,"");
     if(v.length!==8){ err.textContent="請輸入8位數密碼"; return; }
-    busy=true;
+    busy=true; btn.disabled=true; err.textContent="驗證中…";
     try{
-      if(await sha256(v)===HASH){
-        try{ localStorage.setItem(KEY,HASH); }catch(e){}
-        lock.remove(); return;
+      var ctrl=new AbortController(), to=setTimeout(function(){ctrl.abort();},8000);
+      var res=await fetch(WORKER+"/auth",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({pin:v}),signal:ctrl.signal});
+      clearTimeout(to);
+      if(res.status===401){ shake("密碼錯誤，請再試一次"); }
+      else if(!res.ok){ shake("伺服器驗證失敗，請稍後再試"); }
+      else{
+        var data=await res.json();
+        if(data&&tokenValid(data.token)){
+          try{ localStorage.setItem(TKEY,data.token); localStorage.removeItem("stockdna-pin-ok"); }catch(e){}
+          lock.remove(); return;
+        }
+        shake("伺服器驗證失敗，請稍後再試");
       }
-      err.textContent="密碼錯誤，請再試一次";
-      input.value=""; box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
-      input.focus();
-    }catch(e){ err.textContent="此環境無法驗證密碼"; }
-    busy=false;
+    }catch(e){ shake("無法連線驗證，請檢查網路"); }
+    busy=false; btn.disabled=false;
   }
   btn.addEventListener("click",tryUnlock);
   input.addEventListener("keydown",function(e){ if(e.key==="Enter") tryUnlock(); });
   input.addEventListener("input",function(){
     input.value=input.value.replace(/\D/g,"").slice(0,8);
-    err.textContent="";
+    if(err.textContent!=="驗證中…") err.textContent="";
     if(input.value.length===8) tryUnlock();
   });
 })();
@@ -1264,7 +1278,7 @@ async function pollHighFreq(){
 /* 盤中即時（預覽521 Worker）：09:00–13:35自選10秒/個股5秒；13:35–15:00空窗自動抓一次終價；
    is_today=false停輪詢；背景暫停、前景立刻抓；價格閃爍；最新日K同步；異常價保留舊價。 */
 const REALTIME_WORKER_URL = "https://stock-dna-quote.grmprmp.workers.dev";
-const REALTIME_API_KEY = "0NUzjQ6MbtDkMlglw5tzsbEzN5WDBXPF"; // 預覽646：Worker金鑰，請求自動帶 ?key=，Worker檢查不對回403
+function rtAuthHeaders(){ try{ const t=localStorage.getItem("stockdna-token"); return t?{Authorization:"Bearer "+t}:{}; }catch(e){ return {}; } } // 預覽647：token由Worker驗證密碼後發給
 let REALTIME = {};            // code -> Worker 今日即時價
 let REALTIME_MODE = "close";  // intraday 綠／gap 橘／close 藍
 let REALTIME_AT = null, REALTIME_ERROR = null, downgradedDate = null; // 休市降級只記當天，隔天自動重置
@@ -1442,8 +1456,8 @@ async function refreshRealtime(force){
     for(const qs of reqs){ // 循序送出，避免併發突波
       const ctrl = new AbortController(); const to = setTimeout(()=>ctrl.abort(), 6000);
       try{
-        const res = await fetch(REALTIME_WORKER_URL+"/?"+qs+"&key="+REALTIME_API_KEY+"&t="+Date.now(),
-          {cache:"no-store", signal:ctrl.signal});
+        const res = await fetch(REALTIME_WORKER_URL+"/?"+qs+"&t="+Date.now(),
+          {cache:"no-store", signal:ctrl.signal, headers:rtAuthHeaders()});
         if(!res.ok) throw new Error("Worker HTTP "+res.status);
         settled.push({status:"fulfilled", value: await res.json()});
       }catch(err){ settled.push({status:"rejected", reason: err}); }
@@ -2225,7 +2239,7 @@ function updateIntradayTabDOM(){
 }
 async function rtWorkerJSON(qs){
   const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
-  try{const r=await fetch(REALTIME_WORKER_URL+"/?"+qs+"&key="+REALTIME_API_KEY+"&t="+Date.now(),{cache:"no-store",signal:ctrl.signal});
+  try{const r=await fetch(REALTIME_WORKER_URL+"/?"+qs+"&t="+Date.now(),{cache:"no-store",signal:ctrl.signal,headers:rtAuthHeaders()});
     if(!r.ok)throw new Error("Worker HTTP "+r.status);return await r.json();}finally{clearTimeout(to);}
 }
 function rtTabPushSeries(){
