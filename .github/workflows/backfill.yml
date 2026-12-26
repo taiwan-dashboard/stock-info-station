@@ -49,5 +49,5 @@ jobs:
             echo "資料無變更（可能已全部補完），不 commit"
           else
             git commit -m "慢速補14季歷史 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
-            for i in 1 2 3; do git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep 5; done
+            for i in 1 2 3; do git rebase --abort 2>/dev/null || true; git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep $((i*5 + RANDOM % 7)); done
           fi

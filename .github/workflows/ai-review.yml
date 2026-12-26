@@ -14,6 +14,8 @@ on:
       - "service-worker.js"
       - "scripts/**"
       - ".github/workflows/**"
+      - "fetch_*.py"
+      - "cloudflare-worker/**"
   workflow_dispatch:
 
 permissions:
