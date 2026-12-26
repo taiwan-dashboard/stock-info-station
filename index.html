@@ -1873,7 +1873,7 @@ function rtTabBase(key){
   if(key==="nq")return{name:"小那斯達克",close:null,prev:null,chg:null,date:null};
   if(key==="ym")return{name:"小道瓊",close:null,prev:null,chg:null,date:null};
   if(key==="es")return{name:"小S&P500",close:null,prev:null,chg:null,date:null};
-  if(["nikkei","kospi","sse","szse","hsi","us2y"].includes(key)){const g=GLOBAL?.instruments?.find(i=>i.key===key),r=g?.rows||[],l=r[r.length-1],pv=r[r.length-2];
+  if(["nikkei","kospi","sse","szse","hsi"].includes(key)){const g=GLOBAL?.instruments?.find(i=>i.key===key),r=g?.rows||[],l=r[r.length-1],pv=r[r.length-2];
     const names={nikkei:"日經指數",kospi:"韓股綜合",sse:"上海綜合",szse:"深圳綜合",hsi:"恆生指數"};
     if(!l)return{name:names[key],close:null,prev:null,chg:null,date:null};
     return{name:names[key],close:l[4],prev:pv?.[4]??l[4],chg:+(l[4]-(pv?.[4]??l[4])).toFixed(2),open:l[1],high:l[2],low:l[3],vol:l[5],prevVol:pv?.[5],date:l[0]};}
@@ -1928,7 +1928,7 @@ function rtCardsTrack(el){
   thumb.style.width=w+"%";thumb.style.left=(ratio*(100-w))+"%";
 }
 function rtTabCardsHTML(){
-  return ["taiex","otc","tx","nq","ym","es","nikkei","kospi","sse","szse","hsi","us2y"].map(k=>{const d=rtTabIndexData(k);if(!d)return"";const pct=rtTabPct(d),c=cls(pct);
+  return ["taiex","otc","tx","nq","ym","es","nikkei","kospi","sse","szse","hsi"].map(k=>{const d=rtTabIndexData(k);if(!d)return"";const pct=rtTabPct(d),c=cls(pct);
     return `<button type="button" class="rt-tab-card${rtTabIndex===k?" on":""}" data-rt-tab-index="${k}"><b>${d.name}</b><span class="v ${c}">${d.close==null?"--":Number(d.close).toLocaleString("en-US",{maximumFractionDigits:2})}</span><span class="c ${c}">${d.chg==null?"--":`${d.chg>0?"▲ +":d.chg<0?"▼ ":""}${d.chg} (${pct>0?"+":""}${pct}%)`}</span></button>`;}).join("");
 }
 function rtTabChartHTML(){
@@ -1954,16 +1954,16 @@ function rtTabChartHTML(){
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">尚無今日盤中走勢<br><span class="meta">盤中打開此分頁後，每10秒累積畫線；不補假資料。</span></div>`;
   const W=680,H=345,padL=8,padR=62,top=20,ph=245,volTop=282,volH=40;
   const vals=pts.flatMap(p=>[p.price,p.avg,effPrev]),hi=Math.max(...vals),lo=Math.min(...vals),pad=(hi-lo)*.12||1;
-  const x0=["nq","ym","es","nikkei","kospi","sse","szse","hsi","us2y"].includes(rtTabIndex)?Math.min(...pts.map(p=>p.mins)):540,x1=["nq","ym","es","nikkei","kospi","sse","szse","hsi","us2y"].includes(rtTabIndex)?Math.max(...pts.map(p=>p.mins),x0+10):810;
+  const x0=["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?Math.min(...pts.map(p=>p.mins)):540,x1=["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?Math.max(...pts.map(p=>p.mins),x0+10):810;
   const X=m=>padL+(Math.min(x1,Math.max(x0,m))-x0)/((x1-x0)||1)*(W-padL-padR),Y=v=>top+(hi+pad-v)/((hi-lo+pad*2)||1)*ph;
   const line=pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ");
   const avg=pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.avg).toFixed(1)}`).join(" ");
   const col=pct>=0?"#e5484d":"#1ea05a",fill=pct>=0?"rgba(229,72,77,.28)":"rgba(30,160,90,.28)";
   const deltas=pts.map((p,i)=>i?Math.max(0,(p.vol||0)-(pts[i-1].vol||0)):0),mx=Math.max(...deltas,1);
   const bars=deltas.map((v,i)=>v?`<rect x="${(X(pts[i].mins)-2).toFixed(1)}" y="${(volTop+volH-v/mx*volH).toFixed(1)}" width="4" height="${Math.max(1,v/mx*volH).toFixed(1)}" fill="#4da3ff" opacity=".8"/>`:"").join("");
-  const grid=is30?[0,Math.floor((pts.length-1)/2),pts.length-1].map(i=>`<line x1="${X(pts[i].mins)}" x2="${X(pts[i].mins)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(pts[i].mins)-22}" y="${H-4}" fill="#9a8f74" font-size="15">${String(pts[i].date||"").slice(5).replace("-","/")}</text>`).join(""):(["nq","ym","es","nikkei","kospi","sse","szse","hsi","us2y"].includes(rtTabIndex)?[x0,(x0+x1)/2,x1]:[540,600,660,720,780]).map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(m)-14}" y="${H-4}" fill="#9a8f74" font-size="15">${["nq","ym","es","nikkei","kospi","sse","szse","hsi","us2y"].includes(rtTabIndex)?String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(Math.round(m%60)).padStart(2,"0"):m/60}</text>`).join("");
+  const grid=is30?[0,Math.floor((pts.length-1)/2),pts.length-1].map(i=>`<line x1="${X(pts[i].mins)}" x2="${X(pts[i].mins)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(pts[i].mins)-22}" y="${H-4}" fill="#9a8f74" font-size="15">${String(pts[i].date||"").slice(5).replace("-","/")}</text>`).join(""):(["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?[x0,(x0+x1)/2,x1]:[540,600,660,720,780]).map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(m)-14}" y="${H-4}" fill="#9a8f74" font-size="15">${["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(Math.round(m%60)).padStart(2,"0"):m/60}</text>`).join("");
   return head+`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;background:#080604;border:1px solid #2a2416;border-radius:8px">${grid}
-    <polygon points="${line} ${X(pts[pts.length-1].mins)},${Y(d.prev)} ${X(pts[0].mins)},${Y(effPrev)}" fill="${fill}"/>
+    <polygon points="${line} ${X(pts[pts.length-1].mins)},${Y(effPrev)} ${X(pts[0].mins)},${Y(effPrev)}" fill="${fill}"/>
     <line x1="${padL}" x2="${W-padR}" y1="${Y(effPrev)}" y2="${Y(effPrev)}" stroke="#8a7a55" stroke-dasharray="5 4"/>
     <polyline points="${avg}" fill="none" stroke="#e8e2d2" stroke-width="1.6"/>
     <polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.4"/>${bars}
