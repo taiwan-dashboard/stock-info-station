@@ -32,7 +32,7 @@ jobs:
           python-version: "3.12"
 
       - name: 抓取全球市場最新資料合併更新圖表數據
-        run: python3 fetch_global.py
+        run: pip install requests && python3 fetch_global.py
 
       - name: 有變更才 commit data/global.json
         if: always()
