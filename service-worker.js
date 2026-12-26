@@ -1,6 +1,6 @@
 // 股市資訊站 Service Worker
 // 改版時把 VERSION 加一，舊快取會自動清掉。
-const VERSION = "v620";
+const VERSION = "v621";
 const CACHE = "stock-info-station-" + VERSION;
 const APP_SHELL = [
   "./",
@@ -36,6 +36,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
   if (event.request.method !== "GET") return;
 
   // 資料檔（含 .json.gz）：network-first，確保拿到最新資料；離線才退回快取

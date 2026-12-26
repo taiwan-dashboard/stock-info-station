@@ -456,13 +456,14 @@ def main():
     if not out.get("adr") and not out.get("night"):
         print("主要資料皆無，保留舊檔不覆寫")
         return
-    out["updated"] = datetime.now(TAIPEI).isoformat(timespec="seconds")
+    if len(errors) < 8:  # 全失敗不更新updated，避免假裝剛更新
+        out["updated"] = datetime.now(TAIPEI).isoformat(timespec="seconds")
     out["source"] = ("ADR/匯率/銅/金：Yahoo Finance 日線；夜盤/選擇權未平倉：期交所；"
                      "殖利率曲線：美國財政部每日殖利率曲線")
     out["errors"] = errors
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    print("完成", out["updated"], "錯誤", errors)
+    print("完成", out.get("updated"), "錯誤", errors)
 
 
 if __name__ == "__main__":

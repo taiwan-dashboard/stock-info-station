@@ -2052,21 +2052,6 @@ function rtHotHTML(){
 }
 
 let rtJkData=null,rtJkSeries={},rtJkTimer=null,rtJkAt="";
-function rtJkHTML(){
-  const names=[["kospi","韓股綜合"],["hynix","SK海力士"],["samsung","三星電子"],["nikkeiFut","日經期貨"]];
-  const demo=IS_PREVIEW&&!rtJkData;
-  const data=rtJkData||(demo?{kospi:{close:4120.5,change_pct:0.82,time:"08:35:00"},hynix:{close:512000,change_pct:1.64,time:"08:35:00"},samsung:{close:98400,change_pct:0.41,time:"08:35:00"},nikkeiFut:{close:51230,change_pct:0.35,time:"08:35:00"}}:null);
-  const rows=names.map(([k,t])=>{const d=data?.[k];const pct=d?.change_pct;
-    const pts=(rtJkSeries[k]||[]).map(p=>p.pct);
-    let spark="";
-    if(pts.length>1){const hi=Math.max(...pts,0),lo=Math.min(...pts,0),rg=(hi-lo)||1;
-      spark=`<svg viewBox="0 0 120 36" style="width:120px;height:36px"><line x1="0" x2="120" y1="${2+(hi-0)/rg*32}" y2="${2+(hi-0)/rg*32}" stroke="#3a3222"/><polyline points="${pts.map((v,i)=>`${i/(pts.length-1)*118+1},${2+(hi-v)/rg*32}`).join(" ")}" fill="none" stroke="${pct>=0?"#ff5a5a":"#2ecc71"}" stroke-width="1.8"/></svg>`;}
-    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #2a2416">
-      <div style="flex:1"><b style="font-size:17px">${t}</b></div>${spark}
-      <div style="text-align:right;min-width:110px"><span style="font-size:17px">${d?fmt(d.close):"--"}</span><br><span class="${pct==null?"":cls(pct)}" style="font-size:14px">${pct==null?"--":(pct>0?"+":"")+pct+"%"}</span></div></div>`;}).join("");
-  return `<div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>日韓早盤走勢</b><span style="flex:1"></span><span class="meta">${demo?"預覽示意":rtJkAt?"更新 "+esc(rtJkAt):"08:00開盤後更新"}</span></div>${rows}
-    <div class="meta">韓股08:00開盤（比台股早1小時），盤中每60秒更新，Yahoo延遲報價；小線從打開分頁後累積。</div>`;
-}
 async function fetchRtJk(){
   const mins=taipeiClock().mins;
   if(document.hidden||currentTab!=="intraday")return;
@@ -2122,7 +2107,7 @@ function renderRtForeignDetail(){
 function renderIntradayTab(){
   $("#main").innerHTML=`<div class="rt-tab-panel" id="rtTabChart">${rtTabChartHTML()}</div>
     <div id="rtTabCards" class="rt-tab-cards" onscroll="rtCardsTrack(this)">${rtTabCardsHTML()}</div>
-    <div style="display:flex;align-items:center;gap:6px;margin:-6px 2px 12px"><span style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1">‹</span><div style="flex:1;height:5px;background:#2a2416;border-radius:3px;position:relative"><div id="rtCardsThumb" style="position:absolute;top:0;left:0;height:5px;width:36%;background:linear-gradient(145deg,#e3c88f,#c9a86a);border-radius:3px"></div></div><span style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1">›</span></div>
+    <div style="display:flex;align-items:center;gap:6px;margin:-6px 2px 12px"><span onclick="document.getElementById('rtTabCards')?.scrollBy({left:-240,behavior:'smooth'})" style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1;cursor:pointer;padding:4px 2px">‹</span><div style="flex:1;height:5px;background:#2a2416;border-radius:3px;position:relative"><div id="rtCardsThumb" style="position:absolute;top:0;left:0;height:5px;width:36%;background:linear-gradient(145deg,#e3c88f,#c9a86a);border-radius:3px"></div></div><span onclick="document.getElementById('rtTabCards')?.scrollBy({left:240,behavior:'smooth'})" style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1;cursor:pointer;padding:4px 2px">›</span></div>
     <div class="rt-tab-panel" id="rtTabHot">${rtHotHTML()}</div>
     ${rtTabError?`<div class="error">${esc(rtTabError)}</div>`:""}`;
   startIntradayTabPolling();startRtJkPolling();
@@ -3210,7 +3195,7 @@ function rtStockIntradayHTML(st){
   const fiveRows=[0,1,2,3,4].map(i=>{const b=bids[i],a=asks[i];return `<div class="rt-five-row">
     <span style="text-align:right">${b?b.volume:"--"}</span>
     <span style="display:flex;justify-content:flex-end"><span class="rt-five-bar" style="width:${b?Math.max(3,b.volume/maxBook*100):0}%;background:#ff5a5f"></span></span>
-    <b class="up" style="text-align:right">${b?b.price:"--"}</b><b class="up">${a?a.price:"--"}</b>
+    <b class="${b&&prev?(b.price>prev?"up":b.price<prev?"down":""):""}" style="text-align:right">${b?b.price:"--"}</b><b class="${a&&prev?(a.price>prev?"up":a.price<prev?"down":""):""}">${a?a.price:"--"}</b>
     <span><span class="rt-five-bar" style="display:block;width:${a?Math.max(3,a.volume/maxBook*100):0}%;background:#2ecc71"></span></span>
     <span>${a?a.volume:"--"}</span></div>`;}).join("");
   const pvRows=pv.length?pv.map(([p,v])=>`<div class="rt-pv-row" style="grid-template-columns:90px 1fr 70px"><b class="${p>prev?"up":p<prev?"down":""}">${p}</b><span>${v.toLocaleString()} 張</span>
@@ -3811,29 +3796,6 @@ function usIndexButtonsHTML(){
   const names={dji:"道瓊指數",ixic:"那斯達克",gspc:"標普500",sox:"費城半導體"};
   return `<div style="display:flex;gap:6px;margin:0 0 10px">${US_KEYS.map(k=>`<button type="button" data-us-index="${k}" class="radar-btn${usIndexKey===k?" primary":""}" style="flex:1;min-height:38px;font-size:15px">${names[k]}</button>`).join("")}</div>`;
 }
-function usSubPanelsHTML(inst){
-  const agg=glbAggregate(inst.rows,glbPeriod),bars=agg.slice(-GLB_BARS[glbPeriod]);
-  const k=bars.map(b=>[b[1],b[2],b[3],b[4],b[5]||0]);
-  const {K,D}=radarKD(agg.map(b=>[b[1],b[2],b[3],b[4],b[5]||0]));
-  const {dif,dea,osc}=radarMACD(agg.map(b=>[b[1],b[2],b[3],b[4],b[5]||0]));
-  const off=agg.length-bars.length;
-  const linePanel=(label,val,seriesList,cols,lo,hi)=>{
-    const W=680,R=54,H=150,pad=(hi-lo)*.08||1;
-    const X=i=>2+(W-2-R)*(bars.length>1?i/(bars.length-1):0),Y=v=>10+(hi+pad-v)/(hi-lo+2*pad)*(H-24);
-    let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;background:#080604;border:1px solid #2a2416;border-radius:8px">`;
-    seriesList.forEach((arr,si)=>{
-      if(si===2){arr.forEach((v,i)=>{if(v==null)return;const y0=Y(0),y1=Y(v);
-        svg+=`<rect x="${X(i)-2}" y="${Math.min(y0,y1)}" width="4" height="${Math.max(1,Math.abs(y1-y0))}" fill="${v>=0?"#ff5a5f":"#2ecc71"}"/>`;});}
-      else{const pts=arr.map((v,i)=>v==null?null:`${X(i)},${Y(v)}`).filter(Boolean).join(" ");
-        if(pts)svg+=`<polyline points="${pts}" fill="none" stroke="${cols[si]}" stroke-width="1.8"/>`;}});
-    svg+=`<text x="${W-R+6}" y="${Y(hi)+5}" fill="#9a8f74" font-size="14">${hi.toFixed(1)}</text><text x="${W-R+6}" y="${Y(lo)+5}" fill="#9a8f74" font-size="14">${lo.toFixed(1)}</text></svg>`;
-    return `<div class="glb-panel"><div style="display:flex;gap:10px;align-items:center"><span class="ck-chip">${label}</span><span style="color:#fff;font-size:15px">${val}</span></div>${svg}</div>`;
-  };
-  const kdK=K.slice(off),kdD=D.slice(off),mDif=dif.slice(off),mDea=dea.slice(off),mOsc=osc.slice(off);
-  const mHi=Math.max(...mDif,...mDea,...mOsc),mLo=Math.min(...mDif,...mDea,...mOsc);
-  return linePanel("KD",`<span style="color:#4da3ff">K ${kdK[kdK.length-1].toFixed(1)}</span>　<span style="color:#f5c518">D ${kdD[kdD.length-1].toFixed(1)}</span>`,[kdK,kdD],["#4da3ff","#f5c518"],0,100)
-    +linePanel("MACD",`<span style="color:#4da3ff">DIF ${mDif[mDif.length-1].toFixed(2)}</span>　<span style="color:#f5c518">DEA ${mDea[mDea.length-1].toFixed(2)}</span>　<span style="color:${mOsc[mOsc.length-1]>=0?"#ff5a5f":"#2ecc71"}">OSC ${mOsc[mOsc.length-1].toFixed(2)}</span>`,[mDif,mDea,mOsc],["#4da3ff","#f5c518",""],mLo,mHi);
-}
 
 function usIdxStock(key){
   const inst=GLOBAL?.instruments.find(i=>i.key===key);if(!inst?.rows?.length)return null;
@@ -3911,38 +3873,6 @@ function copperGoldHTML(){
     <span style="color:${col}">${chg==null?"":(chg>=0?"▲ +":"▼ ")+chg.toFixed(3)}</span>
     <span style="color:#9aa7bd;font-size:13px">銅×1000÷金（${esc(last[0].slice(5).replace("-","/"))}，銅 ${last[2]} 美元/磅・金 ${last[3].toLocaleString()} 美元/盎司）</span></div>
     ${leadingLineSVG(rows,3,"#e8833a")}</div>`;
-}
-function yieldCurveHTML(){
-  const yc=LEADING?.yieldCurve; if(!yc||!yc.tenors) return "";
-  const W=680,L=44,R=54,T=26,H=330,B=40,pw=W-L-R,ph=H-T-B;
-  const pts=yc.tenors.filter(t=>t[2]!=null);
-  if(pts.length<3) return "";
-  const vals=yc.tenors.flatMap(t=>[t[2],t[3]]).filter(v=>v!=null);
-  let hi=Math.max(...vals),lo=Math.min(...vals); const pad=(hi-lo)*0.12||0.5; hi+=pad; lo-=pad;
-  const X=yrs=>L+pw*(Math.log1p(yrs)/Math.log1p(30)), Y=v=>T+(hi-v)/(hi-lo)*ph;
-  let s=`<svg class="glb" viewBox="0 0 ${W} ${H}">`;
-  [hi-pad,(hi+lo)/2,lo+pad].forEach(v=>{
-    s+=`<line x1="${L}" x2="${L+pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.09)"/>`
-      +`<text x="${L-6}" y="${Y(v)+5}" fill="#c9d4e8" font-size="16" text-anchor="end">${v.toFixed(2)}</text>`;});
-  const line=(idx,color,dash)=>{
-    const p=yc.tenors.filter(t=>t[idx]!=null);
-    return `<polyline points="${p.map(t=>`${X(t[1])},${Y(t[idx])}`).join(" ")}" fill="none" stroke="${color}" stroke-width="2.4"${dash?' stroke-dasharray="7 5"':""}/>`
-      +p.map(t=>`<circle cx="${X(t[1])}" cy="${Y(t[idx])}" r="3.5" fill="${color}"/>`).join(""); };
-  s+=line(3,"#9aa7bd",true)+line(2,"#f5d13c",false);
-  yc.tenors.forEach(t=>{
-    s+=`<text x="${X(t[1])}" y="${H-12}" fill="#c9d4e8" font-size="15" text-anchor="middle">${esc(t[0])}</text>`;
-    if(t[2]!=null) s+=`<text x="${X(t[1])}" y="${Math.max(16,Y(t[2])-9)}" fill="#f5d13c" font-size="14" font-weight="700" text-anchor="middle">${t[2].toFixed(2)}</text>`;});
-  s+="</svg>";
-  const sp=yc.spreadHist?.[yc.spreadHist.length-1];
-  const t10=yc.tenors.find(t=>t[0]==="10年")?.[2], t2=yc.tenors.find(t=>t[0]==="2年")?.[2];
-  return `<div class="glb-panel"><div style="display:flex;align-items:baseline;column-gap:8px;flex-wrap:wrap">
-    <b style="font-size:18px">美債殖利率曲線</b>
-    <span style="color:#f5d13c;font-size:20px;font-weight:800">10年 ${t10?.toFixed(2)}%・2年 ${t2?.toFixed(2)}%</span>
-    <span style="color:${sp&&sp[1]>=0?"#ff6b6f":"#2fbf71"};font-weight:800">利差 ${sp?(sp[1]>=0?"+":"")+sp[1].toFixed(2):"--"}${sp&&sp[1]<0?"（倒掛）":""}</span>
-    <span style="color:#9aa7bd;font-size:13px">${esc(yc.date)}・灰虛線一年前（${esc(yc.yearAgoDate)}）</span></div>
-    ${s}
-    <div style="color:#cbbd97;font-size:14px;font-weight:700;margin-top:4px">10年-2年利差</div>
-    ${leadingLineSVG(yc.spreadHist||[],2,"#4da3ff")}</div>`;
 }
 
 function ewtDivHTML(){
@@ -5693,22 +5623,6 @@ function loadSparks(onlyCode){
       <line x1="0" x2="${W}" y1="${PH}" y2="${PH}" stroke="rgba(255,255,255,.25)"/>
       ${bars}</svg>`;
   });
-}
-function taiexKHTML(){
-  const st=taiexStock(); if(!st) return "";
-  const cls=st.chgPct>0?"up":st.chgPct<0?"down":"flat";
-  const saveP=radarPeriod, saveV=radarView; radarPeriod=taiexPeriod; radarView=taiexView;
-  const chart=radarChartSVG(st); taiexView=radarView; radarPeriod=saveP; radarView=saveV;
-  return `<div class="panel" style="margin-bottom:12px;background:#000">
-    <div style="display:flex;align-items:baseline;column-gap:8px;row-gap:3px;flex-wrap:wrap">
-      <b style="font-size:18px">${st.name}</b>
-      <span class="${cls}" style="font-size:20px;font-weight:800">${st.close.toLocaleString("en-US",{minimumFractionDigits:2})}</span>
-      <span class="${cls}">${st.chg>=0?"▲ +":"▼ "}${st.chg} (${st.chgPct>=0?"+":""}${st.chgPct}%)</span>
-      <span style="display:flex;gap:6px;width:100%"><button data-taiex-kpage class="radar-btn" style="min-height:26px;padding:2px 10px;font-size:13px">詳資</button>${[["day","日"],["week","週"],["month","月"]].map(([v,t])=>`<button data-taiex-period="${v}" class="radar-btn${taiexPeriod===v?" primary":""}" style="min-height:26px;padding:2px 10px;font-size:13px">${t}</button>`).join("")}<span style="flex:1"></span><button data-taiex-zoom="in" class="radar-btn" style="min-height:26px;padding:2px 10px;font-size:13px">＋</button><button data-taiex-zoom="out" class="radar-btn" style="min-height:26px;padding:2px 10px;font-size:13px">－</button><button data-taiex-zoom="reset" class="radar-btn" style="min-height:26px;padding:2px 10px;font-size:13px">重置</button></span>
-    </div>
-    <div id="taiexChartBox" style="margin-top:2px">${chart}</div>
-    <div style="display:flex;gap:6px;margin-top:10px">${[["taiex","加權指數"],["otc","櫃買指數"],["tx","台股期貨"]].map(([v,t])=>`<button data-watch-index="${v}" class="radar-btn${watchIndex===v?" primary":""}" style="flex:1;min-height:38px">${t}</button>`).join("")}</div>
-  </div>`;
 }
 function bindChartToggles(box){
   box.querySelector("[data-vol-profile]")?.addEventListener("click",e=>{
