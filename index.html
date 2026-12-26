@@ -160,7 +160,7 @@
     border-radius:9px; padding:10px 18px; font-size:15px; font-weight:700; cursor:pointer}
   select.industry{width:100%; background:var(--card); color:var(--text);
     border:1px solid var(--border); border-radius:9px; padding:10px 12px; font-size:15px}
-  table{width:100%; table-layout:fixed; border-collapse:collapse; background:var(--card);
+  table{width:100%; table-layout:fixed; border-collapse:collapse; background:#000;
     border:1px solid var(--border); border-radius:12px; overflow:hidden}
   th,td{padding:10px 4px; font-size:14.5px; text-align:right; white-space:nowrap;
     overflow:hidden; text-overflow:ellipsis}
@@ -194,7 +194,7 @@
   .star-btn:active{transform:scale(1.25)}
   .star-btn.on{color:#f5c518}
   .sub{color:var(--muted); font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .up{color:var(--red)} .down{color:var(--green)} .flat{color:var(--muted)}
+  .up{color:var(--red)} .down{color:var(--green)} .flat{color:#fff}
   .badge{display:inline-block; border:1px solid var(--border); border-radius:6px;
     padding:0 5px; font-size:11px; color:var(--muted); margin-left:4px; vertical-align:1px}
   .empty,.error{color:var(--muted); text-align:center; padding:42px 16px; line-height:1.7}
@@ -444,7 +444,7 @@
       linear-gradient(180deg,#332b1c 0%,#1d1912 58%,#17130d 100%)}
   .card,.panel{background:rgba(42,36,24,.9); border-color:rgba(201,168,106,.26)}
   nav.tabs{background:rgba(30,25,16,.96);box-shadow:0 -10px 28px rgba(0,0,0,.38)}
-  .rt-tab-cards{display:flex;gap:5px;margin:0 0 12px;overflow-x:auto;touch-action:pan-x;padding-bottom:2px}.rt-tab-card{flex:0 0 23.5%}.rt-tab-card{background:#17130d;border:1px solid #3a3222;border-radius:8px;color:#fff;padding:9px 2px;text-align:center}.rt-tab-card.on{border-color:#c9a86a;background:#2a2113}.rt-tab-card b{display:block;font-size:14.5px;white-space:nowrap}.rt-tab-card .v{display:block;font-size:16.5px;font-weight:900;margin:3px 0;white-space:nowrap}.rt-tab-card .c{font-size:11px;font-weight:800;white-space:nowrap}.rt-tab-panel{background:#0d0b07;border:1px solid #3a3222;border-radius:10px;padding:10px;margin-bottom:12px}.rt-tab-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}.rt-tab-head b{font-size:18px}.rt-tab-cats{display:flex;gap:4px;overflow-x:auto;padding:4px 0 8px;touch-action:pan-x}.rt-tab-cats button{flex:0 0 auto;background:#17130d;border:1px solid #3a3222;color:#cbbd97;border-radius:8px;padding:7px 10px;font-size:15px}.rt-tab-cats button.on{background:linear-gradient(145deg,#e3c88f,#c9a86a);color:#1c160c;font-weight:900}.rt-hot-row{display:grid;grid-template-columns:28px 1.35fr .75fr .85fr 1.1fr;gap:6px;align-items:center;padding:9px 2px;border-bottom:1px solid #2a2416}.rt-hot-rank{color:#ffd400;font-size:20px;font-weight:900}.rt-hot-name{font-size:18px;font-weight:800;color:#fff}.rt-hot-sub{font-size:12.5px;color:#9a8f74}.rt-hot-ind{font-size:12.5px;color:#c9a86a}.rt-hot-price{font-size:18px;font-weight:900;text-align:right}.rt-hot-chg{font-size:14px;font-weight:800;text-align:right;line-height:1.35}
+  .rt-tab-cards{display:flex;gap:5px;margin:0 0 12px;overflow-x:auto;touch-action:pan-x;padding-bottom:2px}.rt-tab-card{flex:0 0 23.5%}.rt-tab-card{background:#17130d;border:1px solid #3a3222;border-radius:8px;color:#fff;padding:9px 2px;text-align:center}.rt-tab-card.on{border-color:#c9a86a;background:#2a2113}.rt-tab-card b{display:block;font-size:14.5px;white-space:nowrap}.rt-tab-card .v{display:block;font-size:16.5px;font-weight:900;margin:3px 0;white-space:nowrap}.rt-tab-card .c{font-size:11px;font-weight:800;white-space:nowrap}.rt-tab-panel{background:#0d0b07;border:1px solid #3a3222;border-radius:10px;padding:10px;margin-bottom:12px}.rt-tab-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}.rt-tab-head b{font-size:18px}.rt-tab-cats{display:flex;gap:4px;overflow-x:auto;padding:4px 0 8px;touch-action:pan-x}.rt-tab-cats button{flex:0 0 auto;background:#17130d;border:1px solid #3a3222;color:#cbbd97;border-radius:8px;padding:7px 10px;font-size:15px}.rt-tab-cats button.on{background:linear-gradient(145deg,#e3c88f,#c9a86a);color:#1c160c;font-weight:900}.rt-hot-row{display:grid;grid-template-columns:28px 1.35fr .75fr .85fr 1.1fr;gap:6px;align-items:center;padding:9px 2px;border-bottom:1px solid #2a2416}.rt-hot-rank{color:#ffd400;font-size:20px;font-weight:900}.rt-hot-name{font-size:18px;font-weight:800;color:#fff}.rt-hot-sub{font-size:12.5px;color:#9a8f74}.rt-hot-ind{font-size:12.5px;color:#c9a86a}.rt-hot-price{font-size:18px;font-weight:900;text-align:right}.limit-up{background:#e5484d!important;color:#fff!important;border-radius:6px;padding:2px 4px}.limit-down{background:#1ea05a!important;color:#fff!important;border-radius:6px;padding:2px 4px}.rt-hot-chg{font-size:14px;font-weight:800;text-align:right;line-height:1.35}
   .rt-stock-box{background:#0d0b07;border:1px solid #3a3222;border-radius:10px;padding:10px;margin-bottom:10px}
   .rt-five-row{display:grid;grid-template-columns:58px 1fr 58px 58px 1fr 58px;gap:5px;align-items:center;padding:6px 0;border-bottom:1px solid #241d12;font-size:16px}
   .rt-five-bar{height:18px;border-radius:3px}.rt-pv-row{display:grid;grid-template-columns:76px 76px 1fr 64px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #241d12;font-size:16px}
@@ -583,7 +583,7 @@
 
   .radar-cond.on select{background:#fff !important; color:#2a1f0c !important}
   #watchList,table.watch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  #watchList table.watch{background:#000}
+  table.watch{background:#000} table.watch td{border-bottom:1px solid #2a2416}
   table.watch td .sub{font-size:13px !important}
   table.watch td .name{font-size:17px !important}
 
@@ -756,8 +756,8 @@
 <main id="main"><div class="empty">資料載入中…</div></main>
 
   <nav class="tabs" id="tabs">
-    <button data-tab="watch" class="active"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg><span>自選股</span></button>
-    <button data-tab="intraday"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>盤中即時</span></button>
+    <button data-tab="intraday" class="active"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>盤中即時</span></button>
+    <button data-tab="watch"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg><span>自選股</span></button>
     <button data-tab="radar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke-width="2"/><path d="M12 12L19 5" stroke-width="2.2" stroke-linecap="round"/></svg><span>飆股雷達</span></button>
     <button data-tab="us"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 6-8 3 4" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 21h18" stroke-width="2" stroke-linecap="round"/></svg><span>美股行情</span></button>
     <button data-tab="news"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="15" height="14" rx="2"/><path d="M18 9h2a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2M7 9h7M7 13h7M7 17h4" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><span>國際財經</span></button>
@@ -838,7 +838,7 @@ let marketFilter = "全部";
 let industryFilter = "全部產業";
 let keyword = "";
 let showCount = 100;
-let currentTab = "watch";
+let currentTab = "intraday";
 let PE = null;            // data/pe.json（本益比河流）
 let peRange = "five";     // 新頁面河流圖預設區間（月/季/年/5年）
 let peKeyword = "";
@@ -968,6 +968,7 @@ let glbPeriod = "day"; let glbCross = null; let leadCross = null; const LEAD_CHA
 const fmt = (v, d=2) => v === null || v === undefined ? "--" : Number(v).toFixed(d);
 const fmtPct = v => v === null || v === undefined ? "--" : (v > 0 ? "+" : "") + Number(v).toFixed(1) + "%";
 const cls = v => v === null || v === undefined || v === 0 ? "flat" : (v > 0 ? "up" : "down");
+const limitCls=(pct,market)=>market==="興櫃"||pct==null?"":pct>=9.9?" limit-up":pct<=-9.9?" limit-down":"";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const loadErrorHTML = (key, label) => LOAD_ERRORS[key]
   ? `<div class="error">${label}資料載入失敗（${esc(LOAD_ERRORS[key])}）<br>請確認網路連線後重新整理頁面。</div>` : null;
@@ -1554,7 +1555,7 @@ function startRealtimeScheduler(){
 }
 
 async function loadData(){
-  const priority = TAB_SOURCES.watch;
+  const priority = [...new Set([...TAB_SOURCES.intraday, ...TAB_SOURCES.watch])];
   if(!IS_PREVIEW){
     // 1) IndexedDB 快取先顯示（最多等1秒，逾時直接抓網路，不卡開啟）
     try{
@@ -2066,7 +2067,7 @@ function rtHotRowsCalc(){
   else if(rtTabCat==="maBreak")rows=rows.filter(r=>r.maBreak).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
   else if(rtTabCat==="limitUp")rows=rows.filter(r=>r.price>=rtLimitPrice(r.prev,true)-.001).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
   else rows=rows.filter(r=>r.price<rtLimitPrice(r.prev,true)-.001).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
-  return rows.slice(0,20);
+  return rows.slice(0,100);
 }
 function rtSparkHTML(r){
   const pts=(rtTabStockSeries[r.code]||[]).map(p=>p.price),all=[r.prev,r.price,...pts];
@@ -2080,7 +2081,7 @@ function rtHotHTML(){
   const cats=RT_TAB_CATS.map(([k,t])=>`<button type="button" class="${rtTabCat===k?"on":""}" data-rt-tab-cat="${k}">${t}</button>`).join("");
   const body=rows.map((r,i)=>{const c=cls(r.pct);return `<div class="rt-hot-row" data-rt-tab-stock="${r.code}">
     <div class="rt-hot-rank">${i+1}</div><div><div class="rt-hot-name">${esc(r.name)}</div><div class="rt-hot-sub">${r.code}・${esc(r.market)}</div><div class="rt-hot-ind">${esc(r.industry)}</div></div>
-    <div class="rt-hot-price ${c}"${r.price>=rtLimitPrice(r.prev,true)-.001?' style="background:#e5484d;color:#fff;border-radius:6px;padding:2px 4px"':""}>${fmt(r.price)}</div><div class="rt-hot-chg ${rtTabCat==="fiveMin"?cls(r.pct5):c}">${rtTabCat==="volRatio"?`${r.volRatio}倍<br><span style="font-size:12px">日 ${r.pct>0?"+":""}${r.pct}%</span>`:rtTabCat==="fiveMin"?`${r.hotScore}分<br><span style="font-size:12px">5分 ${r.pct5>0?"+":""}${r.pct5}%</span>`:`${r.chg>0?"▲ +":r.chg<0?"▼ ":""}${r.chg}<br>${r.pct>0?"+":""}${r.pct}%`}</div><div>${rtSparkHTML(r)}</div></div>`;}).join("");
+    <div class="rt-hot-price ${c}"><span class="${limitCls(r.pct,r.market).trim()}">${fmt(r.price)}</span></div><div class="rt-hot-chg ${rtTabCat==="fiveMin"?cls(r.pct5):c}">${rtTabCat==="volRatio"?`${r.volRatio}倍<br><span style="font-size:12px">日 ${r.pct>0?"+":""}${r.pct}%</span>`:rtTabCat==="fiveMin"?`${r.hotScore}分<br><span style="font-size:12px">5分 ${r.pct5>0?"+":""}${r.pct5}%</span>`:`${r.chg>0?"▲ +":r.chg<0?"▼ ":""}${r.chg}<br>${r.pct>0?"+":""}${r.pct}%`}</div><div>${rtSparkHTML(r)}</div></div>`;}).join("");
   return `<div class="rt-tab-head"><b>熱股排行</b><span style="flex:1"></span><span class="meta">${live?"盤中 "+esc(rtTabAt||""):"盤後 "+esc(String(SCREEN?.meta?.date||"").slice(5).replace("-","/"))}</span></div>
     <div class="rt-tab-cats">${cats}</div><div class="rt-hot-row" style="padding:4px 2px;color:#9a8f74;font-size:13.5px;font-weight:600"><div></div><div>公司</div><div style="text-align:right">股價</div><div style="text-align:right">${rtTabCat==="fiveMin"?"分數":rtTabCat==="volRatio"?"量比":"%"}</div><div style="text-align:right">即時走勢</div></div>${body||`<div class="empty">${rtTabCat==="fiveMin"?"累積中，盤中停留約5分鐘後顯示":"目前沒有符合的股票"}</div>`}${rtTabCat==="fiveMin"&&IS_PREVIEW&&!live?`<div class="meta">預覽示意：分數以當日漲跌推估，正式版盤中累積後為真實評分。</div>`:""}
     <div class="meta">上市櫃1,988家；盤中停留此頁每2分鐘全掃、前20名每10秒更新，離開即停止。右邊小線從打開分頁後累積。</div>`;
@@ -3399,7 +3400,7 @@ function renderRadar(){
       const info=DATA?.stocks.find(x=>x.code===st.code);
       return `<tr class="row" data-radar-code="${st.code}">
       <td>${companyCellHTML(st.name,"",`${esc(st.code)}・${esc(st.market)}${info?.industry?`<br><span style="color:#c9a86a">${esc(info.industry)}</span>`:""}`,st.code)}</td>
-      <td class="rt-hot-price ${cls(st.chgPct)}">${fmt(st.close)}</td>
+      <td class="rt-hot-price ${cls(st.chgPct)}"><span class="${limitCls(st.chgPct,st.market).trim()}">${fmt(st.close)}</span></td>
       <td class="rt-hot-chg ${cls(st.chgPct)}">${st.chg==null?"":(st.chg>0?"▲ +":st.chg<0?"▼ ":"")+st.chg}<br>${fmtPct(st.chgPct)}</td>
       <td><span class="spark" data-spark="${esc(st.code)}" data-market="${esc(st.market)}" style="display:block;width:100%;height:56px"></span></td></tr>`;
     }).join("") + `</tbody></table>`;
@@ -3812,7 +3813,7 @@ function glbPanelHTML(inst){
   const last = agg[agg.length - 1], prev = agg[agg.length - 2];
   const chg = prev ? last[4] - prev[4] : null;
   const chgPct = prev && prev[4] ? chg / prev[4] * 100 : null;
-  const color = chg == null || chg === 0 ? "#c6cdd9" : (chg > 0 ? "#ff6b6f" : "#2fbf71");
+  const color = chg == null || chg === 0 ? "#ffffff" : (chg > 0 ? "#ff6b6f" : "#2fbf71");
   const arrow = chg == null || chg === 0 ? "" : (chg > 0 ? "▲" : "▼");
   return `<div class="glb-panel">
     <div style="display:flex;align-items:baseline;column-gap:8px;flex-wrap:wrap">
@@ -3846,7 +3847,7 @@ function usIdxStock(key){
 }
 function usIndexPanelHTML(){
   const st=usIdxStock(usIndexKey);if(!st)return "";
-  const col=st.chg>0?"#ff5a5f":st.chg<0?"#2ecc71":"#c6cdd9";
+  const col=st.chg>0?"#ff5a5f":st.chg<0?"#2ecc71":"#ffffff";
   const pBtn=(v,t)=>`<button data-us-period="${v}" class="${radarPeriod===v?"on":""}" style="padding:4px 10px;font-size:13px;border-radius:7px">${t}</button>`;
   return `<div class="glb-panel" style="padding:10px 8px;margin:0 -6px 12px">
     <div style="display:flex;align-items:baseline;column-gap:8px;flex-wrap:wrap">
@@ -4038,7 +4039,7 @@ function usStocksHTML(){
       return `<line x1="${x}" x2="${x}" y1="${Y(b[1])}" y2="${Y(b[2])}" stroke="${c}"/><rect x="${x-bw/2}" y="${Y(Math.max(b[0],b[3]))}" width="${bw}" height="${Math.max(1,Math.abs(Y(b[0])-Y(b[3])))}" fill="${c}"/><rect x="${x-bw/2}" y="${64-b[4]/vmax*14}" width="${bw}" height="${b[4]/vmax*14}" fill="${c}" opacity=".85"/>`; }).join("");
     return `<div data-usstock="${esc(r.code)}" style="display:flex;align-items:center;padding:12px 10px;border-bottom:1px solid #2a2416;cursor:pointer">
       <span style="width:36%"><span><b style="font-size:19px">${esc(r.code)}</b><br><span style="color:#cbbd97;font-size:15px">${esc(r.name)}</span></span></span>
-      <span style="width:16%;text-align:right;font-size:19px;color:${col}">${r.price.toFixed(2)}</span>
+      <span style="width:16%;text-align:right;font-size:19px;color:${col}"><span class="${limitCls(r.chgPct).trim()}">${r.price.toFixed(2)}</span></span>
       <span style="width:14%;text-align:right;color:${col};font-size:15px">${r.chgPct>0?"+":""}${r.chgPct.toFixed(2)}%</span>
       ${usStockKind==="adr"?(()=>{const a=adrPrem[r.code];
         return `<span style="width:15%;text-align:right;font-size:16px;font-weight:800;color:${a?.premium==null?"#9aa7bd":a.premium>=0?"#ff5a5a":"#2ecc71"}">${a?.premium==null?"--":(a.premium>=0?"+":"")+a.premium.toFixed(2)+"%"}</span>`;})():""}
@@ -4905,7 +4906,7 @@ function renderETF(bodyOnly){
         ? `<button data-etf-check="${esc(r.code)}" style="text-align:center;background:none;border:none;font-size:24px;color:#c9a86a;padding:0 4px 0 0">${etfSelected.has(r.code) ? "☑" : "☐"}</button>`
         : `<button data-etf-star="${esc(r.code)}" style="text-align:center;background:none;border:none;font-size:26px;color:#f5c518;padding:0 4px 0 0">${etfWatch.has(r.code) ? "★" : "☆"}</button>`}
       <span style="min-width:0"><b style="font-size:17px">${esc(r.code)}</b><br><span style="color:#cbbd97;font-size:13px">${esc(r.name)}</span></span></span>
-      <span style="width:18%;text-align:right"><b style="font-size:17px">${r.price!=null?r.price.toFixed(2):"--"}</b></span>
+      <span style="width:18%;text-align:right"><b class="${limitCls(r.chgPct).trim()}" style="font-size:17px">${r.price!=null?r.price.toFixed(2):"--"}</b></span>
       <span style="width:25%;text-align:right"><b style="font-size:19px;color:#7db8ff">${r.yield12.toFixed(2)}%</b><br><span style="color:#9a8f74;font-size:13px">(${esc(r.freq)})</span></span>
       <span style="width:25%;text-align:right"><b style="font-size:17px;color:${(r.cagr??0)>=0?"#ff5a5a":"#2ecc71"}">${r.cagr==null?"--":r.cagr.toFixed(1)+"%"}</b><br><span style="color:#9a8f74;font-size:13px">(成立${r.years.toFixed(1)}年)</span></span>
     </div>`).join("") + `</div>`
@@ -5656,7 +5657,7 @@ function watchListHTML(){
       const chg=sc?sc.chg:(em.length>1?+(em[em.length-1][4]-em[em.length-2][4]).toFixed(2):null);
       return `<tr class="row" data-code="${esc(s.code)}">
       <td>${companyCellHTML(s.name, "", `${esc(s.code)}・${esc(s.market)}${s.industry ? `<br><span style="color:#c9a86a">${esc(s.industry)}</span>` : ""}`, s.code)}</td>
-      <td class="rt-hot-price ${cls(pct)}"><span data-rt-price="${esc(s.code)}" class="${rtFlashClass(s.code).trim()}">${fmt(price)}</span></td>
+      <td class="rt-hot-price ${cls(pct)}"><span data-rt-price="${esc(s.code)}" class="${rtFlashClass(s.code).trim()}${limitCls(pct,s.market)}">${fmt(price)}</span></td>
       <td data-rt-pct="${esc(s.code)}" class="rt-hot-chg ${cls(pct)}">${chg==null?"":(chg>0?"▲ +":chg<0?"▼ ":"")+chg}<br>${fmtPct(pct)}</td>
       <td><span class="spark" data-spark="${esc(s.code)}" data-market="${esc(s.market)}" style="display:block;width:100%;height:56px"></span></td></tr>`; };
   const table = list => `<table class="watch"><thead><tr><th>公司</th><th>股價</th><th>%</th><th>${realtimeWindow().mode==="intraday"?"即時走勢":"三十日K"}</th></tr></thead>
@@ -6057,9 +6058,9 @@ window.addEventListener("popstate", () => {
   else if($("#pePage").classList.contains("open")) closePePage(true);
   else if($("#overlay").classList.contains("open")) closeSheet(true);
   else if(usDetail){ usDetail=null; renderUS(); }
-  else if(currentTab!=="watch"){ currentTab="watch";
-    document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab==="watch"));
-    renderWatch(); window.scrollTo(0,0);
+  else if(currentTab!=="intraday"){ currentTab="intraday";
+    document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab==="intraday"));
+    renderIntradayTab(); window.scrollTo(0,0);
     try{ navPush(); }catch(e){} }
   else { try{ navPush(); }catch(e){} showExitDialog(); }
 });
