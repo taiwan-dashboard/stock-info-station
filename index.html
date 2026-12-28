@@ -4035,7 +4035,7 @@ function renderRadar(){
       <td>${companyCellHTML(st.name,"",`${esc(st.code)}・${esc(st.market)}${info?.industry?`<br><span style="color:#c9a86a">${esc(info.industry)}</span>`:""}`,st.code)}</td>
       <td class="rt-hot-price ${cls(st.chgPct)}"><span class="${limitCls(st.chgPct,st.market).trim()}">${fmt(st.close)}</span></td>
       <td class="rt-hot-chg ${cls(st.chgPct)}">${st.chg==null?"":(st.chg>0?"▲ +":st.chg<0?"▼ ":"")+st.chg}<br>${fmtPct(st.chgPct)}</td>
-      <td><span class="spark" data-spark="${esc(st.code)}" data-market="${esc(st.market)}" style="display:block;width:100%;height:56px"></span></td></tr>`;
+      <td><span class="spark" data-spark="${esc(st.code)}" data-radar="1" data-market="${esc(st.market)}" style="display:block;width:100%;height:56px"></span></td></tr>`;
     }).join("") + `</tbody></table>`;
   main.innerHTML = `
     <div class="radar-step" style="display:flex;align-items:baseline"><span>第一步</span>設定搜尋的日期範圍<span style="margin-left:auto;font-size:13px;color:#9aa7bd">資料日 ${esc(meta.date||"")}</span></div>
@@ -6288,7 +6288,7 @@ function loadSparks(onlyCode){
     {const _rc=el.getBoundingClientRect();const _vis=_rc.bottom>-200&&_rc.top<(window.innerHeight||800)+200;
      if(typeof rtQueueSparkHist==="function")rtQueueSparkHist(el.dataset.spark,_vis);} /* 預覽684：看得到的先抓，全部仍補抓 */
     const _hist0=(typeof RT_INTRADAY!=="undefined"&&RT_INTRADAY[el.dataset.spark]?.date===win.today)?RT_INTRADAY[el.dataset.spark].pts:[];
-    if(intraday||IS_PREVIEW||_hist0.length>=2){
+    if(intraday||IS_PREVIEW||_hist0.length>=2||el.dataset.radar){ /* 預覽701：飆股雷達小圖不顯示30日K，沒分時用開收畫今日走勢 */
       const rq=(typeof REALTIME!=="undefined"&&REALTIME[el.dataset.spark])||rtTabQuotes[el.dataset.spark];
       const prev=rq?.prev_close||st?.prev||st?.close,price=rq?.close||st?.close;
       if(prev>0&&price>0){
