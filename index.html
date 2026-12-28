@@ -3728,6 +3728,11 @@ async function rtFetchBookOnce(code,today){ /* 預覽682：盤後開頁也補抓
           rtPvEstAdd(code,md,Number(m.z)||0,Number(m.tv)||0,String(m.tlong||"")+"_"+String(m.tv||""));}}
       catch(e){}
     }
+    if(!q||!(q.bids?.length||q.asks?.length)){try{ /* 預覽704：五檔鉅亨空改Worker抓MIS備援，全部個股 */
+      const w=await rtWorkerJSON("ex_ch="+encodeURIComponent("tse_"+code+".tw|otc_"+code+".tw"));
+      const ws=w?.stocks?.[code];
+      if(ws&&(ws.bids?.length||ws.asks?.length))q={...q,bids:ws.bids,asks:ws.asks,date:ws.date||today,time:ws.time||null};
+    }catch(e){}}
     if(q&&q.date<=today){ if(q.bids?.length||q.asks?.length) /* 預覽693：盤後到開盤前顯示最後一盤五檔 */
         RT_BOOK[code]={bids:q.bids||[],asks:q.asks||[],last_volume:q.last_volume??null,date:today,bookDate:q.date,at:Date.now(),time:q.book_time||q.time||null};
       if(!REALTIME[code])REALTIME[code]=q; }
