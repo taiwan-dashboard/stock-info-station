@@ -2035,7 +2035,7 @@ function rtForwardFill(pts,sess,nowMins){
   }
   return out;
 }
-function rtParseHist(d,today,sess,nowMins){
+function rtParseHist(d,today,sess,nowMins,minPts){
   if(!d||!Array.isArray(d.t))return[];
   const rows=[];
   for(let i=0;i<d.t.length;i++){
@@ -2053,7 +2053,7 @@ function rtParseHist(d,today,sess,nowMins){
   }
   const pts=[...byMin.values()].sort((a,b)=>a.mins-b.mins).map(({_v,_pv,...x})=>x);
   const expected=Math.max(1,Math.min(sess[1],Math.floor(nowMins??sess[1]))-sess[0]+1);
-  if(pts.length<Math.min(30,expected*.35))return[]; // 來源太稀疏（如日經延遲只回40筆）不用假平線湊圖，保留即時累積
+  if(pts.length<(minPts??Math.min(30,expected*.35)))return[]; // 預覽660個股成交分鐘少不能套指數門檻 // 來源太稀疏（如日經延遲只回40筆）不用假平線湊圖，保留即時累積
   return rtForwardFill(pts,sess,nowMins);
 }
 function rtMergeSeries(hist,cur,sess,nowMins){
@@ -3513,7 +3513,7 @@ async function rtFetchIntraday(code,today){
     const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol=TWS:"+encodeURIComponent(code)+":STOCK&from="+(now-172800)+"&to="+now,{cache:"no-store",signal:ctrl.signal});
     clearTimeout(to);
     if(!r.ok)throw new Error("HTTP "+r.status);
-    const pts=rtParseHist((await r.json())?.data,today,[540,810],rtNowMinsF());
+    const pts=rtParseHist((await r.json())?.data,today,[540,810],rtNowMinsF(),2);
     if(pts.length>=2)RT_INTRADAY[code]={date:today,pts,at:Date.now(),loading:false};
     else RT_INTRADAY[code]={date:today,pts:cur?.date===today?cur.pts:[],at:Date.now()-50000,loading:false}; // 不足10秒重試，不用報價湊圖
   }catch(e){ if(RT_INTRADAY[code]){RT_INTRADAY[code].loading=false;RT_INTRADAY[code].at=Date.now()-50000;} }
@@ -6038,7 +6038,7 @@ function loadSparks(onlyCode){
       const rq=(typeof REALTIME!=="undefined"&&REALTIME[el.dataset.spark])||rtTabQuotes[el.dataset.spark];
       const prev=rq?.prev_close||st?.prev||st?.close,price=rq?.close||st?.close;
       if(prev>0&&price>0){
-        if(intraday&&rq){rtPushStock(el.dataset.spark,price,rq.open||st?.open); if(typeof rtQueueSparkHist==="function")rtQueueSparkHist(el.dataset.spark);}
+        if(intraday){if(rq)rtPushStock(el.dataset.spark,price,rq.open||st?.open); if(typeof rtQueueSparkHist==="function")rtQueueSparkHist(el.dataset.spark);}
         const _hist=(typeof RT_INTRADAY!=="undefined"&&RT_INTRADAY[el.dataset.spark]?.date===win.today)?RT_INTRADAY[el.dataset.spark].pts:[];
         let pts=rtMergeSeries(_hist,rtTabStockSeries[el.dataset.spark]||[],[540,810],rtNowMinsF());
         if(!intraday&&pts.length<2){const kk=(st?.k||[]).slice(-19);pts=kk.map((r,i)=>({mins:540+i*15,price:r[3]}));pts.push({mins:810,price});}
