@@ -1436,7 +1436,7 @@ async function refreshRealtime(force){
   const win = realtimeWindow();
   REALTIME_MODE = win.mode;
   if(win.mode==="close" && !force){ REALTIME_ERROR=null; renderDataStatus(); return; }
-  if(rtDowngraded(win.today) && !force){ REALTIME_MODE="close"; renderDataStatus(); return; }
+  /* 預覽652：降級不擋重試 */
   if(win.mode==="gap" && !force && gapFetchDate===win.today){ renderDataStatus(); return; } // 空窗只自動抓一次
   if(_rtBusy) return;
   const codes = realtimeCodes();
@@ -2281,9 +2281,40 @@ async function rtMisDirect(exChArr){
   }
   return stocks;
 }
+/* 預覽652：手機直連鉅亨（CORS放行*，實測今日盤中價）繞過Worker/MIS被擋；Worker仍先抓五檔 */
+function rtCnyesParse(q,today){
+  const code=String(q["200010"]||"").trim().toUpperCase(),price=Number(q["6"]),prev=Number(q["21"]);
+  const ts=Number(q["200007"])?new Date(Number(q["200007"])*1000):null;
+  if(!code||!(price>0)||!ts)return null;
+  const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei"}).format(ts);
+  const time=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(ts);
+  return[code,{name:String(q["200009"]||code),close:price,prev_close:prev>0?prev:null,
+    change:Number.isFinite(Number(q["11"]))?Number(q["11"]):(prev>0?Number((price-prev).toFixed(2)):null),
+    open:Number(q["19"])>0?Number(q["19"]):null,high:Number(q["12"])>0?Number(q["12"]):null,low:Number(q["13"])>0?Number(q["13"]):null,
+    volume:Math.round((Number(q["200013"])||0)*1000),date,time,is_today:date===today,source:"cnyes-direct"}];
+}
+async function rtCnyesDirect(symbols,today){
+  const out={};
+  for(let i=0;i<symbols.length;i+=80){
+    const part=symbols.slice(i,i+80),ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
+    try{
+      const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/quote/quotes/"+part.join(","),{cache:"no-store",signal:ctrl.signal});
+      if(!r.ok)continue;
+      const d=await r.json();
+      for(const q of (Array.isArray(d.data)?d.data:[])){const kv=rtCnyesParse(q,today);if(kv)out[kv[0]]=kv[1];}
+    }catch(e){}finally{clearTimeout(to);}
+  }
+  return out;
+}
 async function rtTwStocks(exChArr,scan){
   const today=realtimeWindow().today;let stocks={};
   try{const d=await rtWorkerJSON((scan?"scan=1&":"")+"ex_ch="+encodeURIComponent(exChArr.join("|")));stocks=d.stocks||{};}catch(e){}
+  const missing=[...new Set(exChArr.map(x=>x.replace(/^(tse|otc)_/,"").replace(/\.tw$/,"").toUpperCase()))]
+    .filter(c=>stocks[c]?.date!==today);
+  if(missing.length){
+    const direct=await rtCnyesDirect(missing.map(c=>"TWS:"+c+":STOCK"),today);
+    for(const c of missing)if(direct[c]?.date===today)stocks[c]={...stocks[c],...direct[c],bids:stocks[c]?.bids||[],asks:stocks[c]?.asks||[]};
+  }
   if(!Object.values(stocks).some(q=>q.date===today)){
     const direct=await rtMisDirect(exChArr);
     if(Object.values(direct).some(q=>q.date===today))stocks={...stocks,...direct};
@@ -2293,8 +2324,12 @@ async function rtTwStocks(exChArr,scan){
 async function rtIndexQuotes(){
   const today=realtimeWindow().today;let indices={};
   try{const d=await rtWorkerJSON("index=1");indices=d.indices||{};}catch(e){}
-  const twOk=["taiex","otc"].every(k=>indices[k]?.date===today);
-  if(!twOk){
+  if(!["taiex","otc"].every(k=>indices[k]?.date===today)){
+    const direct=await rtCnyesDirect(["TWS:TSE01:INDEX","TWS:OTC01:INDEX"],today);
+    if(direct.TSE01?.date===today)indices.taiex=direct.TSE01;
+    if(direct.OTC01?.date===today)indices.otc=direct.OTC01;
+  }
+  if(!["taiex","otc"].every(k=>indices[k]?.date===today)){
     const direct=await rtMisDirect(["tse_t00.tw","otc_o00.tw"]);
     if(direct.T00?.date===today)indices.taiex=direct.T00;
     if(direct.O00?.date===today)indices.otc=direct.O00;
@@ -2321,7 +2356,7 @@ function rtTabPushSeries(){
 }
 async function fetchIntradayTab(force){
   const win=realtimeWindow();if(rtTabBusy||document.hidden)return;
-  if(rtDowngraded(win.today)&&win.mode!=="close"&&!force)return;
+  /* 預覽652：降級不擋重試 */
   rtTabBusy=true;
   try{
     const needScan=(win.mode==="intraday"&&(force||Date.now()-rtTabScanAt>=120000||!Object.keys(rtTabQuotes).length))||(win.mode==="gap"&&!Object.keys(rtTabQuotes).length);
