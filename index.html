@@ -1999,7 +1999,7 @@ function rtTabIndexData(key){
   const b=rtTabBase(key);if(!b)return null;const win=realtimeWindow();
   const jq=rtJkData?.[key];
   // 預覽658/665：海外以報價交易日為準，假日舊報價不標live、不推假今日棒；但有報價就顯示，不變「--」
-  if(jq&&jq.close>0)return{...b,close:jq.close,prev:jq.prev_close||b.prev,chg:+(jq.close-(jq.prev_close||b.prev)).toFixed(2),live:jq.date===win.today,date:jq.date,delayed:(key==="ym"||key==="es")?10:15,quoteTime:jq.time?.slice(0,5)};
+  if(jq&&jq.close>0)return{...b,close:jq.close,prev:jq.prev_close||b.prev,chg:+(jq.close-(jq.prev_close||b.prev)).toFixed(2),vol:null,live:jq.date===win.today,date:jq.date,delayed:(key==="ym"||key==="es")?10:15,quoteTime:jq.time?.slice(0,5)};
   const q=rtTabIndexQuotes[key];
   if(q&&q.close>0)return{...b,...q,name:b.name,prev:q.prev_close||b.prev,chg:q.change??+(q.close-(q.prev_close||b.prev)).toFixed(2),vol:q.volume?Math.round(q.volume/1000):b.vol,live:q.date===win.today,date:q.date};
   return{...b,live:false};
@@ -2165,7 +2165,7 @@ function rtTabChartHTML(){
   const line=pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ");
   const avg=pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.avg).toFixed(1)}`).join(" ");
   const col=pct>=0?"#e5484d":"#1ea05a",fill=pct>=0?"rgba(229,72,77,.16)":"rgba(30,160,90,.16)";
-  const deltas=pts.map((p,i)=>i?Math.max(0,(p.vol||0)-(pts[i-1].vol||0)):0),mx=Math.max(...deltas,1);
+  const deltas=pts.map((p,i)=>i?Math.max(0,(p.vol||0)-(pts[i-1].vol||0)):0),_ds=deltas.filter(v=>v>0).sort((a,b)=>a-b),mx=Math.max(_ds[Math.floor(_ds.length*.95)]||1,1); /* 預覽666：量柱上限取95百分位，單點異常量不壓扁前面全部量柱 */
   const bars=deltas.map((v,i)=>v?`<rect x="${(X(pts[i].mins)-2).toFixed(1)}" y="${(volTop+volH-v/mx*volH).toFixed(1)}" width="4" height="${Math.max(1,v/mx*volH).toFixed(1)}" fill="#4da3ff" opacity=".8"/>`:"").join("");
   const hourTicks=[];for(let m=Math.ceil(x0/60)*60;m<=x1;m+=60)hourTicks.push(m);
   const grid=is30?[0,Math.floor((pts.length-1)/2),pts.length-1].map(i=>`<line x1="${X(pts[i].mins)}" x2="${X(pts[i].mins)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(pts[i].mins)-22}" y="${H-4}" fill="#9a8f74" font-size="15">${String(pts[i].date||"").slice(5).replace("-","/")}</text>`).join(""):hourTicks.map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${Math.min(W-padR-12,Math.max(padL,X(m)-7))}" y="${H-4}" fill="#9a8f74" font-size="15">${Math.floor(m/60)%24}</text>`).join("")
@@ -2280,7 +2280,7 @@ function rtSparkPts(pts){ // 預覽661：小圖降採樣至多約120點，100列
   return out;
 }
 function rtSparkHTML(r){
-  if(r.live){rtPushStock(r.code,r.price,r.open); if(typeof rtQueueSparkHist==="function")rtQueueSparkHist(r.code);}
+  if(r.live)rtPushStock(r.code,r.price,r.open); if(typeof rtQueueSparkHist==="function")rtQueueSparkHist(r.code); /* 預覽667：盤後也抓今日分時，小圖不平線 */
   const _hist=(typeof RT_INTRADAY!=="undefined"&&RT_INTRADAY[r.code]?.date===realtimeWindow().today)?RT_INTRADAY[r.code].pts:[];
   let pts=rtMergeSeries(_hist,rtTabStockSeries[r.code]||[],[540,810],rtNowMinsF());
   if(pts.length<2&&r.open>0&&r.live)pts=[{mins:540,price:r.open},{mins:Math.max(541,realtimeWindow().mins),price:r.price}];
