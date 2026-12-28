@@ -2353,6 +2353,7 @@ function rtSparkHTML(r,prio){
   const _hist=(typeof RT_INTRADAY!=="undefined"&&RT_INTRADAY[r.code]?.date===realtimeWindow().today)?RT_INTRADAY[r.code].pts:[];
   let pts=rtMergeSeries(_hist,rtTabStockSeries[r.code]||[],[540,810],rtNowMinsF());
   if(pts.length<2&&r.open>0&&r.price>0)pts=[{mins:540,price:r.open},{mins:r.live?Math.max(541,realtimeWindow().mins):810,price:r.price}]; /* 預覽694：鉅亨無分時用開盤收盤畫線 */
+  if(pts.length>=2&&pts[0].mins>545&&r.open>0)pts=[{mins:540,price:r.open},...pts]; /* 預覽702：分時太晚前面用開盤價補齊 */
   let _demo=false;
   if(pts.length<2&&IS_PREVIEW&&!r.live){_demo=true;const endM=Math.max(570,realtimeWindow().mins||600);pts=Array.from({length:19},(_,i)=>{const t=i/18;return{mins:540+(endM-540)*t,price:r.prev+(r.price-r.prev)*t+Math.sin(t*9)*(r.price-r.prev)*.18};});}
   const all=[r.prev,r.price,...pts.map(p=>p.price)];
@@ -6288,7 +6289,7 @@ function loadSparks(onlyCode){
     {const _rc=el.getBoundingClientRect();const _vis=_rc.bottom>-200&&_rc.top<(window.innerHeight||800)+200;
      if(typeof rtQueueSparkHist==="function")rtQueueSparkHist(el.dataset.spark,_vis);} /* 預覽684：看得到的先抓，全部仍補抓 */
     const _hist0=(typeof RT_INTRADAY!=="undefined"&&RT_INTRADAY[el.dataset.spark]?.date===win.today)?RT_INTRADAY[el.dataset.spark].pts:[];
-    if(intraday||IS_PREVIEW||_hist0.length>=2||el.dataset.radar){ /* 預覽701：飆股雷達小圖不顯示30日K，沒分時用開收畫今日走勢 */
+    if(intraday||IS_PREVIEW||(_hist0.length>=2&&!el.dataset.radar)){ /* 預覽703：飆股雷達小圖盤後顯示30日K到次日開盤，盤中即時走勢 */
       const rq=(typeof REALTIME!=="undefined"&&REALTIME[el.dataset.spark])||rtTabQuotes[el.dataset.spark];
       const prev=rq?.prev_close||st?.prev||st?.close,price=rq?.close||st?.close;
       if(prev>0&&price>0){
@@ -6298,6 +6299,7 @@ function loadSparks(onlyCode){
         let _demo=false;
         if(!intraday&&pts.length<2&&IS_PREVIEW){_demo=true;const kk=(st?.k||[]).slice(-19);pts=kk.map((r,i)=>({mins:540+i*15,price:r[3]}));pts.push({mins:810,price});}
         if(pts.length<2&&(rq?.open||st?.open)>0)pts=[{mins:540,price:rq?.open||st.open},{mins:intraday?Math.max(541,win.mins):810,price}]; /* 預覽694 */
+        if(pts.length>=2&&pts[0].mins>545&&(rq?.open||st?.open)>0)pts=[{mins:540,price:rq?.open||st.open},...pts]; /* 預覽702 */
         const vals=[prev,...pts.map(p=>p.price)];let hi=Math.max(...vals),lo=Math.min(...vals);const pad=(hi-lo)*.15||prev*.01||1;hi+=pad;lo-=pad;
         const W=120,H=64,Y=v=>4+(hi-v)/((hi-lo)||1)*(H-8),col=price>=prev?"#e5484d":"#1ea05a";
         const X=m=>Math.min(W,Math.max(0,(m-540)/270*W));
@@ -6308,7 +6310,7 @@ function loadSparks(onlyCode){
     }
     /* 預覽684：盤後今日分時還沒抓到先顯示載入中，不先閃30日K；抓過確定沒今日分時才退回K線 */
     const _cur=RT_INTRADAY[el.dataset.spark];
-    if(!intraday&&!IS_PREVIEW&&(!_cur||_cur.date!==win.today||_cur.loading)){
+    if(!intraday&&!IS_PREVIEW&&!el.dataset.radar&&(!_cur||_cur.date!==win.today||_cur.loading)){ /* 預覽703：雷達盤後直接30日K不顯示載入中 */
       el.innerHTML=`<div style="height:56px;display:flex;align-items:center;justify-content:center;background:#0a0a0a;border:1px solid rgba(201,168,106,.55);border-radius:6px;color:#9a8f74;font-size:12px">今日分時載入中</div>`;
       return;
     }
