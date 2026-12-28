@@ -2020,11 +2020,14 @@ function rtTabChartHTML(){
     else{const c30=rtClose30(rtTabIndex);if(c30){pts=c30.pts;effPrev=c30.prev;is30=true;chartLabel="近30日收盤";}}
     if(pts.length>=2&&effPrev>0)pct=Math.round((pts[pts.length-1].price/effPrev-1)*10000)/100;
   }
+  const RT_SESSION={taiex:[540,810],otc:[540,810],tx:[525,810],nq:[360,1440],ym:[360,1440],es:[360,1440],nikkei:[480,870],kospi:[480,870],sse:[570,900],szse:[570,900],hsi:[570,960]};
+  const sess=RT_SESSION[rtTabIndex]||[540,810];
   const demoTab=IS_PREVIEW&&pts.length<2;
   if(demoTab){const baseClose=d.close||28000,basePrev=d.prev||baseClose*.996;let cum=0;
-    pts=Array.from({length:19},(_,i)=>{const t=i/18,price=basePrev+(baseClose-basePrev)*t+Math.sin(t*9)*(baseClose-basePrev)*.18;
+    const endM=Math.min(sess[1],Math.max(sess[0]+30,win.mins||sess[0]+60)),n=19;
+    pts=Array.from({length:n},(_,i)=>{const t=i/(n-1),price=basePrev+(baseClose-basePrev)*t+Math.sin(t*9)*(baseClose-basePrev)*.18;
       cum+=800+700*Math.abs(Math.sin(i*1.7));
-      return{mins:540+i*15,price:+price.toFixed(2),avg:+(basePrev+(price-basePrev)*.55).toFixed(2),vol:Math.round(cum)};});}
+      return{mins:Math.round(sess[0]+(endM-sess[0])*t),price:+price.toFixed(2),avg:+(basePrev+(price-basePrev)*.55).toFixed(2),vol:Math.round(cum)};});}
   let volText="";
   if(d.live&&win.mins>=540){const frac=Math.min(1,Math.max(.03,(win.mins-540)/270));
     const cur=rtTabIndex==="taiex"?d.amountYi:d.vol,prev=rtTabIndex==="taiex"?d.prevAmountYi:d.prevVol;
@@ -2033,23 +2036,31 @@ function rtTabChartHTML(){
   if(d.close==null&&pts.length<2&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無小那斯達克資料<br><span class="meta">Worker更新後顯示延遲10分鐘報價，不補假資料。</span></div>`;
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">尚無今日盤中走勢<br><span class="meta">盤中打開此分頁後，每10秒累積畫線；不補假資料。</span></div>`;
   const W=680,H=345,padL=8,padR=62,top=20,ph=245,volTop=282,volH=40;
-  const vals=pts.flatMap(p=>[p.price,p.avg,effPrev]),hi=Math.max(...vals),lo=Math.min(...vals),pad=(hi-lo)*.12||1;
-  const x0=["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?Math.min(...pts.map(p=>p.mins)):540,x1=["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?Math.max(...pts.map(p=>p.mins),x0+10):810;
+  /* 預覽648：昨收置中對稱軸，修日經等指數走勢被壓到底部、填色佔滿上半（全部11指數共用） */
+  const vals=pts.flatMap(p=>[p.price,p.avg]),rawHi=Math.max(...vals,effPrev),rawLo=Math.min(...vals,effPrev);
+  const half=Math.max(rawHi-effPrev,effPrev-rawLo,effPrev*.0015,1)*1.18,hi=effPrev+half,lo=effPrev-half,pad=0;
+  /* 預覽649：全日時間軸（各指數交易時段，台北時間），走勢線只畫到現在、右邊空白（全部11指數共用） */
+  const x0=is30?540:sess[0],x1=is30?810:sess[1];
   const X=m=>padL+(Math.min(x1,Math.max(x0,m))-x0)/((x1-x0)||1)*(W-padL-padR),Y=v=>top+(hi+pad-v)/((hi-lo+pad*2)||1)*ph;
   const line=pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ");
   const avg=pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.avg).toFixed(1)}`).join(" ");
-  const col=pct>=0?"#e5484d":"#1ea05a",fill=pct>=0?"rgba(229,72,77,.28)":"rgba(30,160,90,.28)";
+  const col=pct>=0?"#e5484d":"#1ea05a",fill=pct>=0?"rgba(229,72,77,.16)":"rgba(30,160,90,.16)";
   const deltas=pts.map((p,i)=>i?Math.max(0,(p.vol||0)-(pts[i-1].vol||0)):0),mx=Math.max(...deltas,1);
   const bars=deltas.map((v,i)=>v?`<rect x="${(X(pts[i].mins)-2).toFixed(1)}" y="${(volTop+volH-v/mx*volH).toFixed(1)}" width="4" height="${Math.max(1,v/mx*volH).toFixed(1)}" fill="#4da3ff" opacity=".8"/>`:"").join("");
-  const grid=is30?[0,Math.floor((pts.length-1)/2),pts.length-1].map(i=>`<line x1="${X(pts[i].mins)}" x2="${X(pts[i].mins)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(pts[i].mins)-22}" y="${H-4}" fill="#9a8f74" font-size="15">${String(pts[i].date||"").slice(5).replace("-","/")}</text>`).join(""):(["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?[x0,(x0+x1)/2,x1]:[540,600,660,720,780]).map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(m)-14}" y="${H-4}" fill="#9a8f74" font-size="15">${["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(Math.round(m%60)).padStart(2,"0"):m/60}</text>`).join("");
+  const hourTicks=[];for(let m=Math.ceil(x0/60)*60;m<=x1;m+=60)hourTicks.push(m);
+  const grid=is30?[0,Math.floor((pts.length-1)/2),pts.length-1].map(i=>`<line x1="${X(pts[i].mins)}" x2="${X(pts[i].mins)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(pts[i].mins)-22}" y="${H-4}" fill="#9a8f74" font-size="15">${String(pts[i].date||"").slice(5).replace("-","/")}</text>`).join(""):hourTicks.map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${Math.min(W-padR-12,Math.max(padL,X(m)-7))}" y="${H-4}" fill="#9a8f74" font-size="15">${Math.floor(m/60)%24}</text>`).join("")
+    +[hi,lo].map(v=>`<line x1="${padL}" x2="${W-padR}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a2416"/>`).join("");
+  const hiPt=pts.reduce((a,p)=>p.price>a.price?p:a,pts[0]),loPt=pts.reduce((a,p)=>p.price<a.price?p:a,pts[0]);
+  const ptLabel=(p,dy,col)=>`<text x="${Math.min(W-padR-86,Math.max(padL+2,X(p.mins)-6))}" y="${Math.min(top+ph-4,Math.max(top+14,Y(p.price)+dy))}" fill="${col}" font-size="14" font-weight="700">${Number(p.price).toLocaleString("en-US",{maximumFractionDigits:2})}</text>`;
   return head+`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;background:#080604;border:1px solid #2a2416;border-radius:8px">${grid}
     <polygon points="${line} ${X(pts[pts.length-1].mins)},${Y(effPrev)} ${X(pts[0].mins)},${Y(effPrev)}" fill="${fill}"/>
     <line x1="${padL}" x2="${W-padR}" y1="${Y(effPrev)}" y2="${Y(effPrev)}" stroke="#8a7a55" stroke-dasharray="5 4"/>
     <polyline points="${avg}" fill="none" stroke="#e8e2d2" stroke-width="1.6"/>
     <polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.4"/>${bars}
-    <text x="${W-padR+5}" y="${Y(hi)+5}" fill="#ff5a5f" font-size="15">${Number(hi).toLocaleString("en-US",{maximumFractionDigits:2})}</text>
+    ${is30?"":ptLabel(hiPt,-7,"#ff5a5f")+ptLabel(loPt,17,"#2fbf71")}
+    <text x="${W-padR+5}" y="${Y(rawHi)+5}" fill="#ff5a5f" font-size="15">${Number(rawHi).toLocaleString("en-US",{maximumFractionDigits:2})}</text>
     <text x="${W-padR+5}" y="${Y(effPrev)+5}" fill="#cbbd97" font-size="15">${Number(effPrev).toLocaleString("en-US",{maximumFractionDigits:2})}</text>
-    <text x="${W-padR+5}" y="${Y(lo)+5}" fill="#2fbf71" font-size="15">${Number(lo).toLocaleString("en-US",{maximumFractionDigits:2})}</text></svg>
+    <text x="${W-padR+5}" y="${Y(rawLo)+5}" fill="#2fbf71" font-size="15">${Number(rawLo).toLocaleString("en-US",{maximumFractionDigits:2})}</text></svg>
 `;
 }
 function rtTick(p){return p<10?.01:p<50?.05:p<100?.1:p<500?.5:p<1000?1:5;}
