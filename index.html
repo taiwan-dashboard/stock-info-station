@@ -602,6 +602,8 @@
   @keyframes rtFlashDown{0%{background:rgba(30,160,90,.30);color:#fff}100%{background:transparent}}
   .rt-flash-up{animation:rtFlashUp .9s ease-out;border-radius:6px}
   .rt-flash-down{animation:rtFlashDown .9s ease-out;border-radius:6px}
+  .rt-book-flash{animation:rtBookFlash .9s ease-out;border-radius:6px}
+  @keyframes rtBookFlash{0%{background:rgba(201,168,106,.22)}100%{background:transparent}}
 
   header{margin:0 6px 0;padding:calc(env(safe-area-inset-top) + 0px) 10px 3px;border-radius:16px}
   .brand{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;min-height:34px;white-space:nowrap}
@@ -1279,7 +1281,8 @@ async function pollHighFreq(){
    is_today=false停輪詢；背景暫停、前景立刻抓；價格閃爍；最新日K同步；異常價保留舊價。 */
 const REALTIME_WORKER_URL = "https://stock-dna-quote.grmprmp.workers.dev";
 function rtAuthHeaders(){ try{ const t=localStorage.getItem("stockdna-token"); return t?{Authorization:"Bearer "+t}:{}; }catch(e){ return {}; } } // 預覽647：token由Worker驗證密碼後發給
-let REALTIME = {};            // code -> Worker 今日即時價
+let REALTIME = {};            // code -> 今日即時價
+let RT_BOOK = {};             // 預覽655：code -> 五檔（與價格分開存，價格更新不洗掉委買委賣）
 let REALTIME_MODE = "close";  // intraday 綠／gap 橘／close 藍
 let REALTIME_AT = null, REALTIME_ERROR = null, downgradedDate = null, downgradedUntil = 0; // 預覽651：降級只停2分鐘重試，不鎖整天
 let REALTIME_CONFIRMED_DATE = null; // 預覽545：確認今日報價後才顯示盤中
@@ -1418,6 +1421,14 @@ function applyRealtime(stocks, today){
     if(oldPrice && price !== oldPrice)
       REALTIME_FLASH[code] = {dir: price>oldPrice ? "up" : "down", at: Date.now()};
     clean._at = Date.now();
+    /* 預覽655：鉅亨價格無五檔，保留先前委買委賣/單量，不被每5秒價格更新洗掉 */
+    const _bk = RT_BOOK[code]?.date===today ? RT_BOOK[code] : null;
+    if(!(clean.bids?.length) && (_bk?.bids?.length || REALTIME[code]?.bids?.length)) clean.bids = _bk?.bids || REALTIME[code].bids;
+    if(!(clean.asks?.length) && (_bk?.asks?.length || REALTIME[code]?.asks?.length)) clean.asks = _bk?.asks || REALTIME[code].asks;
+    if(clean.last_volume==null) clean.last_volume = _bk?.last_volume ?? REALTIME[code]?.last_volume ?? null;
+    clean.book_at = (q.bids?.length||q.asks?.length) ? Date.now() : (_bk?.at || REALTIME[code]?.book_at || null);
+    clean.book_time = _bk?.time || REALTIME[code]?.book_time || null;
+    if(clean.bids?.length||clean.asks?.length) RT_BOOK[code]={bids:clean.bids||[],asks:clean.asks||[],last_volume:clean.last_volume??null,date:today,at:clean.book_at,time:clean.book_time};
     REALTIME[code] = clean; applied++;
     if(typeof rtStockPush==="function") rtStockPush(code,clean,today);
     REALTIME_LAST_ADDED[code] = rtUpdateLastBar(code, clean, today);
@@ -2255,9 +2266,14 @@ function rtMisParse(item,today){
   if(price===null)return null;
   const raw=String(item.d||""),date=raw.length===8?raw.slice(0,4)+"-"+raw.slice(4,6)+"-"+raw.slice(6,8):raw;
   const lots=Number(String(item.v??item.m??"").replace(/,/g,""));
+  /* 預覽655：MIS五檔 b/g=委買價量、a/f=委賣價量、tv=單量（鉅亨報價無五檔） */
+  const levels=(pr,vo)=>{const ps=String(pr||"").split("_"),vs=String(vo||"").split("_");
+    return ps.map((x,i)=>({price:pos(x),volume:Number(String(vs[i]??"").replace(/,/g,""))||0})).filter(x=>x.price!==null).slice(0,5);};
+  const tv=Number(String(item.tv??"").replace(/,/g,""));
   return[code,{name:(item.n||"").trim(),market:item.ex==="otc"?"TPEx":"TWSE",close:price,prev_close:prev,
     change:prev!==null?Number((price-prev).toFixed(2)):null,open:pos(item.o),high:pos(item.h),low:pos(item.l),
-    volume:Number.isFinite(lots)?Math.round(lots*1000):0,date,time:item.t||"",is_today:date===today,source:"twse-mis-direct"}];
+    volume:Number.isFinite(lots)?Math.round(lots*1000):0,date,time:item.t||"",is_today:date===today,source:"twse-mis-direct",
+    bids:levels(item.b,item.g),asks:levels(item.a,item.f),last_volume:Number.isFinite(tv)&&tv>0?tv:null}];
 }
 async function rtMisDirect(exChArr){
   const today=realtimeWindow().today,stocks={};
@@ -2307,13 +2323,20 @@ async function rtTwStocks(exChArr,scan){
   if(missing.length){ // 鉅亨缺漏才Worker補
     try{const d=await rtWorkerJSON((scan?"scan=1&":"")+"ex_ch="+encodeURIComponent(exChArr.join("|")));
       for(const c of missing)if(d.stocks?.[c]?.date===today)stocks[c]=d.stocks[c];}catch(e){}
-  }else if(!scan){ // 個股/自選：Worker背景補五檔，不擋價格顯示
-    rtWorkerJSON("ex_ch="+encodeURIComponent(exChArr.join("|"))).then(d=>{
-      let touched=false;
-      for(const c of codes){const w=d.stocks?.[c];if(w?.date===today&&(w.bids?.length||w.asks?.length)&&typeof REALTIME!=="undefined"&&REALTIME[c]){
-        REALTIME[c].bids=w.bids||[];REALTIME[c].asks=w.asks||[];REALTIME[c].last_volume=w.last_volume??null;touched=true;}}
-      if(touched&&typeof rtRefreshVisible==="function")rtRefreshVisible();
-    }).catch(()=>{});
+  }else if(!scan){ /* 預覽655：五檔背景抓（手機直連MIS＋Worker並行，先到先用），不擋價格；
+       個股頁開啟時只抓該檔，委買委賣每5秒跟著跳；自選時抓整批 */
+    const openCode=[typeof radarPageCode!=="undefined"?radarPageCode:null,typeof watchPageCode!=="undefined"?watchPageCode:null,typeof pePageCode!=="undefined"?pePageCode:null].find(c=>c&&codes.includes(c));
+    const bookExCh=openCode?[exChArr[codes.indexOf(openCode)]]:exChArr;
+    const mergeBook=src=>{let touched=false;
+      for(const c in (src||{})){const w=src[c];if(w?.date!==today||!(w.bids?.length||w.asks?.length))continue;
+        const prevAt=RT_BOOK[c]?.at||0; if(Date.now()-prevAt<1500 && RT_BOOK[c]?.date===today)continue; // 剛更新過不重複閃
+        RT_BOOK[c]={bids:w.bids||[],asks:w.asks||[],last_volume:w.last_volume??null,date:today,at:Date.now(),time:w.time||null};
+        if(typeof REALTIME!=="undefined"&&REALTIME[c]){REALTIME[c].bids=RT_BOOK[c].bids;REALTIME[c].asks=RT_BOOK[c].asks;
+          if(w.last_volume!=null)REALTIME[c].last_volume=w.last_volume;REALTIME[c].book_at=RT_BOOK[c].at;REALTIME[c].book_time=w.time||null;}
+        touched=true;}
+      if(touched&&typeof rtRefreshVisible==="function")rtRefreshVisible();};
+    rtMisDirect(bookExCh).then(mergeBook).catch(()=>{});
+    rtWorkerJSON("ex_ch="+encodeURIComponent(bookExCh.join("|"))).then(d=>mergeBook(d.stocks)).catch(()=>{});
   }
   if(!Object.values(stocks).some(q=>q.date===today)){
     const direct=await rtMisDirect(exChArr);
@@ -3334,20 +3357,23 @@ function profileHTML(code, st){
 let rtStockState=null;const rtStockStates={};let rtShowPV=false;
 function rtStockPush(code,q,today){
   if(typeof radarPageCode==="undefined"||radarPageCode!==code)return;
-  const clock=taipeiClock(),mins=clock.mins;
+  const minsF=typeof rtNowMinsF==="function"?rtNowMinsF():taipeiClock().mins; // 預覽655：含秒小數分鐘，線才會往右走（舊版整分鐘同X變直線）
   if(!rtStockStates[code]||rtStockStates[code].date!==today)
-    rtStockStates[code]={code,date:today,points:[],priceVol:{},lastVol:null,accVol:0,accAmt:0};
+    rtStockStates[code]={code,date:today,points:[],priceVol:{},lastVol:null,accVol:0,accAmt:0,lastInc:0};
   rtStockState=rtStockStates[code];
   const volLots=Math.round((+q.volume||0)/1000);
   let inc=0;
   if(rtStockState.lastVol!=null&&volLots>=rtStockState.lastVol)inc=volLots-rtStockState.lastVol;
-  rtStockState.lastVol=volLots;
+  rtStockState.lastVol=volLots; if(inc>0)rtStockState.lastInc=inc;
   if(inc>0){rtStockState.accVol+=inc;rtStockState.accAmt+=inc*q.close;
     rtStockState.priceVol[q.close]=(rtStockState.priceVol[q.close]||0)+inc;}
   const avg=rtStockState.accVol?rtStockState.accAmt/rtStockState.accVol:q.close;
-  const last=rtStockState.points[rtStockState.points.length-1];
-  if(!last||last.mins!==mins||last.price!==q.close)rtStockState.points.push({mins,price:q.close,avg,vol:inc});
-  else{last.price=q.close;last.avg=avg;last.vol+=inc;}
+  const pts=rtStockState.points;
+  if(!pts.length&&q.open>0&&minsF>542)pts.push({mins:540,price:q.open,avg:q.open,vol:0}); // 開盤價種子起線
+  const last=pts[pts.length-1];
+  if(last&&minsF-last.mins<0.08){last.mins=Math.max(last.mins,minsF);last.price=q.close;last.avg=avg;last.vol=(last.vol||0)+inc;}
+  else pts.push({mins:minsF,price:q.close,avg,vol:inc});
+  if(pts.length>900)pts.splice(1,pts.length-900);
 }
 function rtTickRound(v,up){
   const tick=v<10?0.01:v<50?0.05:v<100?0.1:v<500?0.5:v<1000?1:5;
@@ -3355,18 +3381,24 @@ function rtTickRound(v,up){
 }
 function rtEstVolData(st){
   const q=REALTIME[st.code],today=taipeiClock().today,live=q&&q.date===today;
-  const prevVol=(st.k&&st.k.length>1?st.k[st.k.length-2][4]:0)||0;
-  if(!prevVol)return null;
+  /* 預覽655：量增異常修——舊版拿單日昨量（冷門股僅21張）除開盤比例，爆15795%；
+     改近5個已完成交易日均量當基準，均量<100張不顯示量增%（只顯示總量/估量） */
+  const bars=(st.k||[]).slice(); const dates=st.dates||[];
+  if(bars.length&&dates[dates.length-1]===today)bars.pop(); // 今日K棒不算基準
+  const vols=bars.slice(-5).map(r=>+r[4]||0).filter(v=>v>0);
+  const baseVol=vols.length?vols.reduce((a,v)=>a+v,0)/vols.length:0;
   let cum,frac;
-  if(live&&q.volume>0){cum=Math.round(q.volume/1000);const mins=taipeiClock().mins;frac=Math.min(1,Math.max(.03,(mins-540)/270));}
+  if(live&&q.volume>0){cum=Math.round(q.volume/1000);const t=Math.min(1,Math.max(0,(taipeiClock().mins-540)/270));
+    frac=Math.min(1,Math.max(.05,1-Math.pow(1-t,1.6)));} // 早盤量較集中，非直線比例
   else if(IS_PREVIEW){cum=Math.round((st.vol||0)*.8);frac=.55;}
   else return null;
-  const est=Math.round(cum/frac),pct=(est/prevVol-1)*100;
-  return{cum,est,pct,prevVol};
+  const est=Math.round(cum/frac);
+  const pct=baseVol>=100?(est/baseVol-1)*100:null;
+  return{cum,est,pct,prevVol:Math.round(baseVol)};
 }
 function rtEstVolText(st){
-  const d=rtEstVolData(st);if(!d)return "";
-  return `估量${d.pct>=0?"增":"縮"}${Math.abs(d.pct).toFixed(0)}%`;
+  const d=rtEstVolData(st);if(!d||d.pct==null)return "";
+  return `估量${d.pct>=0?"增":"縮"}${Math.abs(d.pct)>999?"999%+":Math.abs(d.pct).toFixed(0)+"%"}`;
 }
 function rtStockIntradayHTML(st){
   const today=taipeiClock().today;
@@ -3374,7 +3406,20 @@ function rtStockIntradayHTML(st){
   const live=q&&q.date===today;
   if(live)rtStockPush(st.code,q,today); else rtStockState=rtStockStates[st.code]||null;
   const demo=IS_PREVIEW&&!live;
-  let pts=live&&rtStockState?rtStockState.points:[];
+  let pts=[];
+  if(live){ /* 預覽655：合併全市場掃描/自選共用累積＋個股頁累積，開頁就有線，不只剩一根直線 */
+    const shared=(typeof rtTabStockSeries!=="undefined"&&rtTabStockSeries[st.code])||[];
+    const merged=[...shared.map(x=>({mins:x.mins,price:x.price,vol:0})),...((rtStockState&&rtStockState.points)||[])];
+    merged.sort((a,b)=>a.mins-b.mins);
+    for(const x of merged){if(!(x.price>0))continue;const last=pts[pts.length-1];
+      if(last&&x.mins-last.mins<0.08){last.mins=Math.max(last.mins,x.mins);last.price=x.price;if(x.avg)last.avg=x.avg;last.vol=(last.vol||0)+(x.vol||0);}
+      else pts.push({mins:x.mins,price:x.price,avg:x.avg||x.price,vol:x.vol||0});}
+    const openP=q.open||st.open;
+    if(openP>0&&(!pts.length||pts[0].mins>542))pts.unshift({mins:540,price:openP,avg:openP,vol:0});
+    const nowM=typeof rtNowMinsF==="function"?rtNowMinsF():taipeiClock().mins;
+    if(!pts.length||pts[pts.length-1].price!==(q.close||st.close)||nowM-pts[pts.length-1].mins>=0.08)
+      pts.push({mins:Math.max(nowM,pts.length?pts[pts.length-1].mins:nowM),price:q.close||st.close,avg:pts.length?pts[pts.length-1].avg:(q.close||st.close),vol:0});
+  }
   let pv=live&&rtStockState?Object.entries(rtStockState.priceVol).map(([p,v])=>[+p,v]).sort((a,b)=>b[0]-a[0]):[];
   const prev=q?.prev_close||st.prev,price=q?.close||st.close;
   let demoBids=[],demoAsks=[];
@@ -3398,26 +3443,35 @@ function rtStockIntradayHTML(st){
   }else{
     const W=720,H=430,padL=72,padR=14,top=24,ph=270,volTop=318,volH=72;
     const vals=pts.flatMap(p=>[p.price,p.avg]).concat(prev?[prev]:[]);
-    let hi=Math.max(...vals),lo=Math.min(...vals);const pad=Math.max((hi-lo)*.12,price*.002,.01);hi+=pad;lo-=pad;
+    let hi=Math.max(...vals),lo=Math.min(...vals);
+    if(prev>0){const dev=Math.max(Math.abs(hi-prev),Math.abs(lo-prev),prev*.01)*1.12;hi=prev+dev;lo=prev-dev;} // 預覽655：昨收置中對稱軸
+    else{const pad=Math.max((hi-lo)*.12,price*.002,.01);hi+=pad;lo-=pad;}
     const X=m=>padL+(Math.min(810,Math.max(540,m))-540)/270*(W-padL-padR);
     const Y=v=>top+(hi-v)/((hi-lo)||1)*ph;
     const line=key=>pts.map((p,i)=>(i?"L":"M")+X(p.mins).toFixed(1)+" "+Y(p[key]).toFixed(1)).join(" ");
-    const maxVol=Math.max(...pts.map(p=>p.vol),1);
-    const bars=pts.map(p=>`<rect x="${X(p.mins)-2}" y="${volTop+volH-p.vol/maxVol*volH}" width="4" height="${Math.max(1,p.vol/maxVol*volH)}" fill="#2f7fd0"/>`).join("");
+    /* 預覽655：量柱以5分鐘聚合，不再單根細柱衝滿 */
+    const buckets={};for(const p of pts){if(p.vol>0){const b=Math.floor((p.mins-540)/5);buckets[b]=(buckets[b]||0)+p.vol;}}
+    const bVals=Object.values(buckets),maxVol=Math.max(...bVals,1);
+    const bw=Math.max(6,(W-padL-padR)/54*.7);
+    const bars=Object.entries(buckets).map(([b,v])=>`<rect x="${(X(540+ +b*5)-bw/2).toFixed(1)}" y="${(volTop+volH-v/maxVol*volH).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,v/maxVol*volH).toFixed(1)}" fill="#2f7fd0" opacity=".9"/>`).join("");
     const grid=[540,600,660,720,780].map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(m)-8}" y="${H-6}" fill="#9a8f74" font-size="16">${m/60}</text>`).join("");
     const col=price>=prev?"#ff5a5f":"#2ecc71";
     chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${grid}
       ${prev?`<line x1="${padL}" x2="${W-padR}" y1="${Y(prev)}" y2="${Y(prev)}" stroke="#8fa3c4" stroke-dasharray="6 5"/><text x="4" y="${Y(prev)+5}" fill="#cbbd97" font-size="16">${prev}</text>`:""}
       ${rtShowPV?pv.map(([p,v])=>{const bh=Math.max(6,Math.min(18,ph/Math.max(pv.length,1)*.72)),w=Math.max(3,v/pvMax*300);
         return `<rect x="${padL}" y="${Y(p)-bh/2}" width="${w}" height="${bh}" fill="${v===pvMax?"rgba(227,200,143,.92)":"rgba(160,128,72,.55)"}"/>${v===pvMax?`<text x="${padL+w+6}" y="${Y(p)+5}" fill="#e8d5a8" font-size="15">最大量 ${p}</text>`:""}`;}).join(""):""}
+      ${prev?`<path d="${line("price")} L${X(pts[pts.length-1].mins).toFixed(1)} ${Y(prev).toFixed(1)} L${X(pts[0].mins).toFixed(1)} ${Y(prev).toFixed(1)} Z" fill="${col}" opacity=".14" stroke="none"/>`:""}
       <path d="${line("avg")}" fill="none" stroke="#e8e2d4" stroke-width="2"/>
-      <path d="${line("price")}" fill="none" stroke="${col}" stroke-width="2.5"/>${bars}
+      <path d="${line("price")}" fill="none" stroke="${col}" stroke-width="2.5"/>
+      <circle cx="${X(pts[pts.length-1].mins).toFixed(1)}" cy="${Y(price).toFixed(1)}" r="4" fill="${col}"/>${bars}
       <text x="4" y="${top+14}" fill="#ff5a5f" font-size="16">${Math.max(...pts.map(p=>p.price))}</text>
       <text x="4" y="${top+ph}" fill="#2ecc71" font-size="16">${Math.min(...pts.map(p=>p.price))}</text></svg>`;
   }
-  const bids=demo?demoBids:live&&Array.isArray(q.bids)?q.bids:[],asks=demo?demoAsks:live&&Array.isArray(q.asks)?q.asks:[];
+  const _bk=(!demo&&typeof RT_BOOK!=="undefined"&&RT_BOOK[st.code]?.date===today)?RT_BOOK[st.code]:null;
+  const bids=demo?demoBids:(live&&q.bids?.length?q.bids:_bk?.bids||[]),asks=demo?demoAsks:(live&&q.asks?.length?q.asks:_bk?.asks||[]);
+  const bookFlash=!demo&&_bk&&Date.now()-_bk.at<1200?" rt-book-flash":"";
   const maxBook=Math.max(...bids.map(x=>x.volume||0),...asks.map(x=>x.volume||0),1);
-  const fiveRows=[0,1,2,3,4].map(i=>{const b=bids[i],a=asks[i];return `<div class="rt-five-row">
+  const fiveRows=[0,1,2,3,4].map(i=>{const b=bids[i],a=asks[i];return `<div class="rt-five-row${bookFlash}">
     <span style="text-align:right">${b?b.volume:"--"}</span>
     <span style="display:flex;justify-content:flex-end"><span class="rt-five-bar" style="width:${b?Math.max(3,b.volume/maxBook*100):0}%;background:#ff5a5f"></span></span>
     <b class="${b&&prev?(b.price>prev?"up":b.price<prev?"down":""):""}" style="text-align:right">${b?b.price:"--"}</b><b class="${a&&prev?(a.price>prev?"up":a.price<prev?"down":""):""}">${a?a.price:"--"}</b>
@@ -3428,11 +3482,11 @@ function rtStockIntradayHTML(st){
     :`<div class="empty">尚無累積價量，打開「即」後依成交量增加累積。</div>`;
   return `<div class="rt-stock-box"><div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>即時走勢</b><span style="flex:1"></span><span class="meta">${demo?"預覽示意，非即時資料":live?"盤中 "+esc(q.time||""):"盤後"}</span><button data-rt-pv style="background:${rtShowPV?"linear-gradient(145deg,#e3c88f,#c9a86a)":"#17130d"};color:${rtShowPV?"#1c160c":"#e8d5a8"};border:1px solid #c9a86a;border-radius:8px;padding:6px 10px;font-size:15px;font-weight:800">分價量</button></div>
   ${chart}</div>
-  <div class="rt-stock-box"><div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>五檔</b><span style="flex:1"></span><span class="meta">${prev?`漲停 ${rtTickRound(prev*1.1,true)}・跌停 ${rtTickRound(prev*.9,false)}`:""}</span></div>
+  <div class="rt-stock-box"><div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>五檔</b><span style="flex:1"></span><span class="meta">${_bk?.time?esc(_bk.time)+"・":""}${prev?`漲停 ${rtTickRound(prev*1.1,true)}・跌停 ${rtTickRound(prev*.9,false)}`:""}</span></div>
     <div class="rt-five-row meta"><span style="text-align:right">委買量</span><span></span><span style="text-align:right">買價</span><span>賣價</span><span></span><span>委賣量</span></div>${fiveRows}
     ${(()=>{const bt=bids.reduce((a,x)=>a+(x.volume||0),0),at=asks.reduce((a,x)=>a+(x.volume||0),0),tt=bt+at;
       const bp=tt?Math.round(bt/tt*100):50,ap=tt?100-bp:50,ev=rtEstVolData(st);
-      const single=demo?86:(live&&q.last_volume!=null?q.last_volume:null);
+      const single=demo?86:(live?(q.last_volume??_bk?.last_volume??(rtStockState?.lastInc||null)):null);
       return `<div style="display:flex;height:5px;border-radius:3px;overflow:hidden;margin:8px 0 4px">
         <div style="width:${bp}%;background:#ff5a5f"></div><div style="width:${ap}%;background:#2ecc71"></div></div>
       <div style="display:flex;justify-content:space-between;font-size:17px"><span>${bt.toLocaleString()} (${bp}%)</span><span>(${ap}%) ${at.toLocaleString()}</span></div>
@@ -3440,9 +3494,9 @@ function rtStockIntradayHTML(st){
         <span class="meta">單量</span><b style="text-align:right;color:#2ecc71">${single!=null?single.toLocaleString():"--"}</b>
         <span class="meta">估量</span><b style="text-align:right">${ev?ev.est.toLocaleString():"--"}</b>
         <span class="meta">總量</span><b style="text-align:right">${ev?ev.cum.toLocaleString():"--"}</b>
-        <span class="meta">量${ev&&ev.pct>=0?"增":"縮"}</span><b style="text-align:right;color:${ev&&ev.pct>=0?"#ff5a5f":"#2ecc71"}">${ev?Math.abs(ev.pct).toFixed(0)+"%":"--"}</b>
+        <span class="meta">量${ev&&ev.pct!=null&&ev.pct<0?"縮":"增"}</span><b style="text-align:right;color:${ev&&ev.pct!=null&&ev.pct<0?"#2ecc71":"#ff5a5f"}">${ev&&ev.pct!=null?(Math.abs(ev.pct)>999?"999%+":Math.abs(ev.pct).toFixed(0)+"%"):"--"}</b>
       </div>`;})()}
-    ${demo?`<div class="meta">預覽示意五檔，正式版需Worker部署後顯示真五檔。</div>`:bids.length||asks.length?"":`<div class="meta">五檔需Worker更新部署後顯示，目前先顯示 --。</div>`}</div>
+    ${demo?`<div class="meta">預覽示意五檔，正式版盤中顯示真五檔。</div>`:bids.length||asks.length?`<div class="meta">委買委賣每5秒更新。</div>`:`<div class="meta">${live?"五檔連線中，委買委賣每5秒更新…":"盤後無五檔。"}</div>`}</div>
   <div class="rt-stock-box"><div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>價量</b><span style="flex:1"></span><span class="meta">累積 ${pvTotal.toLocaleString()} 張</span></div>
     <div class="rt-pv-row meta" style="grid-template-columns:90px 1fr 70px"><span>成交價</span><span>成交量</span><span style="text-align:right">比例</span></div>${pvRows}
     <div class="meta">從打開「即」後每5秒依總量增加累積，非全日逐筆分價量。</div></div>`;
