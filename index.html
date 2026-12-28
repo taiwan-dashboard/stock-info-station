@@ -2003,38 +2003,90 @@ function rtTabIndexData(key){
   if(q&&q.close>0&&q.date===win.today)return{...b,...q,name:b.name,prev:q.prev_close||b.prev,chg:q.change??+(q.close-(q.prev_close||b.prev)).toFixed(2),vol:q.volume?Math.round(q.volume/1000):b.vol,live:true,date:q.date};
   return{...b,live:false};
 }
-/* 預覽658：指數走勢補齊——進App抓鉅亨charting 1分K補9:00到現在（加權/櫃買/台指期實測通），
-   不再只剩進頁後累積的空白/直線；每60秒重抓，合併即時累積 */
-const RT_IDX_HIST={taiex:"TWS:TSE01:INDEX",otc:"TWS:OTC01:INDEX",tx:"TWF:TXF:FUTURES"};
-const _rtIdxHistAt={};
+/* 預覽659：照AS修——分時歷史補齊＋時間解析＋forward fill（全部指數/公司共用）。
+   根因：658只抓選中指數且失敗鎖60秒，進App當下只剩即時累積1~2點擠在現在時刻成直線；
+   時間戳秒/毫秒混用與sv-SE小時格式（24時）也可能解析錯位。修法：統一台北時間解析、
+   依分鐘去重排序、缺分鐘forward fill（量0）、歷史與即時合併不覆寫、失敗10秒重試。 */
+const RT_SESSIONS={taiex:[540,810],otc:[540,810],tx:[525,810],nq:[360,1440],ym:[360,1440],es:[360,1440],nikkei:[480,870],kospi:[480,870],sse:[570,900],szse:[570,900],hsi:[570,960]};
+const _rtTpFmt=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+function rtTaipeiParts(ts){
+  const n=Number(ts); if(!Number.isFinite(n)||n<=0)return null;
+  const ms=n>1e12?n:n*1000, parts={}; // 秒/毫秒統一
+  _rtTpFmt.formatToParts(new Date(ms)).forEach(x=>{parts[x.type]=x.value;});
+  const mins=(+parts.hour%24)*60+(+parts.minute);
+  if(!Number.isFinite(mins))return null;
+  return{date:parts.year+"-"+parts.month+"-"+parts.day,mins,ms};
+}
+function rtForwardFill(pts,sess,nowMins){
+  const clean=(pts||[]).filter(x=>x&&x.price>0&&Number.isFinite(x.mins)).slice().sort((a,b)=>a.mins-b.mins);
+  if(clean.length<2)return clean;
+  const byMin=new Map();
+  for(const x of clean){const m=Math.floor(x.mins); if(m<sess[0]||m>sess[1])continue;
+    const prev=byMin.get(m);
+    byMin.set(m,{mins:Math.max(m,x.mins===m?m:x.mins),price:x.price,avg:x.avg>0?x.avg:(prev?.avg||x.price),
+      vol:prev?Math.max(prev.vol||0,x.vol||0):(x.vol||0),cumVol:Math.max(prev?.cumVol||0,x.cumVol||x.vol||0),n:x.n||prev?.n||1});}
+  const keys=[...byMin.keys()].sort((a,b)=>a-b); if(keys.length<2)return clean;
+  const end=Math.min(sess[1],Math.max(keys[keys.length-1],Math.floor(nowMins??keys[keys.length-1])));
+  const out=[]; let last=null;
+  for(let m=keys[0];m<=end;m++){
+    const hit=byMin.get(m);
+    if(hit){last=hit;out.push(hit);}
+    else if(last)out.push({mins:m,price:last.price,avg:last.avg,vol:last.vol,cumVol:last.cumVol,n:last.n,filled:true}); // 缺分鐘沿用前價、量不增加
+  }
+  return out;
+}
+function rtParseHist(d,today,sess,nowMins){
+  if(!d||!Array.isArray(d.t))return[];
+  const rows=[];
+  for(let i=0;i<d.t.length;i++){
+    const tp=rtTaipeiParts(d.t[i]),price=Number(d.c?.[i]);
+    if(!tp||tp.date!==today||!(price>0)||tp.mins<sess[0]||tp.mins>sess[1])continue;
+    rows.push({mins:tp.mins,price,avg:Number(d.vwap?.[i])>0?Number(d.vwap[i]):null,vol:Math.max(0,Number(d.v?.[i])||0),ms:tp.ms});
+  }
+  rows.sort((a,b)=>a.ms-b.ms); // 來源由新到舊，統一舊到新
+  const byMin=new Map(); let cumVol=0,cumPV=0;
+  for(const r of rows){
+    const prev=byMin.get(r.mins);
+    if(prev){cumVol-=prev._v;cumPV-=prev._pv;}
+    cumVol+=r.vol; cumPV+=r.price*r.vol;
+    byMin.set(r.mins,{mins:r.mins,price:r.price,avg:r.avg||(cumVol>0?cumPV/cumVol:r.price),vol:cumVol,cumVol,n:byMin.size+1,_v:r.vol,_pv:r.price*r.vol});
+  }
+  const pts=[...byMin.values()].sort((a,b)=>a.mins-b.mins).map(({_v,_pv,...x})=>x);
+  const expected=Math.max(1,Math.min(sess[1],Math.floor(nowMins??sess[1]))-sess[0]+1);
+  if(pts.length<Math.min(30,expected*.35))return[]; // 來源太稀疏（如日經延遲只回40筆）不用假平線湊圖，保留即時累積
+  return rtForwardFill(pts,sess,nowMins);
+}
+function rtMergeSeries(hist,cur,sess,nowMins){
+  const h=(hist||[]).filter(x=>x?.price>0),c=(cur||[]).filter(x=>x?.price>0);
+  if(h.length<2)return rtForwardFill(c,sess,nowMins);
+  const lastHist=h[h.length-1].mins;
+  const lastVol=h[h.length-1].vol||0;
+  const tail=c.filter(x=>x.mins>lastHist).map(x=>({...x,vol:Math.max(x.vol||0,lastVol),cumVol:Math.max(x.cumVol||0,lastVol)})); // 即時只接歷史之後，不覆寫整段
+  return rtForwardFill([...h,...tail],sess,nowMins);
+}
+const RT_IDX_HIST={taiex:"TWS:TSE01:INDEX",otc:"TWS:OTC01:INDEX",tx:"TWF:TXF:FUTURES",nikkei:"GI:NKY:INDEX",kospi:"GI:KOSPI:INDEX",hsi:"GI:HSI:INDEX"};
+const _rtIdxHistAt={},_rtIdxHistLoading={};
 async function rtFetchIndexHist(key){
-  const sym=RT_IDX_HIST[key]; if(!sym)return;
+  const sym=RT_IDX_HIST[key]; if(!sym||_rtIdxHistLoading[key])return;
   const win=realtimeWindow(); if(win.mode==="close")return;
-  if(Date.now()-(_rtIdxHistAt[key]||0)<60000)return; _rtIdxHistAt[key]=Date.now();
-  const sess={taiex:[540,810],otc:[540,810],tx:[525,810]}[key];
+  if(Date.now()-(_rtIdxHistAt[key]||0)<60000)return;
+  _rtIdxHistLoading[key]=true;
+  const sess=RT_SESSIONS[key]||[540,810];
   try{
     const now=Math.floor(Date.now()/1000),ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
-    const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol="+encodeURIComponent(sym)+"&from="+(now-86400)+"&to="+now,{cache:"no-store",signal:ctrl.signal});
+    const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol="+encodeURIComponent(sym)+"&from="+(now-172800)+"&to="+now,{cache:"no-store",signal:ctrl.signal});
     clearTimeout(to);
-    const d=(await r.json())?.data; if(!d||!Array.isArray(d.t))return;
-    const pts=[]; let cumVol=0;
-    for(let i=d.t.length-1;i>=0;i--){
-      const dt=new Date(d.t[i]*1000);
-      const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei"}).format(dt);
-      if(date!==win.today)continue;
-      const hm=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",hour:"2-digit",minute:"2-digit",hour12:false}).format(dt);
-      const mins=+hm.slice(0,2)*60+ +hm.slice(3,5),price=Number(d.c?.[i]);
-      if(!(price>0)||mins<sess[0]||mins>sess[1])continue;
-      cumVol+=Number(d.v?.[i])||0;
-      pts.push({mins,price,avg:Number(d.vwap?.[i])>0?Number(d.vwap[i]):price,vol:cumVol,cumVol,n:pts.length+1});
-    }
-    if(pts.length<2)return;
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const pts=rtParseHist((await r.json())?.data,win.today,sess,rtNowMinsF());
+    if(pts.length<2)throw new Error("分時不足");
     if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};}
-    const cur=rtTabSeries[key]||[],lastHist=pts[pts.length-1].mins;
-    rtTabSeries[key]=[...pts,...cur.filter(x=>x.mins>lastHist)];
+    rtTabSeries[key]=rtMergeSeries(pts,rtTabSeries[key],sess,rtNowMinsF());
+    _rtIdxHistAt[key]=Date.now();
     REALTIME_CONFIRMED_DATE=win.today; renderDataStatus(); updateIntradayTabDOM();
-  }catch(e){}
+  }catch(e){ _rtIdxHistAt[key]=Date.now()-50000; /* 失敗10秒後重試，不鎖60秒 */ }
+  finally{ _rtIdxHistLoading[key]=false; }
 }
+function rtFetchAllIndexHist(){ for(const k in RT_IDX_HIST)rtFetchIndexHist(k); } // 進App全部指數一起補，不只選中那張
 function rtTabPct(d){return d&&d.prev>0?Math.round((d.close/d.prev-1)*10000)/100:null;}
 let rtSaveAt=0,rtSavedCache=undefined;
 function rtSaveSeries(){
@@ -2086,8 +2138,8 @@ function rtTabChartHTML(){
     else{const c30=rtClose30(rtTabIndex);if(c30){pts=c30.pts;effPrev=c30.prev;is30=true;chartLabel="近30日收盤";}}
     if(pts.length>=2&&effPrev>0)pct=Math.round((pts[pts.length-1].price/effPrev-1)*10000)/100;
   }
-  const RT_SESSION={taiex:[540,810],otc:[540,810],tx:[525,810],nq:[360,1440],ym:[360,1440],es:[360,1440],nikkei:[480,870],kospi:[480,870],sse:[570,900],szse:[570,900],hsi:[570,960]};
-  const sess=RT_SESSION[rtTabIndex]||[540,810];
+  const sess=RT_SESSIONS[rtTabIndex]||[540,810];
+  if(pts.length>=2&&!is30)pts=rtForwardFill(pts,sess,rtNowMinsF()); // 預覽659：缺分鐘補齊，不擠成直線
   const demoTab=IS_PREVIEW&&pts.length<2;
   if(demoTab){const baseClose=d.close||28000,basePrev=d.prev||baseClose*.996;let cum=0;
     const endM=Math.min(sess[1],Math.max(sess[0]+30,win.mins||sess[0]+60)),n=19;
@@ -2216,8 +2268,9 @@ function rtHotRowsCalc(){
   return rows.slice(0,100);
 }
 function rtSparkHTML(r){
-  if(r.live)rtPushStock(r.code,r.price,r.open);
-  let pts=(rtTabStockSeries[r.code]||[]).slice();
+  if(r.live){rtPushStock(r.code,r.price,r.open); if(typeof rtQueueSparkHist==="function")rtQueueSparkHist(r.code);}
+  const _hist=(typeof RT_INTRADAY!=="undefined"&&RT_INTRADAY[r.code]?.date===realtimeWindow().today)?RT_INTRADAY[r.code].pts:[];
+  let pts=rtMergeSeries(_hist,rtTabStockSeries[r.code]||[],[540,810],rtNowMinsF());
   if(pts.length<2&&r.open>0&&r.live)pts=[{mins:540,price:r.open},{mins:Math.max(541,realtimeWindow().mins),price:r.price}];
   if(pts.length<2&&IS_PREVIEW&&!r.live){const endM=Math.max(570,realtimeWindow().mins||600);pts=Array.from({length:19},(_,i)=>{const t=i/18;return{mins:540+(endM-540)*t,price:r.prev+(r.price-r.prev)*t+Math.sin(t*9)*(r.price-r.prev)*.18};});}
   const all=[r.prev,r.price,...pts.map(p=>p.price)];
@@ -2295,7 +2348,7 @@ function renderIntradayTab(){
     <div style="display:flex;align-items:center;gap:6px;margin:-6px 2px 12px"><span onclick="document.getElementById('rtTabCards')?.scrollBy({left:-240,behavior:'smooth'})" style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1;cursor:pointer;padding:4px 2px">‹</span><div style="flex:1;height:5px;background:#2a2416;border-radius:3px;position:relative"><div id="rtCardsThumb" style="position:absolute;top:0;left:0;height:5px;width:36%;background:linear-gradient(145deg,#e3c88f,#c9a86a);border-radius:3px"></div></div><span onclick="document.getElementById('rtTabCards')?.scrollBy({left:240,behavior:'smooth'})" style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1;cursor:pointer;padding:4px 2px">›</span></div>
     <div class="rt-tab-panel" id="rtTabHot">${rtHotHTML()}</div>
     ${rtTabError?`<div class="error">${esc(rtTabError)}</div>`:""}`;
-  startIntradayTabPolling();startRtJkPolling();
+  rtFetchAllIndexHist(); startIntradayTabPolling();startRtJkPolling();
 }
 function updateIntradayTabDOM(){
   if(!_rtGestureActive&&$("#radarPage")?.classList.contains("open")&&(radarPageCode==="TAIEXM"||radarPageCode?.startsWith("RTIDX:"))){ // 預覽658
@@ -3457,25 +3510,26 @@ async function rtFetchIntraday(code,today){
   RT_INTRADAY[code]={date:today,pts:cur?.date===today?cur.pts:[],at:Date.now(),loading:true};
   try{
     const now=Math.floor(Date.now()/1000),ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
-    const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol=TWS:"+encodeURIComponent(code)+":STOCK&from="+(now-86400)+"&to="+now,{cache:"no-store",signal:ctrl.signal});
+    const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol=TWS:"+encodeURIComponent(code)+":STOCK&from="+(now-172800)+"&to="+now,{cache:"no-store",signal:ctrl.signal});
     clearTimeout(to);
-    const d=(await r.json())?.data;
-    if(d&&Array.isArray(d.t)){
-      const pts=[];
-      for(let i=d.t.length-1;i>=0;i--){ // t由新到舊，反轉成舊到新
-        const dt=new Date(d.t[i]*1000);
-        const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei"}).format(dt);
-        if(date!==today)continue;
-        const hm=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",hour:"2-digit",minute:"2-digit",hour12:false}).format(dt);
-        const mins=+hm.slice(0,2)*60+ +hm.slice(3,5),price=Number(d.c?.[i]);
-        if(!(price>0)||mins<540||mins>810)continue;
-        pts.push({mins,price,avg:Number(d.vwap?.[i])>0?Number(d.vwap[i]):price,vol:Number(d.v?.[i])||0});
-      }
-      if(pts.length)RT_INTRADAY[code]={date:today,pts,at:Date.now(),loading:false};
-      else RT_INTRADAY[code]={date:today,pts:cur?.date===today?cur.pts:[],at:Date.now(),loading:false};
-    }
-  }catch(e){ if(RT_INTRADAY[code])RT_INTRADAY[code].loading=false; }
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const pts=rtParseHist((await r.json())?.data,today,[540,810],rtNowMinsF());
+    if(pts.length>=2)RT_INTRADAY[code]={date:today,pts,at:Date.now(),loading:false};
+    else RT_INTRADAY[code]={date:today,pts:cur?.date===today?cur.pts:[],at:Date.now()-50000,loading:false}; // 不足10秒重試，不用報價湊圖
+  }catch(e){ if(RT_INTRADAY[code]){RT_INTRADAY[code].loading=false;RT_INTRADAY[code].at=Date.now()-50000;} }
   if(typeof rtRefreshVisible==="function")rtRefreshVisible();
+  if(typeof updateIntradayTabDOM==="function")updateIntradayTabDOM();
+  if(typeof loadSparks==="function")loadSparks(code);
+}
+/* 預覽659：熱股/自選小圖分時歷史排隊補齊（同時4檔，避免100檔一起打爆來源），全部公司共用快取 */
+const _rtSparkQueue=[];let _rtSparkActive=0;
+function rtQueueSparkHist(code){
+  const today=taipeiClock().today,cur=RT_INTRADAY[code];
+  if(!code||(cur&&cur.date===today&&(cur.loading||Date.now()-cur.at<60000))||_rtSparkQueue.includes(code))return;
+  _rtSparkQueue.push(code);
+  const pump=()=>{ while(_rtSparkActive<4&&_rtSparkQueue.length){const c=_rtSparkQueue.shift();_rtSparkActive++;
+    Promise.resolve(rtFetchIntraday(c,today)).finally(()=>{_rtSparkActive--;pump();});} };
+  pump();
 }
 function rtStockIntradayHTML(st){
   const today=taipeiClock().today;
@@ -3493,6 +3547,7 @@ function rtStockIntradayHTML(st){
     for(const x of merged){if(!(x.price>0))continue;const last=pts[pts.length-1];
       if(last&&x.mins-last.mins<0.08){last.mins=Math.max(last.mins,x.mins);last.price=x.price;if(x.avg)last.avg=x.avg;last.vol=(last.vol||0)+(x.vol||0);}
       else pts.push({mins:x.mins,price:x.price,avg:x.avg||x.price,vol:x.vol||0});}
+    pts=rtForwardFill(pts,[540,810],rtNowMinsF()); // 預覽659：缺分鐘forward fill
     const openP=q.open||st.open;
     if(openP>0&&(!pts.length||pts[0].mins>542))pts.unshift({mins:540,price:openP,avg:openP,vol:0});
     const nowM=typeof rtNowMinsF==="function"?rtNowMinsF():taipeiClock().mins;
@@ -5983,8 +6038,9 @@ function loadSparks(onlyCode){
       const rq=(typeof REALTIME!=="undefined"&&REALTIME[el.dataset.spark])||rtTabQuotes[el.dataset.spark];
       const prev=rq?.prev_close||st?.prev||st?.close,price=rq?.close||st?.close;
       if(prev>0&&price>0){
-        if(intraday&&rq)rtPushStock(el.dataset.spark,price,rq.open||st?.open);
-        let pts=(rtTabStockSeries[el.dataset.spark]||[]).slice();
+        if(intraday&&rq){rtPushStock(el.dataset.spark,price,rq.open||st?.open); if(typeof rtQueueSparkHist==="function")rtQueueSparkHist(el.dataset.spark);}
+        const _hist=(typeof RT_INTRADAY!=="undefined"&&RT_INTRADAY[el.dataset.spark]?.date===win.today)?RT_INTRADAY[el.dataset.spark].pts:[];
+        let pts=rtMergeSeries(_hist,rtTabStockSeries[el.dataset.spark]||[],[540,810],rtNowMinsF());
         if(!intraday&&pts.length<2){const kk=(st?.k||[]).slice(-19);pts=kk.map((r,i)=>({mins:540+i*15,price:r[3]}));pts.push({mins:810,price});}
         if(intraday&&pts.length<2&&(rq?.open||st?.open)>0)pts=[{mins:540,price:rq?.open||st.open},{mins:Math.max(541,win.mins),price}];
         const vals=[prev,...pts.map(p=>p.price)];let hi=Math.max(...vals),lo=Math.min(...vals);const pad=(hi-lo)*.15||prev*.01||1;hi+=pad;lo-=pad;
