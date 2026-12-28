@@ -1441,14 +1441,10 @@ async function refreshRealtime(force){
   if(_rtBusy) return;
   const codes = realtimeCodes();
   if(!codes.length){ REALTIME_ERROR=null; renderDataStatus(); return; }
-  const known = [], unknown = [];
-  codes.forEach(c=>{ const ch=realtimeChannel(c);
-    if(ch==="skip") return; if(ch) known.push(ch); else unknown.push(c); });
-  if(!known.length && !unknown.length){ REALTIME_ERROR=null; renderDataStatus(); return; }
-  // ex_ch 優先分批（已知市場每80檔一批循序送出、不併發突波）；未知市場 codes 每40檔
+  // 預覽653：全部公司（含未知市場/興櫃/ETF）手機直連鉅亨優先，不再先等Worker
+  const channels = codes.map(c=>{ const ch=realtimeChannel(c); return (ch&&ch!=="skip")?ch:"tse_"+c+".tw"; });
   const reqs = [];
-  for(let i=0;i<known.length;i+=80){const part=known.slice(i,i+80);reqs.push(async()=>({stocks:await rtTwStocks(part,false)}));}
-  for(let i=0;i<unknown.length;i+=40) reqs.push("codes="+encodeURIComponent(unknown.slice(i,i+40).join(",")));
+  for(let i=0;i<channels.length;i+=80){const part=channels.slice(i,i+80);reqs.push(async()=>({stocks:await rtTwStocks(part,false)}));}
   _rtBusy = true; lastRtFetchAt = Date.now();
   if(win.mode==="gap") gapFetchDate = win.today; // 不論成功失敗，自動只抓這一次（手動可再抓）
   try{
@@ -1459,14 +1455,7 @@ async function refreshRealtime(force){
         catch(err){ settled.push({status:"rejected", reason: err}); }
         continue;
       }
-      const ctrl = new AbortController(); const to = setTimeout(()=>ctrl.abort(), 6000);
-      try{
-        const res = await fetch(REALTIME_WORKER_URL+"/?"+qs+"&t="+Date.now(),
-          {cache:"no-store", signal:ctrl.signal, headers:rtAuthHeaders()});
-        if(!res.ok) throw new Error("Worker HTTP "+res.status);
-        settled.push({status:"fulfilled", value: await res.json()});
-      }catch(err){ settled.push({status:"rejected", reason: err}); }
-      finally{ clearTimeout(to); }
+      settled.push({status:"rejected", reason: new Error("未知即時請求")});
     }
     const okParts = settled.filter(r=>r.status==="fulfilled").map(r=>r.value);
     if(!okParts.length) throw (settled[0] && settled[0].reason) || new Error("Worker 無回應");
@@ -1483,8 +1472,7 @@ async function refreshRealtime(force){
       }
       rtNonTodayStreak++;
       if(rtNonTodayStreak < 3){ REALTIME_ERROR = "即時源日期非今日，確認中（"+rtNonTodayStreak+"/3）"; renderDataStatus(); return; }
-      downgradedDate = win.today; downgradedUntil = Date.now()+120000; REALTIME_MODE = "close"; REALTIME_CONFIRMED_DATE = null;
-      REALTIME_ERROR = "即時源日期為 "+(rows[0].date||"--")+" 非今日，2分鐘後自動重試";
+      REALTIME_ERROR = "即時源日期為 "+(rows[0].date||"--")+" 非今日，自動重試中"; // 預覽653：不降級鎖定
       renderDataStatus(); return;
     }
     const applied = applyRealtime(data.stocks, win.today);
@@ -1579,8 +1567,7 @@ function renderDataStatus(){
   if(!rtDowngraded(win.today)) REALTIME_MODE = win.mode;
   // 預覽545：未確認今日報價前顯示盤後；確認後失敗保留盤中與最後時間。
   const confirmedToday = REALTIME_CONFIRMED_DATE === win.today;
-  const displayMode = rtDowngraded(win.today) ? "close"
-    : ((win.mode==="intraday" || win.mode==="gap") && !confirmedToday ? "close" : win.mode);
+  const displayMode = ((win.mode==="intraday" || win.mode==="gap") && !confirmedToday ? "close" : win.mode); // 預覽653
   const shortDate = tradeDate ? String(tradeDate).slice(5).replace("-","/").replace(/^0/,"").replace("/0","/") : "";
   const headerBadge = displayMode==="intraday"
       ? `<button type="button" class="rt-badge green rt-intraday-toggle${autoRealtime?" rt-auto-on":""}" aria-pressed="${autoRealtime}" aria-label="自動更新" title="自動更新（${rtCompanyOpen()?"個股每5秒":"自選每10秒"}）"><span class="rt-dot"></span>盤中${REALTIME_AT?" "+esc(REALTIME_AT):"即時"}</button>`
@@ -1621,18 +1608,18 @@ function startRealtimeScheduler(){
   realtimeTimer = setInterval(()=>{
     if(document.hidden) return; // 背景/鎖屏暫停輪詢
     const win = realtimeWindow();
-    if(win.mode==="intraday" && autoRealtime && !rtDowngraded(win.today)){
+    if(win.mode==="intraday" && autoRealtime){
       if(Date.now()-lastRtFetchAt >= Math.max(rtIntervalMs(), rtBackoffMs)) refreshRealtime();
     }
-    else if(win.mode==="gap" && !rtDowngraded(win.today) && gapFetchDate!==win.today) refreshRealtime();
+    else if(win.mode==="gap" && gapFetchDate!==win.today) refreshRealtime();
     else if(win.mode!==REALTIME_MODE) renderDataStatus();
   }, 1000);
   if(!_rtVisibilityBound){ _rtVisibilityBound = true; // 防止重複綁定
     document.addEventListener("visibilitychange", ()=>{
       if(document.hidden) return; // 切回前景立刻抓一次
       const win = realtimeWindow();
-      if(win.mode==="intraday" && autoRealtime && !rtDowngraded(win.today)) refreshRealtime(true);
-      else if(win.mode==="gap" && !rtDowngraded(win.today) && gapFetchDate!==win.today) refreshRealtime();
+      if(win.mode==="intraday" && autoRealtime) refreshRealtime(true);
+      else if(win.mode==="gap" && gapFetchDate!==win.today) refreshRealtime();
       else renderDataStatus();
     });
   }
@@ -2307,13 +2294,21 @@ async function rtCnyesDirect(symbols,today){
   return out;
 }
 async function rtTwStocks(exChArr,scan){
-  const today=realtimeWindow().today;let stocks={};
-  try{const d=await rtWorkerJSON((scan?"scan=1&":"")+"ex_ch="+encodeURIComponent(exChArr.join("|")));stocks=d.stocks||{};}catch(e){}
-  const missing=[...new Set(exChArr.map(x=>x.replace(/^(tse|otc)_/,"").replace(/\.tw$/,"").toUpperCase()))]
-    .filter(c=>stocks[c]?.date!==today);
-  if(missing.length){
-    const direct=await rtCnyesDirect(missing.map(c=>"TWS:"+c+":STOCK"),today);
-    for(const c of missing)if(direct[c]?.date===today)stocks[c]={...stocks[c],...direct[c],bids:stocks[c]?.bids||[],asks:stocks[c]?.asks||[]};
+  const today=realtimeWindow().today;
+  const codes=[...new Set(exChArr.map(x=>x.replace(/^(tse|otc)_/,"").replace(/\.tw$/,"").toUpperCase()))];
+  // 預覽653：手機直連鉅亨優先（上市/上櫃/興櫃/ETF全通），不等Worker/MIS被擋
+  let stocks=await rtCnyesDirect(codes.map(c=>"TWS:"+c+":STOCK"),today);
+  const missing=codes.filter(c=>stocks[c]?.date!==today);
+  if(missing.length){ // 鉅亨缺漏才Worker補
+    try{const d=await rtWorkerJSON((scan?"scan=1&":"")+"ex_ch="+encodeURIComponent(exChArr.join("|")));
+      for(const c of missing)if(d.stocks?.[c]?.date===today)stocks[c]=d.stocks[c];}catch(e){}
+  }else if(!scan){ // 個股/自選：Worker背景補五檔，不擋價格顯示
+    rtWorkerJSON("ex_ch="+encodeURIComponent(exChArr.join("|"))).then(d=>{
+      let touched=false;
+      for(const c of codes){const w=d.stocks?.[c];if(w?.date===today&&(w.bids?.length||w.asks?.length)&&typeof REALTIME!=="undefined"&&REALTIME[c]){
+        REALTIME[c].bids=w.bids||[];REALTIME[c].asks=w.asks||[];REALTIME[c].last_volume=w.last_volume??null;touched=true;}}
+      if(touched&&typeof rtRefreshVisible==="function")rtRefreshVisible();
+    }).catch(()=>{});
   }
   if(!Object.values(stocks).some(q=>q.date===today)){
     const direct=await rtMisDirect(exChArr);
@@ -2380,7 +2375,7 @@ async function fetchIntradayTab(force){
     if(settled.every(x=>x.status==="rejected"))throw settled[0].reason;
     const rows=Object.values(rtTabQuotes);
     if(rows.length&&!rows.some(q=>q.date===win.today&&q.is_today!==false)){
-      if((win.mode==="intraday"&&win.mins>=545)||win.mode==="gap"){downgradedDate=win.today;downgradedUntil=Date.now()+120000;REALTIME_CONFIRMED_DATE=null;rtTabError="即時源日期非今日，2分鐘後自動重試";}
+      if((win.mode==="intraday"&&win.mins>=545)||win.mode==="gap"){rtTabError="即時源日期非今日，自動重試中";} // 預覽653：不降級鎖定
     }else if(rows.some(q=>q.date===win.today&&q.is_today!==false)){REALTIME_CONFIRMED_DATE=win.today;}
     rtTabAt=taipeiClock().now.toLocaleTimeString("zh-TW",{hour12:false});
     rtTabPushSeries();renderDataStatus();updateIntradayTabDOM();
