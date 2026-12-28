@@ -2078,7 +2078,7 @@ async function rtFetchIndexHist(key){
     const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol="+encodeURIComponent(sym)+"&from="+(now-172800)+"&to="+now,{cache:"no-store",signal:ctrl.signal});
     clearTimeout(to);
     if(!r.ok)throw new Error("HTTP "+r.status);
-    const pts=rtParseHist((await r.json())?.data,win.today,sess,rtNowMinsF(),["nikkei","kospi","sse","szse","hsi"].includes(key)?15:undefined); // 預覽664：海外分時較稀疏（日經約55筆）門檻15筆，forward fill補齊，不再整段丟棄
+    const pts=rtParseHist((await r.json())?.data,win.today,sess,rtNowMinsF(),["nikkei","kospi","sse","szse","hsi","tx","taiex","otc"].includes(key)?10:undefined /* 預覽670 */); // 預覽664：海外分時較稀疏（日經約55筆）門檻15筆，forward fill補齊，不再整段丟棄
     if(pts.length<2)throw new Error("分時不足");
     if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};}
     rtTabSeries[key]=rtMergeSeries(pts,rtTabSeries[key],sess,rtNowMinsF());
