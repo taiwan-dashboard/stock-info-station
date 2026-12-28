@@ -3685,8 +3685,8 @@ async function rtFetchBookOnce(code,today){ /* 預覽682：盤後開頁也補抓
   if(Date.now()-(_rtBookOnceAt[code]||0)<60000)return;
   _rtBookOnceAt[code]=Date.now();
   try{const out=await rtCnyesDirect(["TWS:"+code+":STOCK"],today),q=out[code];
-    if(q&&q.date===today){ if(q.bids?.length||q.asks?.length)
-        RT_BOOK[code]={bids:q.bids||[],asks:q.asks||[],last_volume:q.last_volume??null,date:today,at:Date.now(),time:q.book_time||q.time||null};
+    if(q&&q.date<=today){ if(q.bids?.length||q.asks?.length) /* 預覽693：盤後到開盤前顯示最後一盤五檔 */
+        RT_BOOK[code]={bids:q.bids||[],asks:q.asks||[],last_volume:q.last_volume??null,date:today,bookDate:q.date,at:Date.now(),time:q.book_time||q.time||null};
       if(!REALTIME[code])REALTIME[code]=q; }
   }catch(e){}
   rtRerenderIntradayBox(code);
@@ -3836,7 +3836,7 @@ function rtStockIntradayHTML(st){
         <span class="meta">總量</span><b style="text-align:right">${ev?ev.cum.toLocaleString():"--"}</b>
         <span class="meta">量${ev&&ev.pct!=null&&ev.pct<0?"縮":"增"}</span><b style="text-align:right;color:${ev&&ev.pct!=null&&ev.pct<0?"#2ecc71":"#ff5a5f"}">${ev&&ev.pct!=null?(Math.abs(ev.pct)>999?"999%+":Math.abs(ev.pct).toFixed(0)+"%"):"--"}</b>
       </div>`;})()}
-    ${demo?`<div class="meta">預覽示意五檔，正式版盤中顯示真五檔。</div>`:bids.length||asks.length?`<div class="meta">${live?"委買委賣每10秒更新。":"盤後五檔，收盤後委託。"}</div>`:`<div class="meta">${live?"五檔連線中，委買委賣每10秒更新…":"盤後無五檔。"}</div>`}</div>
+    ${demo?`<div class="meta">預覽示意五檔，正式版盤中顯示真五檔。</div>`:bids.length||asks.length?`<div class="meta">${live?"委買委賣每10秒更新。":"盤後五檔"+(_bk?.bookDate&&_bk.bookDate!==today?" "+_bk.bookDate.slice(5).replace("-","/"):"")+"，收盤後委託。"}</div>`:`<div class="meta">${live?"五檔連線中，委買委賣每10秒更新…":"盤後無五檔。"}</div>`}</div>
   <div class="rt-stock-box"><div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>價量</b><span style="flex:1"></span><span class="meta">累積 ${pvTotal.toLocaleString()} 張</span></div>
     <div class="rt-pv-row meta" style="grid-template-columns:90px 1fr 70px"><span>成交價</span><span>成交量</span><span style="text-align:right">比例</span></div>${pvRows}
     <div class="meta">依今日分時成交量累積，非逐筆分價量。</div></div>`;
