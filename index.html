@@ -2069,7 +2069,7 @@ const RT_IDX_HIST={taiex:"TWS:TSE01:INDEX",otc:"TWS:OTC01:INDEX",tx:"TWF:TXF:FUT
 const _rtIdxHistAt={},_rtIdxHistLoading={};
 async function rtFetchIndexHist(key){
   const sym=RT_IDX_HIST[key]; if(!sym||_rtIdxHistLoading[key])return;
-  const win=realtimeWindow(); if(win.mode==="close"&&!RT_INTL_KEYS.includes(key))return; // 預覽665：台股收盤後國際盤仍補今日分時
+  const win=realtimeWindow(); /* 預覽669：盤後也補今日分時 */
   if(Date.now()-(_rtIdxHistAt[key]||0)<30000)return; // 預覽662：歷史30秒校正，即時點10秒接續
   _rtIdxHistLoading[key]=true;
   const sess=RT_SESSIONS[key]||[540,810];
