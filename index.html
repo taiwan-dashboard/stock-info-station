@@ -2064,7 +2064,7 @@ function rtMergeSeries(hist,cur,sess,nowMins){
   const tail=c.filter(x=>x.mins>lastHist).map(x=>({...x,vol:Math.max(x.vol||0,lastVol),cumVol:Math.max(x.cumVol||0,lastVol)})); // 即時只接歷史之後，不覆寫整段
   return rtForwardFill([...h,...tail],sess,nowMins);
 }
-const RT_IDX_HIST={taiex:"TWS:TSE01:INDEX",otc:"TWS:OTC01:INDEX",tx:"TWF:TXF:FUTURES",nikkei:"GI:NKY:INDEX",kospi:"GI:KOSPI:INDEX",hsi:"GI:HSI:INDEX"};
+const RT_IDX_HIST={taiex:"TWS:TSE01:INDEX",otc:"TWS:OTC01:INDEX",tx:"TWF:TXF:FUTURES",nikkei:"GI:NKY:INDEX",kospi:"GI:KOSPI:INDEX",sse:"GI:SSEC:INDEX",szse:"GI:SZI:INDEX",hsi:"GI:HSI:INDEX"}; // 預覽664：上海/深圳鉅亨分時實測通
 const _rtIdxHistAt={},_rtIdxHistLoading={};
 async function rtFetchIndexHist(key){
   const sym=RT_IDX_HIST[key]; if(!sym||_rtIdxHistLoading[key])return;
@@ -2077,7 +2077,7 @@ async function rtFetchIndexHist(key){
     const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol="+encodeURIComponent(sym)+"&from="+(now-172800)+"&to="+now,{cache:"no-store",signal:ctrl.signal});
     clearTimeout(to);
     if(!r.ok)throw new Error("HTTP "+r.status);
-    const pts=rtParseHist((await r.json())?.data,win.today,sess,rtNowMinsF());
+    const pts=rtParseHist((await r.json())?.data,win.today,sess,rtNowMinsF(),["nikkei","kospi","sse","szse","hsi"].includes(key)?15:undefined); // 預覽664：海外分時較稀疏（日經約55筆）門檻15筆，forward fill補齊，不再整段丟棄
     if(pts.length<2)throw new Error("分時不足");
     if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};}
     rtTabSeries[key]=rtMergeSeries(pts,rtTabSeries[key],sess,rtNowMinsF());
@@ -2314,15 +2314,23 @@ function rtMergeYahooSeries(key,series){
   rtTabSeries[key]=rtMergeSeries(rtForwardFill(rows,sess,rtNowMinsF()),rtTabSeries[key],sess,rtNowMinsF());
 }
 async function fetchRtJk(){
-  const mins=taipeiClock().mins;
   if(document.hidden||currentTab!=="intraday")return;
-  
-  try{const j=await rtWorkerJSON("jk=1");if(j?.jk&&Object.keys(j.jk).length){
-    rtJkData=j.jk;rtJkAt=j.jk.kospi?.time?.slice(0,5)||"";
+  const today=realtimeWindow().today;
+  /* 預覽664：日經/韓股/上海/深圳/恆生手機直連鉅亨每10秒同步（CORS放行、實測今日價），
+     不等Worker快取；小道/小S&P與歷史series仍走Worker Yahoo（延遲10~15分） */
+  const directP=rtCnyesDirect(["GI:NKY:INDEX","GI:KOSPI:INDEX","GI:SSEC:INDEX","GI:SZI:INDEX","GI:HSI:INDEX"],today).then(direct=>{
+    const map={NKY:"nikkei",KOSPI:"kospi",SSEC:"sse",SZI:"szse",HSI:"hsi"};let any=false;
+    rtJkData=rtJkData||{};
+    for(const code in map){const q=direct[code];if(q?.date===today&&q.close>0){rtJkData[map[code]]={...rtJkData[map[code]],close:q.close,prev_close:q.prev_close||rtJkData[map[code]]?.prev_close,date:q.date,time:q.time,source:"cnyes-direct"};any=true;}}
+    if(any){rtTabPushSeries();updateIntradayTabDOM();}
+  }).catch(e=>{});
+  const workerP=(async()=>{try{const j=await rtWorkerJSON("jk=1");if(j?.jk&&Object.keys(j.jk).length){
+    rtJkData={...(rtJkData||{}),...j.jk};rtJkAt=j.jk.kospi?.time?.slice(0,5)||rtJkAt;
     for(const k in j.jk)rtMergeYahooSeries(k,j.jk[k]?.series); // 預覽662：海外歷史補齊
     rtTabPushSeries();
     updateIntradayTabDOM();
-  }}catch(e){/* 保留上次 */}
+  }}catch(e){/* 保留上次 */}})();
+  await Promise.allSettled([directP,workerP]);
 }
 function startRtJkPolling(){
   if(rtJkTimer)return;fetchRtJk();
