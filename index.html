@@ -2163,7 +2163,7 @@ function rtTabChartHTML(){
   const x0=is30?540:sess[0],x1=is30?810:sess[1];
   const X=m=>padL+(Math.min(x1,Math.max(x0,m))-x0)/((x1-x0)||1)*(W-padL-padR),Y=v=>top+(hi+pad-v)/((hi-lo+pad*2)||1)*ph;
   const line=pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ");
-  const avg=pts.map((p,i)=>`${X(p.mins).toFixed(1)},${Y(i&&Math.abs(p.avg-pts[i-1].avg)>Math.abs(p.price-pts[i-1].avg)*.5?pts[i-1].avg+(p.avg-pts[i-1].avg)*.1:p.avg).toFixed(1)}`).join(" "); /* 預覽674 白線不直下 */
+  let _as=0;const avg=pts.map((p,i)=>{const a=(_as+=p.price)/(i+1);return `${X(p.mins).toFixed(1)},${Y(i&&Math.abs(p.avg-pts[i-1].avg)>Math.abs(p.price-pts[i-1].avg)*.5?pts[i-1].avg+(p.avg-pts[i-1].avg)*.1:a).toFixed(1)};}).join(" "); /* 預覽676 白線累積均價 */
   const col=pct>=0?"#e5484d":"#1ea05a",fill=pct>=0?"rgba(229,72,77,.16)":"rgba(30,160,90,.16)";
   const deltas=pts.map((p,i)=>i?Math.max(0,(p.vol||0)-(pts[i-1].vol||0)):0),_ds=deltas.filter(v=>v>0).sort((a,b)=>a-b),mx=Math.max(_ds[Math.floor(_ds.length*.95)]||1,1); /* 預覽666：量柱上限取95百分位，單點異常量不壓扁前面全部量柱 */
   const bars=deltas.map((v,i)=>v?`<rect x="${(X(pts[i].mins)-2).toFixed(1)}" y="${(volTop+volH-v/mx*volH).toFixed(1)}" width="4" height="${Math.max(1,v/mx*volH).toFixed(1)}" fill="#4da3ff" opacity=".8"/>`:"").join("");
