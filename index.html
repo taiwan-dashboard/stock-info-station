@@ -2050,7 +2050,7 @@ function rtParseHist(d,today,sess,nowMins,minPts){
     const prev=byMin.get(r.mins);
     if(prev){cumVol-=prev._v;cumPV-=prev._pv;}
     cumVol+=r.vol; cumPV+=r.price*r.vol;
-    byMin.set(r.mins,{mins:r.mins,price:r.price,avg:r.avg||(cumVol>0?cumPV/cumVol:r.price),vol:cumVol,cumVol,n:byMin.size+1,_v:r.vol,_pv:r.price*r.vol});
+    byMin.set(r.mins,{mins:r.mins,price:r.price,avg:r.avg||(cumVol>0?cumPV/cumVol:([...byMin.values()].reduce((a,x)=>a+x.price,0)+r.price)/(byMin.size+1)) /* 預覽675 無量均價 */,vol:cumVol,cumVol,n:byMin.size+1,_v:r.vol,_pv:r.price*r.vol});
   }
   const pts=[...byMin.values()].sort((a,b)=>a.mins-b.mins).map(({_v,_pv,...x})=>x);
   const expected=Math.max(1,Math.min(sess[1],Math.floor(nowMins??sess[1]))-sess[0]+1);
