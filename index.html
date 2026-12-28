@@ -1240,7 +1240,7 @@ function safeRender(){
   const ae = document.activeElement;
   if(ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return; // 輸入中不重繪，避免失焦
   const y = window.scrollY;
-  try{ render(); }catch(e){}
+  try{ if(currentTab==="us"&&usDetail)renderUSDetail(y); else render(); }catch(e){} /* 預覽695：背景更新不踢美股詳情 */
   window.scrollTo(0, y);
 }
 function ensureTabData(tab){
@@ -1748,7 +1748,7 @@ $("#tabs").addEventListener("click", e => {
   const btn = e.target.closest("button[data-tab]");
   if(!btn) return;
   document.querySelectorAll("body > #watchSearchWrap").forEach(w=>w.remove());
-  currentTab = btn.dataset.tab; navPush();
+  currentTab = btn.dataset.tab; usDetail=null; navPush(); /* 預覽695：切分頁清美股詳情 */
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b === btn));
   btn.scrollIntoView({behavior:"smooth", inline:"nearest", block:"nearest"});
   render();
@@ -2342,7 +2342,7 @@ function rtSparkHTML(r,prio){
   if(r.live)rtPushStock(r.code,r.price,r.open); if(typeof rtQueueSparkHist==="function")rtQueueSparkHist(r.code,prio); /* 預覽684：前段先抓 */
   const _hist=(typeof RT_INTRADAY!=="undefined"&&RT_INTRADAY[r.code]?.date===realtimeWindow().today)?RT_INTRADAY[r.code].pts:[];
   let pts=rtMergeSeries(_hist,rtTabStockSeries[r.code]||[],[540,810],rtNowMinsF());
-  if(pts.length<2&&r.open>0&&r.live)pts=[{mins:540,price:r.open},{mins:Math.max(541,realtimeWindow().mins),price:r.price}];
+  if(pts.length<2&&r.open>0&&r.price>0)pts=[{mins:540,price:r.open},{mins:r.live?Math.max(541,realtimeWindow().mins):810,price:r.price}]; /* 預覽694：鉅亨無分時用開盤收盤畫線 */
   let _demo=false;
   if(pts.length<2&&IS_PREVIEW&&!r.live){_demo=true;const endM=Math.max(570,realtimeWindow().mins||600);pts=Array.from({length:19},(_,i)=>{const t=i/18;return{mins:540+(endM-540)*t,price:r.prev+(r.price-r.prev)*t+Math.sin(t*9)*(r.price-r.prev)*.18};});}
   const all=[r.prev,r.price,...pts.map(p=>p.price)];
@@ -3492,7 +3492,9 @@ function etfDivHTML(st){
   const divs=r.divs||[], last=divs[divs.length-1];
   const years=[...new Set(divs.map(d=>d[0].slice(0,4)))].sort();
   let consec=0; for(let y=+years[years.length-1];years.includes(String(y));y--) consec++;
-  const y5=divs.filter(d=>Date.now()-new Date(d[0])<5*365.25*864e5).reduce((a,d)=>a+d[1],0)/5/(r.price||1)*100;
+  const _d5=divs.filter(d=>Date.now()-new Date(d[0])<5*365.25*864e5);
+  const _yrs=Math.min(5,Math.max(1,new Set(_d5.map(d=>d[0].slice(0,4))).size));
+  const y5=_d5.reduce((a,d)=>a+d[1],0)/_yrs/(r.price||1)*100; /* 預覽695：未滿五年照實際年數 */
   const fmt=d=>d?d.slice(5).replace("-","/"):"--";
   const addDays=(d,n)=>{const t=new Date(d);t.setDate(t.getDate()+n);return t.toISOString().slice(0,10);};
   const hist=divs.slice(-12), mx=Math.max(...hist.map(d=>d[1]),0.001);
@@ -3649,6 +3651,19 @@ async function rtFetchIntraday(code,today,fresh60){
     /* 預覽661：無成交/極少成交股今日分時本來就0~1筆（如6965量1張、1525/9110無成交），
        接受並記下，5分鐘內不重抓；舊版丟棄後每10秒重抓塞住佇列，熱股後段排不到。
        有分時者尾段由即時累積接續，5分鐘後才重抓校正。 */
+    if(pts.length<2){ /* 預覽697：鉅亨無分時改抓Yahoo 1分K，全部個股適用 */
+      for(const suf of [".TW",".TWO"]){try{
+        const yr=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(code+suf)+"?range=5d&interval=1m",{cache:"no-store"});
+        const res=(await yr.json())?.chart?.result?.[0];if(!res?.timestamp)continue;
+        const cl=res.indicators?.quote?.[0]?.close||[],vo=res.indicators?.quote?.[0]?.volume||[];
+        const byDate={};
+        res.timestamp.forEach((t,i)=>{if(!(cl[i]>0))return;const tp=rtTaipeiParts(t*1000);
+          if(tp.mins<540||tp.mins>810)return;(byDate[tp.date]=byDate[tp.date]||[]).push({mins:tp.mins,price:cl[i],avg:cl[i],vol:0,volInc:Math.round((vo[i]||0)/1000)});});
+        const dates=Object.keys(byDate).sort().reverse();
+        for(const ds of dates){if(byDate[ds].length>=2){pts=rtForwardFill(byDate[ds],[540,810],810);ptsDate=ds;break;}}
+        if(pts.length>=2)break;
+      }catch(e){}}
+    }
     if(pts.length>=1)RT_INTRADAY[code]={date:today,ptsDate,pts,at:Date.now(),loading:false,nextAt:Date.now()+60000};
     else RT_INTRADAY[code]={date:today,pts:cur?.date===today?cur.pts:[],at:Date.now(),loading:false,nextAt:Date.now()+60000};
   }catch(e){ if(RT_INTRADAY[code]){RT_INTRADAY[code].loading=false;RT_INTRADAY[code].nextAt=Date.now()+10000 /* 預覽668：失敗10秒重試 */;} }
@@ -3679,12 +3694,29 @@ function rtRerenderIntradayBox(code){ /* 預覽682：分時/五檔補抓回來�
       const st=currentRadarStock(code); if(st)box.innerHTML=rtStockIntradayHTML(st);}}catch(e){}
 }
 const _rtBookOnceAt={};
+let RT_PV_EST={};try{RT_PV_EST=JSON.parse(localStorage.getItem("rt-pv-est")||"{}");}catch(e){}
+function rtPvEstAdd(code,date,price,vol,key){ /* 預覽696：MIS快照估算分價量，非逐筆 */
+  if(!(price>0&&vol>0))return;const cur=RT_PV_EST[code];
+  if(!cur||cur.date!==date)RT_PV_EST[code]={date,map:{},lastKey:""};
+  const e=RT_PV_EST[code];if(e.lastKey===key)return;e.lastKey=key;
+  e.map[price]=(e.map[price]||0)+vol;
+  try{localStorage.setItem("rt-pv-est",JSON.stringify(RT_PV_EST));}catch(err){}
+}
 async function rtFetchBookOnce(code,today){ /* 預覽682：盤後開頁也補抓五檔（鉅亨column=ALL盤後仍有委買委賣，實測5516） */
   const bk=RT_BOOK[code];
   if(bk&&bk.date===today&&(bk.bids?.length||bk.asks?.length))return;
   if(Date.now()-(_rtBookOnceAt[code]||0)<60000)return;
   _rtBookOnceAt[code]=Date.now();
-  try{const out=await rtCnyesDirect(["TWS:"+code+":STOCK"],today),q=out[code];
+  try{const out=await rtCnyesDirect(["TWS:"+code+":STOCK"],today);let q=out[code];
+    { /* 預覽694/696：MIS五檔備援＋快照估算分價量 */
+      try{const mr=await fetch("https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_"+code+".tw|otc_"+code+".tw&json=1&delay=0",{cache:"no-store"});
+        const mj=await mr.json(),m=(mj.msgArray||[])[0];
+        if(m){const lv=(ps,vs)=>String(ps||"").split("_").map((x,i)=>({price:Number(x)||null,volume:Number(String(vs||"").split("_")[i])||0})).filter(x=>x.price>0);
+          const bd=String(m.d||""),md=bd.length===8?bd.slice(0,4)+"-"+bd.slice(4,6)+"-"+bd.slice(6):today;
+          if(!q||!(q.bids?.length||q.asks?.length))q={bids:lv(m.b,m.g),asks:lv(m.a,m.f),date:md,time:m.t||null};
+          rtPvEstAdd(code,md,Number(m.z)||0,Number(m.tv)||0,String(m.tlong||"")+"_"+String(m.tv||""));}}
+      catch(e){}
+    }
     if(q&&q.date<=today){ if(q.bids?.length||q.asks?.length) /* 預覽693：盤後到開盤前顯示最後一盤五檔 */
         RT_BOOK[code]={bids:q.bids||[],asks:q.asks||[],last_volume:q.last_volume??null,date:today,bookDate:q.date,at:Date.now(),time:q.book_time||q.time||null};
       if(!REALTIME[code])REALTIME[code]=q; }
@@ -3725,6 +3757,8 @@ function rtStockIntradayHTML(st){
       if(last&&x.mins-last.mins<0.08){last.mins=Math.max(last.mins,x.mins);last.price=x.price;if(x.avg)last.avg=x.avg;
         last.volInc=(last.volInc||0)+(x.volInc??x.vol??0);last.cumVol=Math.max(last.cumVol||0,x.cumVol||0);}
       else pts.push({mins:x.mins,price:x.price,avg:x.avg||null,vol:x.vol||0,volInc:x.volInc??x.vol??0,cumVol:x.cumVol||0});}
+    if(pts.length<2&&(q?.open||st.open)>0&&(q?.close||st.close)>0)
+      pts=[{mins:540,price:q?.open||st.open,avg:q?.open||st.open,vol:0,volInc:0},{mins:810,price:q?.close||st.close,avg:q?.close||st.close,vol:0,volInc:0}]; /* 預覽694：無分時開盤收盤畫線 */
     pts=rtForwardFill(pts,[540,810],rtNowMinsF());
     const openP=q?.open||st.open;
     if(pts.length&&openP>0&&pts[0].mins>542)pts.unshift({mins:540,price:openP,avg:openP,vol:0,volInc:0});
@@ -3737,7 +3771,8 @@ function rtStockIntradayHTML(st){
       x.avg=_cv>0?_cpv/_cv:(x.avg>0?x.avg:_sum/(i+1));});
   }
   const demo=IS_PREVIEW&&pts.length<2; /* 預覽682：有真分時就顯示真走勢，沒資料才示意 */
-  let pv=rtStockState&&Object.keys(rtStockState.priceVol||{}).length?Object.entries(rtStockState.priceVol).map(([p,v])=>[+p,v]).sort((a,b)=>b[0]-a[0]):[];
+  const _est=RT_PV_EST[st.code];const _estPv=_est&&_est.date===today?Object.entries(_est.map).map(([p,v])=>[+p,v]).sort((a,b)=>b[0]-a[0]):[];
+  let pv=_estPv.length?_estPv:(rtStockState&&Object.keys(rtStockState.priceVol||{}).length?Object.entries(rtStockState.priceVol).map(([p,v])=>[+p,v]).sort((a,b)=>b[0]-a[0]):[]); /* 預覽696 */
   if(!pv.length&&pts.length){const m={};for(const x of pts){const inc=Math.max(0,x.volInc||0);if(inc>0)m[x.price]=(m[x.price]||0)+inc;}
     pv=Object.entries(m).map(([p,v])=>[+p,Math.round(v)]).filter(x=>x[1]>0).sort((a,b)=>b[0]-a[0]);} /* 預覽682：價量盤後用今日分時量補齊 */
   const prev=q?.prev_close||st.prev,price=q?.close||st.close;
@@ -3839,7 +3874,7 @@ function rtStockIntradayHTML(st){
     ${demo?`<div class="meta">預覽示意五檔，正式版盤中顯示真五檔。</div>`:bids.length||asks.length?`<div class="meta">${live?"委買委賣每10秒更新。":"盤後五檔"+(_bk?.bookDate&&_bk.bookDate!==today?" "+_bk.bookDate.slice(5).replace("-","/"):"")+"，收盤後委託。"}</div>`:`<div class="meta">${live?"五檔連線中，委買委賣每10秒更新…":"盤後無五檔。"}</div>`}</div>
   <div class="rt-stock-box"><div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>價量</b><span style="flex:1"></span><span class="meta">累積 ${pvTotal.toLocaleString()} 張</span></div>
     <div class="rt-pv-row meta" style="grid-template-columns:90px 1fr 70px"><span>成交價</span><span>成交量</span><span style="text-align:right">比例</span></div>${pvRows}
-    <div class="meta">依今日分時成交量累積，非逐筆分價量。</div></div>`;
+    <div class="meta">${_estPv.length?"MIS快照估算分價量，非逐筆；開著即頁才累積。":"依今日分時成交量累積，非逐筆分價量。"}</div></div>`;
 }
 
 
@@ -6252,7 +6287,7 @@ function loadSparks(onlyCode){
         let pts=rtMergeSeries(_hist,rtTabStockSeries[el.dataset.spark]||[],[540,810],rtNowMinsF());
         let _demo=false;
         if(!intraday&&pts.length<2&&IS_PREVIEW){_demo=true;const kk=(st?.k||[]).slice(-19);pts=kk.map((r,i)=>({mins:540+i*15,price:r[3]}));pts.push({mins:810,price});}
-        if(intraday&&pts.length<2&&(rq?.open||st?.open)>0)pts=[{mins:540,price:rq?.open||st.open},{mins:Math.max(541,win.mins),price}];
+        if(pts.length<2&&(rq?.open||st?.open)>0)pts=[{mins:540,price:rq?.open||st.open},{mins:intraday?Math.max(541,win.mins):810,price}]; /* 預覽694 */
         const vals=[prev,...pts.map(p=>p.price)];let hi=Math.max(...vals),lo=Math.min(...vals);const pad=(hi-lo)*.15||prev*.01||1;hi+=pad;lo-=pad;
         const W=120,H=64,Y=v=>4+(hi-v)/((hi-lo)||1)*(H-8),col=price>=prev?"#e5484d":"#1ea05a";
         const X=m=>Math.min(W,Math.max(0,(m-540)/270*W));
