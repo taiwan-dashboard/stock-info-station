@@ -2010,7 +2010,7 @@ function rtTabIndexData(key){
    依分鐘去重排序、缺分鐘forward fill（量0）、歷史與即時合併不覆寫、失敗10秒重試。 */
 const RT_SESSIONS={taiex:[540,810],otc:[540,810],tx:[525,825],nq:[420,1800],ym:[420,1800],es:[420,1800] /* 預覽688：美期7:00-隔天6:00 */,nikkei:[480,870],kospi:[480,870],sse:[570,900],szse:[570,900],hsi:[570,960]};
 function rtSession(key){ /* 預覽683：台指日夜盤依台北時間動態切換，跨午夜夜盤15:00-隔天5:00 */
-  if(key==="tx"){const m=taipeiClock().mins;return (m>=900||m<300)?[900,1740]:[525,825];}
+  if(key==="tx"){const m=taipeiClock().mins;return (m>=900||m<525)?[900,1740]:[525,825];} /* 預覽698：夜盤收盤到日盤開盤前顯示夜盤走勢 */
   return RT_SESSIONS[key]||[540,810];}
 const _rtTpFmt=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 function rtTaipeiParts(ts){
@@ -2048,7 +2048,7 @@ function rtParseHist(d,today,sess,nowMins,minPts){
     if(!tp||!(price>0))continue;
     let mins=tp.mins;
     if(sess[1]>1440){ /* 預覽688：跨午夜時段，凌晨屬前一日開盤那段，分鐘+1440 */
-      const _start=(nowMins!=null&&nowMins<sess[1]-1440)?_prevDate:today;
+      const _start=(nowMins!=null&&nowMins<sess[0])?_prevDate:today; /* 預覽698：收盤後凌晨段仍屬前一日開盤 */
       if(tp.date===_start&&mins>=sess[0]){}
       else if(_start===_prevDate&&tp.date===today&&mins<sess[1]-1440)mins+=1440;
       else continue;
@@ -2100,6 +2100,16 @@ async function rtFetchIndexHist(key){
       pts=rtParseHist(_data,ds,sess,off?sess[1]:rtNowMinsF(),10);
       if(pts.length>=2){ptsDate=ds;break;}
     }
+    const _ySym={taiex:"^TWII",otc:"^TWOII",nikkei:"^N225",kospi:"^KS11",sse:"000001.SS",szse:"399001.SZ",hsi:"^HSI"}[key];
+    if(_ySym){try{ /* 預覽699：指數分時改抓Yahoo 1分K，高低跟參考圖一致 */
+      const yr=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(_ySym)+"?range=5d&interval=1m",{cache:"no-store"});
+      const res=(await yr.json())?.chart?.result?.[0];
+      if(res?.timestamp){const cl=res.indicators?.quote?.[0]?.close||[],vo=res.indicators?.quote?.[0]?.volume||[],byDate={};
+        res.timestamp.forEach((t,i)=>{if(!(cl[i]>0))return;const tp=rtTaipeiParts(t*1000);
+          if(tp.mins<sess[0]||tp.mins>sess[1])return;(byDate[tp.date]=byDate[tp.date]||[]).push({mins:tp.mins,price:cl[i],avg:cl[i],vol:0,volInc:vo[i]||0});});
+        for(const ds of Object.keys(byDate).sort().reverse()){
+          if(byDate[ds].length>=10){pts=rtForwardFill(byDate[ds],sess,sess[1]);ptsDate=ds;break;}}}
+    }catch(e){}}
     if(pts.length<2)throw new Error("分時不足");
     if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};}
     rtTabSeriesDate[key]=ptsDate;
