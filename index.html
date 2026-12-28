@@ -2008,7 +2008,7 @@ function rtTabIndexData(key){
    根因：658只抓選中指數且失敗鎖60秒，進App當下只剩即時累積1~2點擠在現在時刻成直線；
    時間戳秒/毫秒混用與sv-SE小時格式（24時）也可能解析錯位。修法：統一台北時間解析、
    依分鐘去重排序、缺分鐘forward fill（量0）、歷史與即時合併不覆寫、失敗10秒重試。 */
-const RT_SESSIONS={taiex:[540,810],otc:[540,810],tx:[525,810],nq:[360,1440],ym:[360,1440],es:[360,1440],nikkei:[480,870],kospi:[480,870],sse:[570,900],szse:[570,900],hsi:[570,960]};
+const RT_SESSIONS={taiex:[540,810],otc:[540,810],tx:(()=>{const h=new Date().getHours();return (h>=15||h<5)?[900,1740]:[525,825];})(), /* 預覽671 日夜盤 */nq:[360,1440],ym:[360,1440],es:[360,1440],nikkei:[480,870],kospi:[480,870],sse:[570,900],szse:[570,900],hsi:[570,960]};
 const _rtTpFmt=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 function rtTaipeiParts(ts){
   const n=Number(ts); if(!Number.isFinite(n)||n<=0)return null;
