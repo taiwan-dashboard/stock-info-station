@@ -713,7 +713,7 @@
 (function(){
   /* 預覽647：密碼送Worker伺服器驗證，正確回token存本機；App不放密碼雜湊/金鑰 */
   var WORKER="https://stock-dna-quote.grmprmp.workers.dev", TKEY="stockdna-token";
-  var lock=document.getElementById("pinLock");
+  var lock=document.getElementById("pinLock"); if(window.__EMBEDDED_GZ__){lock.remove();return;} /* 預覽668免密碼 */
   function tokenValid(t){
     if(!t) return false;
     var parts=t.split("."); if(parts.length!==3||parts[0]!=="v1") return false;
@@ -3566,9 +3566,9 @@ async function rtFetchIntraday(code,today,fresh60){
     /* 預覽661：無成交/極少成交股今日分時本來就0~1筆（如6965量1張、1525/9110無成交），
        接受並記下，5分鐘內不重抓；舊版丟棄後每10秒重抓塞住佇列，熱股後段排不到。
        有分時者尾段由即時累積接續，5分鐘後才重抓校正。 */
-    if(pts.length>=1)RT_INTRADAY[code]={date:today,pts,at:Date.now(),loading:false,nextAt:Date.now()+300000};
-    else RT_INTRADAY[code]={date:today,pts:cur?.date===today?cur.pts:[],at:Date.now(),loading:false,nextAt:Date.now()+300000};
-  }catch(e){ if(RT_INTRADAY[code]){RT_INTRADAY[code].loading=false;RT_INTRADAY[code].nextAt=Date.now()+30000;} }
+    if(pts.length>=1)RT_INTRADAY[code]={date:today,pts,at:Date.now(),loading:false,nextAt:Date.now()+60000};
+    else RT_INTRADAY[code]={date:today,pts:cur?.date===today?cur.pts:[],at:Date.now(),loading:false,nextAt:Date.now()+60000};
+  }catch(e){ if(RT_INTRADAY[code]){RT_INTRADAY[code].loading=false;RT_INTRADAY[code].nextAt=Date.now()+10000 /* 預覽668：失敗10秒重試 */;} }
   if(typeof rtRefreshVisible==="function")rtRefreshVisible();
   rtScheduleHotDom();
   if(typeof loadSparks==="function")loadSparks(code);
