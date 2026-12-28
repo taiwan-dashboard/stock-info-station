@@ -1482,6 +1482,7 @@ async function refreshRealtime(force){
     REALTIME_CONFIRMED_DATE = win.today;
     REALTIME_AT = taipeiClock().now.toLocaleTimeString("zh-TW",{hour12:false});
     REALTIME_ERROR = data.warnings.length ? "即時源警告："+data.warnings.join("；") : null;
+    for(const code in REALTIME){const q=REALTIME[code];if(q?.date===win.today||q?.is_today)rtPushStock(code,q.close,q.open);}
     renderDataStatus();
     rtRefreshVisible();
   }catch(e){
@@ -1547,7 +1548,7 @@ function rtRefreshVisible(){
       if(pctEl && pct!==null){ pctEl.innerHTML = `${q.change==null?"":(q.change>0?"▲ +":q.change<0?"▼ ":"")+q.change}<br>${fmtPct(pct)}`;
         pctEl.classList.remove("up","down","flat"); const c = cls(pct); if(c) pctEl.classList.add(c); }
       const f = REALTIME_FLASH[code];
-      if(f && Date.now()-f.at < 1000) loadSparks(code); // 只有這次價格真的變動才重畫迷你K
+      loadSparks(code); // 預覽654：每次即時更新都重畫走勢小圖，線隨時間延長
     });
     if(touched) return;
   }
@@ -2139,7 +2140,7 @@ function rtHotRowsCalc(){
     const volRatio=avg5Vol>0?Math.round(estVol/avg5Vol*100)/100:0;
     const maOk=mas.filter(v=>v!=null);
     const maBreak=mas[2]!=null&&maOk.every(v=>price>v)&&!maOk.every(v=>prev>v);
-    return{code:st.code,name:st.name,market:st.market,industry:ind[st.code]||"",price,prev,chg:+(price-prev).toFixed(2),pct:prev?Math.round((price/prev-1)*10000)/100:0,vol:vol||0,amount:price*(vol||0)*1000,live,hi260,maBreak,volRatio};}).filter(r=>r.price>0&&r.prev>0&&Math.abs(r.price/r.prev-1)<=0.5);
+    return{code:st.code,name:st.name,market:st.market,industry:ind[st.code]||"",price,prev,open:live?(q.open||st.open):st.open,chg:+(price-prev).toFixed(2),pct:prev?Math.round((price/prev-1)*10000)/100:0,vol:vol||0,amount:price*(vol||0)*1000,live,hi260,maBreak,volRatio};}).filter(r=>r.price>0&&r.prev>0&&Math.abs(r.price/r.prev-1)<=0.5);
   if(rtTabCat==="fiveMin"){rows.forEach(r=>{const h=rtHotScore5(r);r.hotScore=h?.score;r.pct5=h?.pct5;});rows=rows.filter(r=>r.hotScore!=null).sort((a,b)=>b.hotScore-a.hotScore||b.amount-a.amount);}
   else if(rtTabCat==="newHigh")rows=rows.filter(r=>r.hi260>0&&r.price>=r.hi260-.001).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
   else if(rtTabCat==="volRatio")rows=rows.filter(r=>r.volRatio>0).sort((a,b)=>b.volRatio-a.volRatio||b.amount-a.amount);
@@ -2149,10 +2150,14 @@ function rtHotRowsCalc(){
   return rows.slice(0,100);
 }
 function rtSparkHTML(r){
-  const pts=(rtTabStockSeries[r.code]||[]).map(p=>p.price),all=[r.prev,r.price,...pts];
+  if(r.live)rtPushStock(r.code,r.price,r.open);
+  let pts=(rtTabStockSeries[r.code]||[]).slice();
+  if(pts.length<2&&r.open>0&&r.live)pts=[{mins:540,price:r.open},{mins:Math.max(541,realtimeWindow().mins),price:r.price}];
+  if(pts.length<2&&IS_PREVIEW&&!r.live){const endM=Math.max(570,realtimeWindow().mins||600);pts=Array.from({length:19},(_,i)=>{const t=i/18;return{mins:540+(endM-540)*t,price:r.prev+(r.price-r.prev)*t+Math.sin(t*9)*(r.price-r.prev)*.18};});}
+  const all=[r.prev,r.price,...pts.map(p=>p.price)];
   let hi=Math.max(...all),lo=Math.min(...all);const pad=(hi-lo)*.15||r.prev*.01||1;hi+=pad;lo-=pad;
-  const W=150,H=58,Y=v=>4+(hi-v)/((hi-lo)||1)*(H-8),col=r.pct>=0?"#e5484d":"#1ea05a";
-  const line=pts.length>1?pts.map((v,i)=>`${(i/(pts.length-1)*W).toFixed(1)},${Y(v).toFixed(1)}`).join(" "):`0,${Y(r.price)} ${W},${Y(r.price)}`;
+  const W=150,H=58,X=m=>Math.min(W,Math.max(0,(m-540)/270*W)),Y=v=>4+(hi-v)/((hi-lo)||1)*(H-8),col=r.pct>=0?"#e5484d":"#1ea05a";
+  const line=pts.length>1?pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" "):`0,${Y(r.price)} ${X(realtimeWindow().mins||540)},${Y(r.price)}`;
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:58px;display:block"><line x1="0" x2="${W}" y1="${Y(r.prev)}" y2="${Y(r.prev)}" stroke="#6b604a" stroke-dasharray="4 4"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2"/></svg>`;
 }
 function rtHotHTML(){
@@ -2332,6 +2337,17 @@ async function rtIndexQuotes(){
   return indices;
 }
 function rtNowMinsF(){const c=taipeiClock();return c.mins+c.now.getSeconds()/60;}
+/* 預覽654：全部公司共用即時走勢累積（熱股/自選/雷達同一份），開盤價種子起線 */
+function rtPushStock(code,price,open){
+  if(!code||!(price>0))return;
+  const win=realtimeWindow();if(rtTabDate!==win.today){rtTabDate=win.today;rtTabStockSeries={};}
+  const minsF=rtNowMinsF(),arr=rtTabStockSeries[code]||(rtTabStockSeries[code]=[]);
+  if(!arr.length&&open>0&&minsF>542)arr.push({mins:540,price:open});
+  const last=arr[arr.length-1];
+  if(last&&minsF-last.mins<0.12&&last.price===price)return;
+  arr.push({mins:minsF,price});
+  if(arr.length>600)arr.splice(1,arr.length-600);
+}
 function rtTabPushSeries(){
   const win=realtimeWindow();if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};rtTabStockSeries={};rtTabSnapshots=[];}
   const minsF=rtNowMinsF();
@@ -2345,8 +2361,7 @@ function rtTabPushSeries(){
     const prices={},vols={};for(const code in rtTabQuotes){const q=rtTabQuotes[code];if(q?.date===win.today&&q.close>0){prices[code]=q.close;vols[code]=q.volume?Math.round(q.volume/1000):0;}}
     if(Object.keys(prices).length){rtTabSnapshots.push({t:Date.now(),prices,vols});rtTabSnapshots=rtTabSnapshots.filter(sn=>Date.now()-sn.t<=130*60000);}
   }
-  for(const r of rtHotRows()){if(!r.live)continue;const arr=rtTabStockSeries[r.code]||(rtTabStockSeries[r.code]=[]),last=arr[arr.length-1];
-    if(!last||win.mins-last.mins>=1||last.price!==r.price)arr.push({mins:win.mins,price:r.price});}
+  for(const code in rtTabQuotes){const q=rtTabQuotes[code];if(q?.date===win.today)rtPushStock(code,q.close,q.open);}
   rtSaveSeries();
 }
 async function fetchIntradayTab(force){
@@ -2363,7 +2378,8 @@ async function fetchIntradayTab(force){
         for(let i=0;i<reqs.length;i++){ if(currentTab!=="intraday")return; // 離開分頁即停掃描
           try{const part=await rtTwStocks(reqs[i].split("|"),true);
             Object.assign(rtTabQuotes,part);
-            if(Object.values(part).some(q=>q.date===win.today))ok++;}catch(e){}
+            for(const code in part){const q=part[code];if(q?.date===win.today)rtPushStock(code,q.close,q.open);}
+            if(Object.values(part).some(q=>q.date===win.today)){ok++;updateIntradayTabDOM();}}catch(e){}
           if(i<reqs.length-1)await new Promise(r=>setTimeout(r,1200));
         }
         if(ok)rtTabScanAt=Date.now();else throw new Error("全市場掃描失敗");})());
@@ -5912,14 +5928,17 @@ function loadSparks(onlyCode){
     if(onlyCode && el.dataset.spark!==onlyCode) return;
     const st=SCREEN?.stocks.find(x=>x.code===el.dataset.spark);
     if(intraday||IS_PREVIEW){
-      const prev=st?.prev||st?.close,price=st?.close;
+      const rq=(typeof REALTIME!=="undefined"&&REALTIME[el.dataset.spark])||rtTabQuotes[el.dataset.spark];
+      const prev=rq?.prev_close||st?.prev||st?.close,price=rq?.close||st?.close;
       if(prev>0&&price>0){
-        let pts=watchIntradaySeries[el.dataset.spark]||(watchIntradaySeries[el.dataset.spark]=[]);
-        if(intraday){const last=pts[pts.length-1];if(!last||win.mins-last.mins>=1||last.price!==price)pts.push({mins:win.mins,price});}
-        else if(!pts.length){const kk=(st?.k||[]).slice(-19);pts=kk.map((r,i)=>({mins:540+i*15,price:r[3]}));pts.push({mins:810,price});watchIntradaySeries[el.dataset.spark]=pts;}
+        if(intraday&&rq)rtPushStock(el.dataset.spark,price,rq.open||st?.open);
+        let pts=(rtTabStockSeries[el.dataset.spark]||[]).slice();
+        if(!intraday&&pts.length<2){const kk=(st?.k||[]).slice(-19);pts=kk.map((r,i)=>({mins:540+i*15,price:r[3]}));pts.push({mins:810,price});}
+        if(intraday&&pts.length<2&&(rq?.open||st?.open)>0)pts=[{mins:540,price:rq?.open||st.open},{mins:Math.max(541,win.mins),price}];
         const vals=[prev,...pts.map(p=>p.price)];let hi=Math.max(...vals),lo=Math.min(...vals);const pad=(hi-lo)*.15||prev*.01||1;hi+=pad;lo-=pad;
         const W=120,H=64,Y=v=>4+(hi-v)/((hi-lo)||1)*(H-8),col=price>=prev?"#e5484d":"#1ea05a";
-        const line=pts.length>1?pts.map((p,i)=>`${(i/(pts.length-1)*W).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" "):`0,${Y(price)} ${W},${Y(price)}`;
+        const X=m=>Math.min(W,Math.max(0,(m-540)/270*W));
+        const line=pts.length>1?pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" "):`0,${Y(price)} ${X(win.mins||540)},${Y(price)}`;
         el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:56px;display:block;background:#0a0a0a;border:1px solid rgba(201,168,106,.55);border-radius:6px"><line x1="0" x2="${W}" y1="${Y(prev)}" y2="${Y(prev)}" stroke="#6b604a" stroke-dasharray="4 4"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2"/></svg>`;
         return;
       }
