@@ -2047,8 +2047,8 @@ function rtParseHist(d,today,sess,nowMins,minPts){
     const tp=rtTaipeiParts(d.t[i]),price=Number(d.c?.[i]);
     if(!tp||!(price>0))continue;
     let mins=tp.mins;
-    if(sess[1]>1440){ /* 預覽683：夜盤跨午夜，前一日晚間＋今日凌晨(分鐘+1440)同一段 */
-      if(tp.date===_prevDate&&mins>=sess[0]){}
+    if(sess[1]>1440){ /* 預覽686：夜盤15:00-隔天5:00，今晚與昨晚都收，凌晨分鐘+1440 */
+      if(mins>=sess[0]&&(tp.date===today||tp.date===_prevDate)){}
       else if(tp.date===today&&mins<300)mins+=1440;
       else continue;
     }else if(tp.date!==today)continue;
@@ -2175,9 +2175,16 @@ function rtTabChartHTML(){
   const x0=is30?540:sess[0],x1=is30?810:sess[1];
   const X=m=>padL+(Math.min(x1,Math.max(x0,m))-x0)/((x1-x0)||1)*(W-padL-padR),Y=v=>top+(hi+pad-v)/((hi-lo+pad*2)||1)*ph;
   const line=pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ");
-  const _deltas0=pts.map((p,i)=>p.volInc!=null?p.volInc:(i?Math.max(0,(p.cumVol??p.vol??0)-(pts[i-1].cumVol??pts[i-1].vol??0)):0));
-  let _cv=0,_cpv=0,_as=0;const avg=pts.map((p,i)=>{_cv+=_deltas0[i]||0;_cpv+=p.price*(_deltas0[i]||0);_as+=p.price;
-    const a=p.avg>0?p.avg:(_cv>0?_cpv/_cv:_as/(i+1));return X(p.mins).toFixed(1)+","+Y(a).toFixed(1);}).join(" "); /* 預覽682：白線加權均價，不再簡單平均、尾段不直下 */
+  /* 預覽686：白線全部重算，不用存下來的舊均價（舊均價=價格會蓋住白線）；
+     量異常大（尾端即時點量跳）封頂，尾端不直下；補齊分鐘不重複計入簡單平均 */
+  const _deltas0=pts.map((p,i)=>p.volInc!=null?Math.max(0,p.volInc):(i?Math.max(0,(p.cumVol??p.vol??0)-(pts[i-1].cumVol??pts[i-1].vol??0)):0));
+  const _pos=_deltas0.filter(v=>v>0).sort((a,b)=>a-b),_med=_pos.length?_pos[Math.floor(_pos.length/2)]:0,_cap=_med>0?_med*20:Infinity;
+  let _cv=0,_cpv=0,_as=0,_an=0,_lastA=null;
+  const avg=pts.map((p,i)=>{const dv=Math.min(_deltas0[i]||0,_cap);
+    if(p.filled&&_lastA!=null)return X(p.mins).toFixed(1)+","+Y(_lastA).toFixed(1);
+    _cv+=dv;_cpv+=p.price*dv;_as+=p.price;_an++;
+    const a=_cv>0?_cpv/_cv:_as/_an;_lastA=a;
+    return X(p.mins).toFixed(1)+","+Y(a).toFixed(1);}).join(" ");
   const col=pct>=0?"#e5484d":"#1ea05a",fill=pct>=0?"rgba(229,72,77,.16)":"rgba(30,160,90,.16)";
   const deltas=pts.map((p,i)=>i?Math.max(0,(p.vol||0)-(pts[i-1].vol||0)):0),_ds=deltas.filter(v=>v>0).sort((a,b)=>a-b),mx=Math.max(_ds[Math.floor(_ds.length*.95)]||1,1); /* 預覽666：量柱上限取95百分位，單點異常量不壓扁前面全部量柱 */
   const bars=deltas.map((v,i)=>{if(!v)return"";const h=Math.min(volH,Math.max(1,v/mx*volH));
@@ -2190,7 +2197,7 @@ function rtTabChartHTML(){
   return head+`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;background:#080604;border:1px solid #2a2416;border-radius:8px">${grid}
     <polygon points="${line} ${X(pts[pts.length-1].mins)},${Y(effPrev)} ${X(pts[0].mins)},${Y(effPrev)}" fill="${fill}"/>
     <line x1="${padL}" x2="${W-padR}" y1="${Y(effPrev)}" y2="${Y(effPrev)}" stroke="#8a7a55" stroke-dasharray="5 4"/>
-    <polyline points="${avg}" fill="none" stroke="#e8e2d2" stroke-width="1.6"/>
+    <polyline points="${avg}" fill="none" stroke="#ffffff" stroke-width="2"/>
     <polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.4"/>${bars}
     ${is30?"":ptLabel(hiPt,-7,"#ff5a5f")+ptLabel(loPt,17,"#2fbf71")}
     <text x="${W-padR+5}" y="${Y(rawHi)+5}" fill="#ff5a5f" font-size="15">${Number(rawHi).toLocaleString("en-US",{maximumFractionDigits:2})}</text>
@@ -2557,7 +2564,8 @@ function rtTabPushSeries(){
     const mF=(k==="tx"&&minsF<300)?minsF+1440:minsF; /* 預覽683：夜盤跨午夜即時點接在後面 */
     if(last&&mF-last.mins<0.12&&last.price===d.close)continue;
     const vol=d.vol||last?.vol||0,dv=last?Math.max(0,vol-(last.vol||0)):0;
-    const avg=last?(dv>0?(last.avg*(last.cumVol||0)+d.close*dv)/((last.cumVol||0)+dv):(last.avg*last.n+d.close)/(last.n+1)):d.close;
+    const _la=last?.avg>0?last.avg:d.close;
+    const avg=last?(dv>0&&dv<=(last.cumVol||0)?(_la*(last.cumVol||0)+d.close*dv)/((last.cumVol||0)+dv):_la):d.close; /* 預覽686：量異常不拉均價到現價 */
     arr.push({mins:mF,price:d.close,vol,avg,cumVol:(last?.cumVol||0)+dv,n:(last?.n||0)+1});}
   const lastSnap=rtTabSnapshots[rtTabSnapshots.length-1];
   if(Object.keys(rtTabQuotes).length&&(!lastSnap||Date.now()-lastSnap.t>=50000)){
