@@ -2028,10 +2028,7 @@ function rtTabChartHTML(){
     pts=Array.from({length:n},(_,i)=>{const t=i/(n-1),price=basePrev+(baseClose-basePrev)*t+Math.sin(t*9)*(baseClose-basePrev)*.18;
       cum+=800+700*Math.abs(Math.sin(i*1.7));
       return{mins:Math.round(sess[0]+(endM-sess[0])*t),price:+price.toFixed(2),avg:+(basePrev+(price-basePrev)*.55).toFixed(2),vol:Math.round(cum)};});}
-  let volText="";
-  if(d.live&&win.mins>=540){const frac=Math.min(1,Math.max(.03,(win.mins-540)/270));
-    const cur=rtTabIndex==="taiex"?d.amountYi:d.vol,prev=rtTabIndex==="taiex"?d.prevAmountYi:d.prevVol;
-    if(cur>0&&prev>0){const est=(cur/frac/prev-1)*100;volText=`<span class="${est>=0?"up":"down"}" style="font-weight:800">預估今日量${est>=0?"增":"縮"}${Math.abs(est).toFixed(1)}%</span>`;}}
+  let volText=""; /* 預覽650：量增隱藏，cur為昨量/昨額非盤中量，除開盤比例會爆2575% */
   const head=`<div class="rt-tab-head" style="margin-bottom:2px"><b style="font-size:15px">${d.name}</b>${chartLabel?`<span class="meta">${chartLabel}</span>`:""}${volText}<span style="flex:1"></span><button type="button" data-rt-kpage style="background:#17130d;border:1px solid #c9a86a;color:#e8d5a8;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:800">K線</button></div>`;
   if(d.close==null&&pts.length<2&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無小那斯達克資料<br><span class="meta">Worker更新後顯示延遲10分鐘報價，不補假資料。</span></div>`;
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">尚無今日盤中走勢<br><span class="meta">盤中打開此分頁後，每10秒累積畫線；不補假資料。</span></div>`;
@@ -2184,15 +2181,13 @@ async function fetchRtJk(){
   
   try{const j=await rtWorkerJSON("jk=1");if(j?.jk&&Object.keys(j.jk).length){
     rtJkData=j.jk;rtJkAt=j.jk.kospi?.time?.slice(0,5)||"";
-    for(const k in j.jk){const arr=rtTabSeries[k]||(rtTabSeries[k]=[]),last=arr[arr.length-1];
-      if(!last||mins-last.mins>=1||last.price!==j.jk[k].close)arr.push({mins,price:j.jk[k].close,avg:j.jk[k].close,vol:0});}
-    rtSaveSeries();
+    rtTabPushSeries();
     updateIntradayTabDOM();
   }}catch(e){/* 保留上次 */}
 }
 function startRtJkPolling(){
   if(rtJkTimer)return;fetchRtJk();
-  rtJkTimer=setInterval(()=>{if(currentTab!=="intraday"){clearInterval(rtJkTimer);rtJkTimer=null;return;}fetchRtJk();},60000);
+  rtJkTimer=setInterval(()=>{if(currentTab!=="intraday"){clearInterval(rtJkTimer);rtJkTimer=null;return;}fetchRtJk();},30000);
 }
 
 let rtForeignDetail=null,rtForeignPeriod="day";
@@ -2253,13 +2248,15 @@ async function rtWorkerJSON(qs){
   try{const r=await fetch(REALTIME_WORKER_URL+"/?"+qs+"&t="+Date.now(),{cache:"no-store",signal:ctrl.signal,headers:rtAuthHeaders()});
     if(!r.ok)throw new Error("Worker HTTP "+r.status);return await r.json();}finally{clearTimeout(to);}
 }
+function rtNowMinsF(){const c=taipeiClock();return c.mins+c.now.getSeconds()/60;}
 function rtTabPushSeries(){
   const win=realtimeWindow();if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};rtTabStockSeries={};rtTabSnapshots=[];}
-  for(const k of["taiex","otc","tx","nq"]){const d=rtTabIndexData(k);if(!d?.live)continue;const arr=rtTabSeries[k],last=arr[arr.length-1];
-    if(last&&win.mins-last.mins<1&&last.price===d.close)continue;
+  const minsF=rtNowMinsF();
+  for(const k of["taiex","otc","tx","nq","ym","es","nikkei","kospi","sse","szse","hsi"]){const d=rtTabIndexData(k);if(!d?.live||!(d.close>0))continue;const arr=rtTabSeries[k],last=arr[arr.length-1];
+    if(last&&minsF-last.mins<0.12&&last.price===d.close)continue;
     const vol=d.vol||last?.vol||0,dv=last?Math.max(0,vol-(last.vol||0)):0;
     const avg=last?(dv>0?(last.avg*(last.cumVol||0)+d.close*dv)/((last.cumVol||0)+dv):(last.avg*last.n+d.close)/(last.n+1)):d.close;
-    arr.push({mins:win.mins,price:d.close,vol,avg,cumVol:(last?.cumVol||0)+dv,n:(last?.n||0)+1});}
+    arr.push({mins:minsF,price:d.close,vol,avg,cumVol:(last?.cumVol||0)+dv,n:(last?.n||0)+1});}
   const lastSnap=rtTabSnapshots[rtTabSnapshots.length-1];
   if(Object.keys(rtTabQuotes).length&&(!lastSnap||Date.now()-lastSnap.t>=50000)){
     const prices={},vols={};for(const code in rtTabQuotes){const q=rtTabQuotes[code];if(q?.date===win.today&&q.close>0){prices[code]=q.close;vols[code]=q.volume?Math.round(q.volume/1000):0;}}
@@ -2275,7 +2272,7 @@ async function fetchIntradayTab(force){
   rtTabBusy=true;
   try{
     const needScan=(win.mode==="intraday"&&(force||Date.now()-rtTabScanAt>=120000||!Object.keys(rtTabQuotes).length))||(win.mode==="gap"&&!Object.keys(rtTabQuotes).length);
-    const jobs=[rtWorkerJSON("index=1").then(d=>{rtTabIndexQuotes=d.indices||{};}).catch(e=>{rtTabError="指數即時查詢失敗，已保留盤後資料";})];
+    const jobs=[rtWorkerJSON("index=1").then(d=>{rtTabIndexQuotes=d.indices||{};rtTabPushSeries();updateIntradayTabDOM();}).catch(e=>{rtTabError="指數即時查詢失敗，已保留盤後資料";})];
     if(needScan){
       const stocks=(SCREEN?.stocks||[]).filter(x=>x.market==="上市"||x.market==="上櫃");
       const reqs=[];for(let i=0;i<stocks.length;i+=80)reqs.push(stocks.slice(i,i+80).map(x=>(x.market==="上櫃"?"otc_":"tse_")+x.code+".tw").join("|"));
