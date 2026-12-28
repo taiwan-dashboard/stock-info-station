@@ -2267,6 +2267,13 @@ function rtHotRowsCalc(){
   else rows=rows.filter(r=>r.price<rtLimitPrice(r.prev,true)-.001).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
   return rows.slice(0,100);
 }
+function rtSparkPts(pts){ // 預覽661：小圖降採樣至多約120點，100列重繪不卡
+  if(!pts||pts.length<=120)return pts||[];
+  const step=Math.ceil(pts.length/120),out=[];
+  for(let i=0;i<pts.length;i+=step)out.push(pts[i]);
+  if(out[out.length-1]!==pts[pts.length-1])out.push(pts[pts.length-1]);
+  return out;
+}
 function rtSparkHTML(r){
   if(r.live){rtPushStock(r.code,r.price,r.open); if(typeof rtQueueSparkHist==="function")rtQueueSparkHist(r.code);}
   const _hist=(typeof RT_INTRADAY!=="undefined"&&RT_INTRADAY[r.code]?.date===realtimeWindow().today)?RT_INTRADAY[r.code].pts:[];
@@ -2276,7 +2283,7 @@ function rtSparkHTML(r){
   const all=[r.prev,r.price,...pts.map(p=>p.price)];
   let hi=Math.max(...all),lo=Math.min(...all);const pad=(hi-lo)*.15||r.prev*.01||1;hi+=pad;lo-=pad;
   const W=150,H=58,X=m=>Math.min(W,Math.max(0,(m-540)/270*W)),Y=v=>4+(hi-v)/((hi-lo)||1)*(H-8),col=r.pct>=0?"#e5484d":"#1ea05a";
-  const line=pts.length>1?pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" "):`0,${Y(r.price)} ${X(realtimeWindow().mins||540)},${Y(r.price)}`;
+  const line=pts.length>1?rtSparkPts(pts).map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" "):`0,${Y(r.price)} ${X(realtimeWindow().mins||540)},${Y(r.price)}`;
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:58px;display:block"><line x1="0" x2="${W}" y1="${Y(r.prev)}" y2="${Y(r.prev)}" stroke="#6b604a" stroke-dasharray="4 4"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2"/></svg>`;
 }
 function rtHotHTML(){
@@ -2287,7 +2294,7 @@ function rtHotHTML(){
     <div class="rt-hot-price ${c}"><span class="${limitCls(r.pct,r.market).trim()}">${fmt(r.price)}</span></div><div class="rt-hot-chg ${rtTabCat==="fiveMin"?cls(r.pct5):c}">${rtTabCat==="volRatio"?`${r.volRatio}倍<br><span style="font-size:12px">日 ${r.pct>0?"+":""}${r.pct}%</span>`:rtTabCat==="fiveMin"?`${r.hotScore}分<br><span style="font-size:12px">5分 ${r.pct5>0?"+":""}${r.pct5}%</span>`:`${r.chg>0?"▲ +":r.chg<0?"▼ ":""}${r.chg}<br>${r.pct>0?"+":""}${r.pct}%`}</div><div>${rtSparkHTML(r)}</div></div>`;}).join("");
   return `<div class="rt-tab-head"><b>熱股排行</b><span style="flex:1"></span><span class="meta">${live?"盤中 "+esc(rtTabAt||""):"盤後 "+esc(String(SCREEN?.meta?.date||"").slice(5).replace("-","/"))}</span></div>
     <div class="rt-tab-cats">${cats}</div><div class="rt-hot-row" style="padding:4px 2px;color:#9a8f74;font-size:13.5px;font-weight:600"><div></div><div>公司</div><div style="text-align:right">股價</div><div style="text-align:right">${rtTabCat==="fiveMin"?"分數":rtTabCat==="volRatio"?"量比":"%"}</div><div style="text-align:right">即時走勢</div></div>${body||`<div class="empty">${rtTabCat==="fiveMin"?"累積中，盤中停留約5分鐘後顯示":"目前沒有符合的股票"}</div>`}${rtTabCat==="fiveMin"&&IS_PREVIEW&&!live?`<div class="meta">預覽示意：分數以當日漲跌推估，正式版盤中累積後為真實評分。</div>`:""}
-    <div class="meta">上市櫃1,988家；盤中停留此頁每2分鐘全掃、前100名顯示，離開即停止。右邊小線從打開分頁後累積。</div>`;
+    <div class="meta">上市櫃1,988家；盤中停留此頁每2分鐘全掃、前100名顯示，離開即停止。右邊小線開頁自動補今日分時（全部100名），無成交股為平線。</div>`;
 }
 
 let rtJkData=null,rtJkSeries={},rtJkTimer=null,rtJkAt="";
@@ -3503,31 +3510,42 @@ function rtEstVolText(st){
 }
 /* 預覽656：今日分時歷史補齊——鉅亨charting 1分K（實測上市/上櫃/ETF/指數、CORS放行*），
    開頁即有9:00到現在完整走勢，不再只剩開盤種子到現價的直線；每60秒重抓一次 */
-const RT_INTRADAY={}; // code->{date,pts,at,loading}
-async function rtFetchIntraday(code,today){
+const RT_INTRADAY={}; // code->{date,pts,at,loading,nextAt}
+let _rtHotDomTimer=null;
+function rtScheduleHotDom(){ // 預覽661：100檔分時陸續回來時合併重繪，不每檔整表重畫卡住佇列
+  if(_rtHotDomTimer)return;
+  _rtHotDomTimer=setTimeout(()=>{_rtHotDomTimer=null;if(typeof updateIntradayTabDOM==="function")updateIntradayTabDOM();},700);
+}
+async function rtFetchIntraday(code,today,fresh60){
   const cur=RT_INTRADAY[code];
-  if(cur&&cur.date===today&&(cur.loading||Date.now()-cur.at<60000))return;
-  RT_INTRADAY[code]={date:today,pts:cur?.date===today?cur.pts:[],at:Date.now(),loading:true};
+  if(cur&&cur.date===today&&(cur.loading||Date.now()<Math.min(cur.nextAt||cur.at+60000,fresh60?cur.at+60000:Infinity)))return;
+  RT_INTRADAY[code]={date:today,pts:cur?.date===today?cur.pts:[],at:Date.now(),loading:true,nextAt:Date.now()+60000};
   try{
     const now=Math.floor(Date.now()/1000),ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
     const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol=TWS:"+encodeURIComponent(code)+":STOCK&from="+(now-172800)+"&to="+now,{cache:"no-store",signal:ctrl.signal});
     clearTimeout(to);
     if(!r.ok)throw new Error("HTTP "+r.status);
-    const pts=rtParseHist((await r.json())?.data,today,[540,810],rtNowMinsF(),2);
-    if(pts.length>=2)RT_INTRADAY[code]={date:today,pts,at:Date.now(),loading:false};
-    else RT_INTRADAY[code]={date:today,pts:cur?.date===today?cur.pts:[],at:Date.now()-50000,loading:false}; // 不足10秒重試，不用報價湊圖
-  }catch(e){ if(RT_INTRADAY[code]){RT_INTRADAY[code].loading=false;RT_INTRADAY[code].at=Date.now()-50000;} }
+    const pts=rtParseHist((await r.json())?.data,today,[540,810],rtNowMinsF(),1);
+    /* 預覽661：無成交/極少成交股今日分時本來就0~1筆（如6965量1張、1525/9110無成交），
+       接受並記下，5分鐘內不重抓；舊版丟棄後每10秒重抓塞住佇列，熱股後段排不到。
+       有分時者尾段由即時累積接續，5分鐘後才重抓校正。 */
+    if(pts.length>=1)RT_INTRADAY[code]={date:today,pts,at:Date.now(),loading:false,nextAt:Date.now()+300000};
+    else RT_INTRADAY[code]={date:today,pts:cur?.date===today?cur.pts:[],at:Date.now(),loading:false,nextAt:Date.now()+300000};
+  }catch(e){ if(RT_INTRADAY[code]){RT_INTRADAY[code].loading=false;RT_INTRADAY[code].nextAt=Date.now()+30000;} }
   if(typeof rtRefreshVisible==="function")rtRefreshVisible();
-  if(typeof updateIntradayTabDOM==="function")updateIntradayTabDOM();
+  rtScheduleHotDom();
   if(typeof loadSparks==="function")loadSparks(code);
 }
-/* 預覽659：熱股/自選小圖分時歷史排隊補齊（同時4檔，避免100檔一起打爆來源），全部公司共用快取 */
+/* 預覽661：熱股100/自選/雷達(至200)全部小圖分時補齊——同時10檔（實測12檔並行約2秒全回）、
+   還沒分時的優先、已有分時的校正重抓排後面，全部公司共用快取 */
 const _rtSparkQueue=[];let _rtSparkActive=0;
 function rtQueueSparkHist(code){
   const today=taipeiClock().today,cur=RT_INTRADAY[code];
-  if(!code||(cur&&cur.date===today&&(cur.loading||Date.now()-cur.at<60000))||_rtSparkQueue.includes(code))return;
-  _rtSparkQueue.push(code);
-  const pump=()=>{ while(_rtSparkActive<4&&_rtSparkQueue.length){const c=_rtSparkQueue.shift();_rtSparkActive++;
+  if(!code||(cur&&cur.date===today&&(cur.loading||Date.now()<(cur.nextAt||cur.at+60000)))||_rtSparkQueue.some(x=>x.code===code))return;
+  const fresh=!(cur&&cur.date===today&&cur.pts&&cur.pts.length);
+  if(fresh){const i=_rtSparkQueue.findIndex(x=>!x.fresh); if(i<0)_rtSparkQueue.push({code,fresh}); else _rtSparkQueue.splice(i,0,{code,fresh});}
+  else _rtSparkQueue.push({code,fresh});
+  const pump=()=>{ while(_rtSparkActive<10&&_rtSparkQueue.length){const c=_rtSparkQueue.shift().code;_rtSparkActive++;
     Promise.resolve(rtFetchIntraday(c,today)).finally(()=>{_rtSparkActive--;pump();});} };
   pump();
 }
@@ -3539,7 +3557,7 @@ function rtStockIntradayHTML(st){
   const demo=IS_PREVIEW&&!live;
   let pts=[];
   if(live){ /* 預覽655：合併全市場掃描/自選共用累積＋個股頁累積，開頁就有線，不只剩一根直線 */
-    rtFetchIntraday(st.code,today); // 預覽656：背景補今日分時歷史
+    rtFetchIntraday(st.code,today,true); // 預覽656：背景補今日分時歷史，個股頁60秒校正
     const hist=(RT_INTRADAY[st.code]?.date===today?RT_INTRADAY[st.code].pts:[]);
     const shared=(typeof rtTabStockSeries!=="undefined"&&rtTabStockSeries[st.code])||[];
     const merged=[...hist,...shared.map(x=>({mins:x.mins,price:x.price,vol:0})),...((rtStockState&&rtStockState.points)||[])];
@@ -6046,7 +6064,7 @@ function loadSparks(onlyCode){
         const vals=[prev,...pts.map(p=>p.price)];let hi=Math.max(...vals),lo=Math.min(...vals);const pad=(hi-lo)*.15||prev*.01||1;hi+=pad;lo-=pad;
         const W=120,H=64,Y=v=>4+(hi-v)/((hi-lo)||1)*(H-8),col=price>=prev?"#e5484d":"#1ea05a";
         const X=m=>Math.min(W,Math.max(0,(m-540)/270*W));
-        const line=pts.length>1?pts.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" "):`0,${Y(price)} ${X(win.mins||540)},${Y(price)}`;
+        const line=pts.length>1?rtSparkPts(pts).map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" "):`0,${Y(price)} ${X(win.mins||540)},${Y(price)}`;
         el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:56px;display:block;background:#0a0a0a;border:1px solid rgba(201,168,106,.55);border-radius:6px"><line x1="0" x2="${W}" y1="${Y(prev)}" y2="${Y(prev)}" stroke="#6b604a" stroke-dasharray="4 4"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2"/></svg>`;
         return;
       }
