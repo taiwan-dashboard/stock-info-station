@@ -1281,7 +1281,7 @@ const REALTIME_WORKER_URL = "https://stock-dna-quote.grmprmp.workers.dev";
 function rtAuthHeaders(){ try{ const t=localStorage.getItem("stockdna-token"); return t?{Authorization:"Bearer "+t}:{}; }catch(e){ return {}; } } // 預覽647：token由Worker驗證密碼後發給
 let REALTIME = {};            // code -> Worker 今日即時價
 let REALTIME_MODE = "close";  // intraday 綠／gap 橘／close 藍
-let REALTIME_AT = null, REALTIME_ERROR = null, downgradedDate = null; // 休市降級只記當天，隔天自動重置
+let REALTIME_AT = null, REALTIME_ERROR = null, downgradedDate = null, downgradedUntil = 0; // 預覽651：降級只停2分鐘重試，不鎖整天
 let REALTIME_CONFIRMED_DATE = null; // 預覽545：確認今日報價後才顯示盤中
 let autoRealtime = true, realtimeTimer = null, _rtBusy = false;
 let lastRtFetchAt = 0, gapFetchDate = null; // 空窗期每天只自動抓一次
@@ -1293,7 +1293,7 @@ function rtFlashClass(code){
   const f = REALTIME_FLASH[code];
   return (f && Date.now()-f.at < 1000) ? " rt-flash-"+f.dir : "";
 }
-function rtDowngraded(today){ return downgradedDate !== null && downgradedDate === today; }
+function rtDowngraded(today){ return downgradedDate === today && Date.now() < downgradedUntil; }
 function rtFlashEl(el, code){ // 只加/移除閃爍 class，保留原本顏色與字體 class；同向連續可重播
   if(!el) return;
   el.classList.remove("rt-flash-up","rt-flash-down");
@@ -1447,13 +1447,18 @@ async function refreshRealtime(force){
   if(!known.length && !unknown.length){ REALTIME_ERROR=null; renderDataStatus(); return; }
   // ex_ch 優先分批（已知市場每80檔一批循序送出、不併發突波）；未知市場 codes 每40檔
   const reqs = [];
-  for(let i=0;i<known.length;i+=80) reqs.push("ex_ch="+encodeURIComponent(known.slice(i,i+80).join("|")));
+  for(let i=0;i<known.length;i+=80){const part=known.slice(i,i+80);reqs.push(async()=>({stocks:await rtTwStocks(part,false)}));}
   for(let i=0;i<unknown.length;i+=40) reqs.push("codes="+encodeURIComponent(unknown.slice(i,i+40).join(",")));
   _rtBusy = true; lastRtFetchAt = Date.now();
   if(win.mode==="gap") gapFetchDate = win.today; // 不論成功失敗，自動只抓這一次（手動可再抓）
   try{
     const settled = [];
     for(const qs of reqs){ // 循序送出，避免併發突波
+      if(typeof qs==="function"){ // 預覽651：已知市場走Worker+直連MIS備援
+        try{ settled.push({status:"fulfilled", value: await qs()}); }
+        catch(err){ settled.push({status:"rejected", reason: err}); }
+        continue;
+      }
       const ctrl = new AbortController(); const to = setTimeout(()=>ctrl.abort(), 6000);
       try{
         const res = await fetch(REALTIME_WORKER_URL+"/?"+qs+"&t="+Date.now(),
@@ -1478,8 +1483,8 @@ async function refreshRealtime(force){
       }
       rtNonTodayStreak++;
       if(rtNonTodayStreak < 3){ REALTIME_ERROR = "即時源日期非今日，確認中（"+rtNonTodayStreak+"/3）"; renderDataStatus(); return; }
-      downgradedDate = win.today; REALTIME_MODE = "close"; REALTIME_CONFIRMED_DATE = null;
-      REALTIME_ERROR = "即時源日期為 "+(rows[0].date||"--")+" 非今日（休市或未開盤），已降級盤後模式";
+      downgradedDate = win.today; downgradedUntil = Date.now()+120000; REALTIME_MODE = "close"; REALTIME_CONFIRMED_DATE = null;
+      REALTIME_ERROR = "即時源日期為 "+(rows[0].date||"--")+" 非今日，2分鐘後自動重試";
       renderDataStatus(); return;
     }
     const applied = applyRealtime(data.stocks, win.today);
@@ -2248,6 +2253,54 @@ async function rtWorkerJSON(qs){
   try{const r=await fetch(REALTIME_WORKER_URL+"/?"+qs+"&t="+Date.now(),{cache:"no-store",signal:ctrl.signal,headers:rtAuthHeaders()});
     if(!r.ok)throw new Error("Worker HTTP "+r.status);return await r.json();}finally{clearTimeout(to);}
 }
+/* 預覽651：台股即時備援。Worker抓證交所MIS被擋/回舊日期時，改手機直連MIS（使用者台灣IP）；
+   台指期(鉅亨)/小那/日韓(Yahoo)不受影響，所以只有加權櫃買公司停舊價。 */
+function rtMisParse(item,today){
+  const code=(item.c||"").trim().toUpperCase();if(!code)return null;
+  const pos=v=>{const n=Number(String(v??"").replace(/,/g,""));return Number.isFinite(n)&&n>0?n:null;};
+  const book=v=>pos(String(v||"").split("_")[0]);
+  const prev=pos(item.y),price=pos(item.z)??book(item.b)??book(item.a)??prev;
+  if(price===null)return null;
+  const raw=String(item.d||""),date=raw.length===8?raw.slice(0,4)+"-"+raw.slice(4,6)+"-"+raw.slice(6,8):raw;
+  const lots=Number(String(item.v??item.m??"").replace(/,/g,""));
+  return[code,{name:(item.n||"").trim(),market:item.ex==="otc"?"TPEx":"TWSE",close:price,prev_close:prev,
+    change:prev!==null?Number((price-prev).toFixed(2)):null,open:pos(item.o),high:pos(item.h),low:pos(item.l),
+    volume:Number.isFinite(lots)?Math.round(lots*1000):0,date,time:item.t||"",is_today:date===today,source:"twse-mis-direct"}];
+}
+async function rtMisDirect(exChArr){
+  const today=realtimeWindow().today,stocks={};
+  for(let i=0;i<exChArr.length;i+=80){
+    const part=exChArr.slice(i,i+80),ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
+    try{
+      const r=await fetch("https://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&ex_ch="+encodeURIComponent(part.join("|"))+"&_="+Date.now(),
+        {cache:"no-store",signal:ctrl.signal});
+      if(!r.ok)continue;
+      const d=await r.json();
+      for(const item of (Array.isArray(d.msgArray)?d.msgArray:[])){const kv=rtMisParse(item,today);if(kv)stocks[kv[0]]=kv[1];}
+    }catch(e){}finally{clearTimeout(to);}
+  }
+  return stocks;
+}
+async function rtTwStocks(exChArr,scan){
+  const today=realtimeWindow().today;let stocks={};
+  try{const d=await rtWorkerJSON((scan?"scan=1&":"")+"ex_ch="+encodeURIComponent(exChArr.join("|")));stocks=d.stocks||{};}catch(e){}
+  if(!Object.values(stocks).some(q=>q.date===today)){
+    const direct=await rtMisDirect(exChArr);
+    if(Object.values(direct).some(q=>q.date===today))stocks={...stocks,...direct};
+  }
+  return stocks;
+}
+async function rtIndexQuotes(){
+  const today=realtimeWindow().today;let indices={};
+  try{const d=await rtWorkerJSON("index=1");indices=d.indices||{};}catch(e){}
+  const twOk=["taiex","otc"].every(k=>indices[k]?.date===today);
+  if(!twOk){
+    const direct=await rtMisDirect(["tse_t00.tw","otc_o00.tw"]);
+    if(direct.T00?.date===today)indices.taiex=direct.T00;
+    if(direct.O00?.date===today)indices.otc=direct.O00;
+  }
+  return indices;
+}
 function rtNowMinsF(){const c=taipeiClock();return c.mins+c.now.getSeconds()/60;}
 function rtTabPushSeries(){
   const win=realtimeWindow();if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};rtTabStockSeries={};rtTabSnapshots=[];}
@@ -2272,26 +2325,27 @@ async function fetchIntradayTab(force){
   rtTabBusy=true;
   try{
     const needScan=(win.mode==="intraday"&&(force||Date.now()-rtTabScanAt>=120000||!Object.keys(rtTabQuotes).length))||(win.mode==="gap"&&!Object.keys(rtTabQuotes).length);
-    const jobs=[rtWorkerJSON("index=1").then(d=>{rtTabIndexQuotes=d.indices||{};rtTabPushSeries();updateIntradayTabDOM();}).catch(e=>{rtTabError="指數即時查詢失敗，已保留盤後資料";})];
+    const jobs=[rtIndexQuotes().then(idx=>{rtTabIndexQuotes=idx;rtTabPushSeries();updateIntradayTabDOM();}).catch(e=>{rtTabError="指數即時查詢失敗，已保留盤後資料";})];
     if(needScan){
       const stocks=(SCREEN?.stocks||[]).filter(x=>x.market==="上市"||x.market==="上櫃");
       const reqs=[];for(let i=0;i<stocks.length;i+=80)reqs.push(stocks.slice(i,i+80).map(x=>(x.market==="上櫃"?"otc_":"tse_")+x.code+".tw").join("|"));
       jobs.push((async()=>{let ok=0;
         for(let i=0;i<reqs.length;i++){ if(currentTab!=="intraday")return; // 離開分頁即停掃描
-          try{const part=await rtWorkerJSON("scan=1&ex_ch="+encodeURIComponent(reqs[i]));
-            Object.assign(rtTabQuotes,part.stocks||{});ok++;}catch(e){}
+          try{const part=await rtTwStocks(reqs[i].split("|"),true);
+            Object.assign(rtTabQuotes,part);
+            if(Object.values(part).some(q=>q.date===win.today))ok++;}catch(e){}
           if(i<reqs.length-1)await new Promise(r=>setTimeout(r,1200));
         }
         if(ok)rtTabScanAt=Date.now();else throw new Error("全市場掃描失敗");})());
     }else if(win.mode==="intraday"||win.mode==="gap"){
       const codes=rtHotRows().map(r=>(r.market==="上櫃"?"otc_":"tse_")+r.code+".tw");
-      if(codes.length)jobs.push(rtWorkerJSON("scan=1&ex_ch="+encodeURIComponent(codes.join("|"))).then(d=>Object.assign(rtTabQuotes,d.stocks||{})));
+      if(codes.length)jobs.push(rtTwStocks(codes,true).then(st=>Object.assign(rtTabQuotes,st)));
     }
     const settled=await Promise.allSettled(jobs);
     if(settled.every(x=>x.status==="rejected"))throw settled[0].reason;
     const rows=Object.values(rtTabQuotes);
     if(rows.length&&!rows.some(q=>q.date===win.today&&q.is_today!==false)){
-      if((win.mode==="intraday"&&win.mins>=545)||win.mode==="gap"){downgradedDate=win.today;REALTIME_CONFIRMED_DATE=null;rtTabError="即時源日期非今日（休市或未開盤），已顯示盤後排行";}
+      if((win.mode==="intraday"&&win.mins>=545)||win.mode==="gap"){downgradedDate=win.today;downgradedUntil=Date.now()+120000;REALTIME_CONFIRMED_DATE=null;rtTabError="即時源日期非今日，2分鐘後自動重試";}
     }else if(rows.some(q=>q.date===win.today&&q.is_today!==false)){REALTIME_CONFIRMED_DATE=win.today;}
     rtTabAt=taipeiClock().now.toLocaleTimeString("zh-TW",{hour12:false});
     rtTabPushSeries();renderDataStatus();updateIntradayTabDOM();
