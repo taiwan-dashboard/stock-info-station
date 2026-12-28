@@ -435,6 +435,8 @@ def yahoo_bars(symbol, rng="5y"):
     rows = []
     for i, t in enumerate(res["timestamp"]):
         o, h, l, c = q["open"][i], q["high"][i], q["low"][i], q["close"][i]
+        if c is None and i == len(res["timestamp"]) - 1:
+            c = (res.get("meta") or {}).get("regularMarketPrice")  # Yahoo最後一根收盤空值，用即時價補
         if None in (o, h, l, c):
             continue
         dt = datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d")
