@@ -2320,10 +2320,10 @@ function rtHotRowsCalc(){
     const volRatio=avg5Vol>0?Math.round(estVol/avg5Vol*100)/100:0;
     const maOk=mas.filter(v=>v!=null);
     const maBreak=mas[2]!=null&&maOk.every(v=>price>v)&&!maOk.every(v=>prev>v);
-    return{code:st.code,name:st.name,market:st.market,industry:ind[st.code]||"",price,prev,open:live?(q.open||st.open):st.open,chg:+(price-prev).toFixed(2),pct:prev?Math.round((price/prev-1)*10000)/100:0,vol:vol||0,amount:price*(vol||0)*1000,live,hi260,maBreak,volRatio};}).filter(r=>r.price>0&&r.prev>0&&Math.abs(r.price/r.prev-1)<=0.5);
+    return{code:st.code,name:st.name,market:st.market,industry:ind[st.code]||"",price,prev,open:live?(q.open||st.open):st.open,chg:+(price-prev).toFixed(2),pct:prev?Math.round((price/prev-1)*10000)/100:0,vol:vol||0,amount:price*(vol||0)*1000,estVol,estAmount:price*estVol*1000,live,hi260,maBreak,volRatio};}).filter(r=>r.price>0&&r.prev>0&&Math.abs(r.price/r.prev-1)<=0.5);
   if(rtTabCat==="fiveMin"){rows.forEach(r=>{const h=rtHotScore5(r);r.hotScore=h?.score;r.pct5=h?.pct5;});rows=rows.filter(r=>r.hotScore!=null).sort((a,b)=>b.hotScore-a.hotScore||b.amount-a.amount);}
   else if(rtTabCat==="newHigh")rows=rows.filter(r=>r.hi260>0&&r.price>=r.hi260-.001).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
-  else if(rtTabCat==="volRatio")rows=rows.filter(r=>r.volRatio>0).sort((a,b)=>b.volRatio-a.volRatio||b.amount-a.amount);
+  else if(rtTabCat==="volRatio")rows=rows.filter(r=>r.volRatio>0&&r.estVol>=1000&&r.estAmount>=50000000).sort((a,b)=>b.volRatio-a.volRatio||b.amount-a.amount); /* 預覽705：出量股篩預估量>=1000張、預估金額>=5000萬 */
   else if(rtTabCat==="maBreak")rows=rows.filter(r=>r.maBreak).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
   else if(rtTabCat==="limitUp")rows=rows.filter(r=>r.price>=rtLimitPrice(r.prev,true)-.001).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
   else rows=rows.filter(r=>r.price<rtLimitPrice(r.prev,true)-.001).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
