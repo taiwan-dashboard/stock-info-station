@@ -1991,7 +1991,7 @@ function rtTabBase(key){
   if(key==="nq")return{name:"小那斯達克",close:null,prev:null,chg:null,date:null};
   if(key==="ym")return{name:"小道瓊",close:null,prev:null,chg:null,date:null};
   if(key==="es")return{name:"小S&P500",close:null,prev:null,chg:null,date:null};
-  if(["nikkei","kospi","sse","szse","hsi"].includes(key)){const g=GLOBAL?.instruments?.find(i=>i.key===key),r=g?.rows||[],l=r[r.length-1],pv=r[r.length-2];
+  if(["nikkei","kospi","sse","szse","hsi"].includes(key)){const g=GLOBAL?.instruments?.find(i=>i.key===key),_m=new Map();(g?.rows||[]).forEach(x=>_m.set(x[0],x));(LEADING?.idxBars?.[key]||[]).forEach(x=>_m.set(x[0],x));const r=[..._m.values()].sort((a,b)=>a[0]<b[0]?-1:1),l=r[r.length-1],pv=r[r.length-2];
     const names={nikkei:"日經指數",kospi:"韓股綜合",sse:"上海綜合",szse:"深圳綜合",hsi:"恆生指數"};
     if(!l)return{name:names[key],close:null,prev:null,chg:null,date:null};
     return{name:names[key],close:l[4],prev:pv?.[4]??l[4],chg:+(l[4]-(pv?.[4]??l[4])).toFixed(2),open:l[1],high:l[2],low:l[3],vol:l[5],prevVol:pv?.[5],date:l[0]};}
@@ -2005,9 +2005,9 @@ function rtTabIndexData(key){
   const b=rtTabBase(key);if(!b)return null;const win=realtimeWindow();
   const jq=rtJkData?.[key];
   // 預覽658/665：海外以報價交易日為準，假日舊報價不標live、不推假今日棒；但有報價就顯示，不變「--」
-  if(jq&&jq.close>0){const _pv=jq.prev_close||(jq.date&&b.date&&jq.date>b.date?b.close:b.prev);return{...b,close:jq.close,prev:_pv,chg:+(jq.close-_pv).toFixed(2),vol:null,live:jq.date===win.today,date:jq.date,delayed:(key==="ym"||key==="es")?10:15,quoteTime:jq.time?.slice(0,5)};}
+  if(jq&&jq.close>0){const _pv=(jq.date&&b.date&&jq.date<=b.date)?b.prev:(jq.prev_close||b.close);return{...b,close:jq.close,prev:_pv,chg:+(jq.close-_pv).toFixed(2),vol:null,live:jq.date===win.today,date:jq.date,delayed:(key==="ym"||key==="es")?10:15,quoteTime:jq.time?.slice(0,5)};}
   const q=rtTabIndexQuotes[key];
-  if(q&&q.close>0){const _pv=q.prev_close||(q.date&&b.date&&q.date>b.date?b.close:b.prev);return{...b,...q,name:b.name,prev:_pv,chg:q.change??+(q.close-_pv).toFixed(2),vol:q.volume?Math.round(q.volume/1000):b.vol,live:q.date===win.today,date:q.date};}
+  if(q&&q.close>0){const _pv=(q.date&&b.date&&q.date<=b.date)?b.prev:(q.prev_close||b.close);return{...b,...q,name:b.name,prev:_pv,chg:+(q.close-_pv).toFixed(2),vol:q.volume?Math.round(q.volume/1000):b.vol,live:q.date===win.today,date:q.date};}
   return{...b,live:false};
 }
 /* 預覽659：照AS修——分時歷史補齊＋時間解析＋forward fill（全部指數/公司共用）。
