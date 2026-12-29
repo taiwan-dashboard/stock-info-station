@@ -2120,7 +2120,7 @@ async function rtFetchIndexHist(key){
           let _m=tp.mins,_d=tp.date;if(sess[1]>1440&&_m<sess[1]-1440){_m+=1440;const _x=new Date(tp.date+"T12:00:00Z");_x.setUTCDate(_x.getUTCDate()-1);_d=_x.toISOString().slice(0,10);}
           if(_m<sess[0]||_m>sess[1])return;(byDate[_d]=byDate[_d]||[]).push({mins:_m,price:cl[i],avg:cl[i],vol:0,volInc:vo[i]||0});});
         for(const ds of Object.keys(byDate).sort().reverse()){
-          if(byDate[ds].length>=10){pts=rtForwardFill(byDate[ds],sess,ds===win.today?rtNowMinsF():sess[1]);ptsDate=ds;break;}}}
+          if(byDate[ds].length>=10&&(pts.length<10||byDate[ds].some(x=>x.volInc>0))){pts=rtForwardFill(byDate[ds],sess,ds===win.today?rtNowMinsF():sess[1]);ptsDate=ds;break;}}}
     }catch(e){}}
     if(pts.length<2)throw new Error("分時不足");
     if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};}
@@ -2241,8 +2241,8 @@ function rtTabChartHTML(){
   const segLine=_segs.map(sg=>{if(sg.length<2)return"";const up=sg[Math.floor(sg.length/2)].price>=effPrev; /* 預覽691 */
     return `<polyline points="${sg.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ")}" fill="none" stroke="${up?"#e5484d":"#1ea05a"}" stroke-width="2.4"/>`;}).join("");
   const _bk={};pts.forEach((p,i)=>{const b=Math.floor(p.mins); /* 預覽714：量柱1分鐘一根，尾根10秒更新 */_bk[b]=Math.max(_bk[b]||0,_deltas0[i]||0);}); /* 預覽707：量柱5分鐘一根，用volInc（Yahoo量在volInc不在vol） */
-  const _bv=Object.values(_bk).filter(v=>v>0).sort((a,b)=>a-b),mx=Math.max(_bv[Math.floor(_bv.length*0.95)]||1,1);
-  const bars=_noVol?"":Object.entries(_bk).map(([m,v])=>{if(!v)return"";const h=Math.min(volH,Math.max(1,(mx>0?Math.log1p(v)/Math.log1p(mx):0)*volH*0.85)),w=Math.max(1,X(+m+1)-X(+m)-0.8);
+  const mx=Math.max(...Object.values(_bk),1);
+  const bars=_noVol?"":Object.entries(_bk).map(([m,v])=>{if(!v)return"";const h=Math.min(volH,Math.max(1,v/mx*volH)),w=Math.max(1,X(+m+1)-X(+m)-0.3);
     return `<rect x="${X(+m).toFixed(1)}" y="${(volTop+volH-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#4da3ff" opacity=".8"/>`;}).join("");
   const hourTicks=[];for(let m=Math.ceil(x0/60)*60;m<=x1;m+=60)hourTicks.push(m);
   const grid=is30?[0,Math.floor((pts.length-1)/2),pts.length-1].map(i=>`<line x1="${X(pts[i].mins)}" x2="${X(pts[i].mins)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(pts[i].mins)-22}" y="${H-4}" fill="#9a8f74" font-size="15">${String(pts[i].date||"").slice(5).replace("-","/")}</text>`).join(""):hourTicks.map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${Math.min(W-padR-12,Math.max(padL,X(m)-7))}" y="${H-4}" fill="#9a8f74" font-size="15">${Math.floor(m/60)%24}</text>`).join("")
