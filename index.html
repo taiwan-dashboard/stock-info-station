@@ -4337,7 +4337,8 @@ function glbPanelHTML(inst){
     return `<div class="glb-panel"><b style="font-size:18px">${esc(inst.name)}</b>
       <div class="glb-note">尚無資料</div></div>`;
   }
-  const agg = glbAggregate(inst.rows, glbPeriod);
+  let _rows=inst.rows;const _rt=window._rtTabData?.[inst.key];if(_rt?.price>0){const _d=new Date().toISOString().slice(0,10);const _bar=[_d,_rt.open||_rt.price,_rt.high||_rt.price,_rt.low||_rt.price,_rt.price,_rt.vol||0];_rows=_rows[_rows.length-1][0]===_d?[..._rows.slice(0,-1),_bar]:[..._rows,_bar];} /* 預覽733：國際面板當天K */
+  const agg = glbAggregate(_rows, glbPeriod);
   const bars = agg.slice(-GLB_BARS[glbPeriod]);
   const closes = agg.map(b => b[4]);
   const offset = agg.length - bars.length;
