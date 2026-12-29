@@ -1,21 +1,19 @@
 {
  "meta": {
-  "updated_at": "2026-12-28T22:28:25+08:00",
+  "updated_at": "2026-12-29T22:22:36+08:00",
   "latest_quarter": "3Q26",
   "source": "TWSE / TPEx OpenAPI 財務報表彙總（t187ap06）每日比對＋MOPS 電子文件上傳日期",
   "date_note": "filing_date 為 MOPS 電子文件（t57sb01）中文版（AI1/AI2）財報上傳日期，即季報申報日；英文版（AIA/AIB，12 月上傳）與出表日期都不是申報日，不採用；抓不到者為 null",
   "total_count": 2037,
   "market_counts": {
-   "興櫃": 49,
+   "興櫃": 46,
    "上市": 1092,
-   "上櫃": 896
+   "上櫃": 899
   },
   "new_today_count": 0,
   "new_today": [],
   "chart_updated": [],
-  "chart_failed": {
-   "6599": "stocks.json 無此公司"
-  }
+  "chart_failed": {}
  },
  "filings": [
   {
@@ -5421,7 +5419,7 @@
   {
    "code": "7881",
    "name": "科明",
-   "market": "興櫃",
+   "market": "上櫃",
    "industry": "生技醫療業",
    "quarter": "3Q26",
    "filing_date": "2026-11-13",
@@ -8913,8 +8911,8 @@
   {
    "code": "6599",
    "name": "普達系統",
-   "market": "興櫃",
-   "industry": null,
+   "market": "上櫃",
+   "industry": "電腦及週邊設備業",
    "quarter": "3Q26",
    "filing_date": "2026-11-12",
    "first_seen": "2026-12-19"
@@ -9516,7 +9514,7 @@
   {
    "code": "7762",
    "name": "吉晟生",
-   "market": "興櫃",
+   "market": "上櫃",
    "industry": "生技醫療業",
    "quarter": "3Q26",
    "filing_date": "2026-11-12",
