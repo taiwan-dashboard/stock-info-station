@@ -2181,6 +2181,7 @@ function rtTabChartHTML(){
   if(!(effPrev>0)&&pts.length)effPrev=pts[0].price; // 預覽665：報價未到先有分時也不壞圖
   if(!is30)pts=pts.filter(p=>p.mins>=sess[0]&&p.mins<=sess[1]); /* 預覽709：日夜盤切換清舊盤走勢 */
   if(pts.length<2&&d.close>0)pts=[{mins:sess[0],price:d.open||d.close,avg:d.open||d.close,vol:0,volInc:0},{mins:Math.max(sess[0]+1,Math.min(sess[1],rtNowMinsF())),price:d.close,avg:d.close,vol:0,volInc:0}]; /* 預覽712：開盤分時未到先用即時價畫線 */
+  if(pts.length>=2&&d.close>0&&rtTabSeriesDate[rtTabIndex]===win.today){const _nm=Math.min(sess[1],rtNowMinsF());if(_nm>pts[pts.length-1].mins)pts=[...pts,{mins:_nm,price:d.close,avg:d.close,vol:0,volInc:0}];} /* 預覽716：即時價接尾端，不橫一條 */
   if(pts.length>=2&&!is30)pts=rtForwardFill(pts,sess,rtNowMinsF()); // 預覽659：缺分鐘補齊，不擠成直線
   const demoTab=IS_PREVIEW&&pts.length<2; if(demoTab)chartLabel="預覽示意"; // 預覽665：示意須標明
   if(demoTab){const baseClose=d.close||28000,basePrev=d.prev||baseClose*.996;let cum=0;
@@ -2367,7 +2368,7 @@ function rtSparkHTML(r,prio){
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:58px;display:block"><line x1="0" x2="${W}" y1="${Y(r.prev)}" y2="${Y(r.prev)}" stroke="#6b604a" stroke-dasharray="4 4"/>${line}${_demo?`<text x="4" y="14" fill="#cbbd97" font-size="12">示意</text>`:""}</svg>`; /* 預覽691 */
 }
 function rtHotHTML(){
-  const rows=rtHotRows(),win=realtimeWindow(),live=rows.some(r=>r.live);
+  const rows=rtHotRows(),win=realtimeWindow(),live=win.mode==="intraday"||rows.some(r=>r.live); /* 預覽715：熱股標題跟盤中時間 */
   const cats=RT_TAB_CATS.map(([k,t])=>`<button type="button" class="${rtTabCat===k?"on":""}" data-rt-tab-cat="${k}">${t}</button>`).join("");
   const body=rows.map((r,i)=>{const c=cls(r.pct);return `<div class="rt-hot-row" data-rt-tab-stock="${r.code}">
     <div class="rt-hot-rank">${i+1}</div><div><div class="rt-hot-name">${esc(r.name)}</div><div class="rt-hot-sub">${r.code}・${esc(r.market)}</div><div class="rt-hot-ind">${esc(r.industry)}</div></div>
@@ -3825,10 +3826,10 @@ function rtStockIntradayHTML(st){
     const Y=v=>top+(hi-v)/((hi-lo)||1)*ph;
     const line=key=>pts.map((p,i)=>(i?"L":"M")+X(p.mins).toFixed(1)+" "+Y(p[key]).toFixed(1)).join(" ");
     /* 預覽682：量柱=每5分鐘成交量（volInc加總），不是累積量重複相加 */
-    const buckets={};for(const p of pts){const inc=Math.max(0,p.volInc??0);if(inc>0){const b=Math.floor((p.mins-540)/5);buckets[b]=(buckets[b]||0)+inc;}}
+    const buckets={};for(const p of pts){const inc=Math.max(0,p.volInc??0);if(inc>0){const b=Math.floor(p.mins-540); /* 預覽717：個股量柱1分鐘 */buckets[b]=(buckets[b]||0)+inc;}}
     const bVals=Object.values(buckets),maxVol=Math.max(...bVals,1);
-    const bw=Math.max(6,(W-padL-padR)/54*.7);
-    const bars=Object.entries(buckets).map(([b,v])=>`<rect x="${(X(540+ +b*5)-bw/2).toFixed(1)}" y="${(volTop+volH-v/maxVol*volH).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,v/maxVol*volH).toFixed(1)}" fill="#2f7fd0" opacity=".9"/>`).join("");
+    const bw=Math.max(2,(W-padL-padR)/270*.8); /* 預覽717 */
+    const bars=Object.entries(buckets).map(([b,v])=>`<rect x="${(X(540+ +b)-bw/2).toFixed(1)}" y="${(volTop+volH-v/maxVol*volH).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,v/maxVol*volH).toFixed(1)}" fill="#2f7fd0" opacity=".9"/>`).join("");
     const grid=[540,600,660,720,780].map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(m)-8}" y="${H-6}" fill="#9a8f74" font-size="16">${m/60}</text>`).join("");
     const col=price>=prev?"#ff5a5f":"#2ecc71";
     /* 預覽692：即平盤上紅下綠，填色跟著分 */
