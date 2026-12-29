@@ -3008,6 +3008,7 @@ function radarChartSVG(st){
       {h:155,label:"大戶持股",kind:"big",val:()=>{if(!lh)return "尚無資料";const ph=ex.h[ex.h.length-2];const d=ph?Math.round((lh[1]-ph[1])*100)/100:null;return `${lh[1]}%（${lh[0].slice(5).replace("-","/")}）`+(d==null?"":`　<span style="color:${d>=0?"#ff5a5f":"#2ecc71"}">${d>=0?"▲+":"▼"}${d}%</span>`);}},
       {h:155,label:"散戶持股",kind:"retail",val:()=>{if(!lh)return "尚無資料";const ph=ex.h[ex.h.length-2];const d=ph?Math.round((lh[2]-ph[2])*100)/100:null;return `${lh[2]}%（${lh[0].slice(5).replace("-","/")}）`+(d==null?"":`　<span style="color:${d>=0?"#ff5a5f":"#2ecc71"}">${d>=0?"▲+":"▼"}${d}%</span>`);}}); }
   }
+  if(st.isEtf) panels=panels.filter(pn=>{try{const v=String(pn.val());return !v.includes("尚無")&&v.trim()!=="--";}catch(e){return true;}});
   if(st.isForeignIdx&&st.usNoSub){ panels=[panels[0],volPanel]; }
   else if(st.isForeignIdx){ panels=[panels[0],volPanel,
       {h:155,label:"KD",kd:true,val:()=>{const{K,D}=radarKD(allK);const i=crossIdx!=null?crossIdx:K.length-1;
