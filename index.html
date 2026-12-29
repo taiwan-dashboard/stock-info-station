@@ -2240,10 +2240,10 @@ function rtTabChartHTML(){
     <line x1="${padL}" x2="${W-padR}" y1="${Y(effPrev)}" y2="${Y(effPrev)}" stroke="#8a7a55" stroke-dasharray="5 4"/>
     <polyline points="${avg}" fill="none" stroke="#ffffff" stroke-width="2"/>
     ${segLine}${bars}
-    ${is30?"":ptLabel(hiPt,-7,"#ff5a5f")+ptLabel(loPt,17,"#2fbf71")}
-    <text x="${W-padR+5}" y="${Y(rawHi)+5}" fill="#ff5a5f" font-size="15">${Number(rawHi).toLocaleString("en-US",{maximumFractionDigits:2})}</text>
+    ${is30?"":ptLabel(hiPt,-7,hiPt.price>=effPrev?"#ff5a5f":"#2fbf71")+ptLabel(loPt,17,loPt.price>=effPrev?"#ff5a5f":"#2fbf71") /* 預覽744收盤漲跌顏色 */}
+    <text x="${W-padR+5}" y="${Y(rawHi)+5}" fill="${rawHi>=effPrev?"#ff5a5f":"#2fbf71"}" font-size="15">${Number(rawHi).toLocaleString("en-US",{maximumFractionDigits:2})}</text>
     <text x="${W-padR+5}" y="${Y(effPrev)+5}" fill="#cbbd97" font-size="15">${Number(effPrev).toLocaleString("en-US",{maximumFractionDigits:2})}</text>
-    <text x="${W-padR+5}" y="${Y(rawLo)+5}" fill="#2fbf71" font-size="15">${Number(rawLo).toLocaleString("en-US",{maximumFractionDigits:2})}</text></svg>
+    <text x="${W-padR+5}" y="${Y(rawLo)+5}" fill="${rawLo>=effPrev?"#ff5a5f":"#2fbf71"}" font-size="15">${Number(rawLo).toLocaleString("en-US",{maximumFractionDigits:2})}</text></svg>
 `;
 }
 function rtTick(p){return p<10?.01:p<50?.05:p<100?.1:p<500?.5:p<1000?1:5;}
