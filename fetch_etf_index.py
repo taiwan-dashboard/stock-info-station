@@ -218,7 +218,7 @@ def main():
         v = sit.get(r["code"]) or tw.get(r["code"]) or ""
         if "未追蹤" in v or v == "不適用":
             v = ""
-        r["indexName"] = v or None
+        r["indexName"] = v or r.get("indexName")
     have = sum(1 for r in rows if r["indexName"])
     print(f"indexName {have}/{len(rows)}（其餘主動式無追蹤指數或來源未收錄）")
     if have == 0:

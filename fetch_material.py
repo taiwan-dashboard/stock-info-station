@@ -114,8 +114,8 @@ def main():
         except Exception as e:
             errors.append(f"{market}: {e}")
             print("保留舊資料", market, e, file=sys.stderr)
-    if not got_any and not merged:
-        print("兩來源皆失敗且無舊資料，不覆寫", file=sys.stderr)
+    if not got_any:
+        print("兩來源皆失敗，不覆寫、不更新時間", file=sys.stderr)
         return 1
     today = datetime.now(timezone(timedelta(hours=8))).date()
     cutoff = (today - timedelta(days=21)).isoformat()

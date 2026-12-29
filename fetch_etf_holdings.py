@@ -607,8 +607,8 @@ def main():
         if r["code"] in ok:
             new_h, new_date = ok[r["code"]]
             # 舊日期不覆寫較新的持股
-            if not r.get("holdings") or not new_date or not r.get("holdingsDate") \
-                    or new_date >= r["holdingsDate"]:
+            if new_date and (not r.get("holdings") or not r.get("holdingsDate") \
+                    or new_date >= r["holdingsDate"]):
                 r["holdings"], r["holdingsDate"] = new_h, new_date
                 by_issuer[label][0] += 1
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))

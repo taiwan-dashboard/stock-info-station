@@ -541,7 +541,7 @@ def bulk_latest_prices():
             d = str(r.get("Date") or "")
             iso = f"{int(d[:3]) + 1911}-{d[3:5]}-{d[5:7]}" if len(d) == 7 and d.isdigit() else None
             close = to_float(r.get("ClosingPrice"))
-            if iso and close is not None:
+            if iso and close is not None and close > 0:
                 out[r["Code"]] = (iso, close)
         print(f"  上市最新收盤 {len(rows)} 列")
     except Exception as e:  # noqa: BLE001
@@ -561,7 +561,7 @@ def bulk_latest_prices():
                 close = next((to_float(r.get(k)) for k in close_keys
                               if to_float(r.get(k)) is not None), None)
                 code = r.get(code_key) or r.get("Code")
-                if iso and close is not None and code:
+                if iso and close is not None and close > 0 and code:
                     out[code] = (iso, close)
                     got += 1
             print(f"  {url.rsplit('/', 1)[-1]} {got} 列")

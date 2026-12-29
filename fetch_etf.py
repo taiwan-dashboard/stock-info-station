@@ -84,7 +84,7 @@ def fetch_one(etf):
                 "半年配" if n == 2 else "年配" if n == 1 else "不配息")
         meta = res.get("meta") or {}
         price = meta.get("regularMarketPrice") or last_c
-        prev = meta.get("chartPreviousClose") or meta.get("previousClose")
+        prev = meta.get("regularMarketPreviousClose") or meta.get("previousClose")
         chg_pct = (price / prev - 1) * 100 if prev else None
         bars = []
         try:
