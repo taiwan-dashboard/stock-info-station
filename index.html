@@ -2018,7 +2018,9 @@ function rtTabIndexData(key){
    時間戳秒/毫秒混用與sv-SE小時格式（24時）也可能解析錯位。修法：統一台北時間解析、
    依分鐘去重排序、缺分鐘forward fill（量0）、歷史與即時合併不覆寫、失敗10秒重試。 */
 const RT_SESSIONS={taiex:[540,810],otc:[540,810],tx:[525,825],nq:[420,1800],ym:[420,1800],es:[420,1800] /* 預覽688：美期7:00-隔天6:00 */,nikkei:[480,870],kospi:[480,870],sse:[570,900],szse:[570,900],hsi:[570,970]};
+function rtUsDst(){try{const f=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",timeZoneName:"shortOffset"});return /GMT-4/.test(f.format(new Date()));}catch(e){return false;}}
 function rtSession(key){ /* 預覽683：台指日夜盤依台北時間動態切換，跨午夜夜盤15:00-隔天5:00 */
+  if(["nq","ym","es"].includes(key))return rtUsDst()?[360,1740]:[420,1800]; /* 夏令6:00-隔天5:00，冬令7:00-隔天6:00 */
   if(key==="tx"){const m=taipeiClock().mins;return (m>=900||m<525)?[900,1740]:[525,825];} /* 預覽698：夜盤收盤到日盤開盤前顯示夜盤走勢 */
   return RT_SESSIONS[key]||[540,810];}
 const _rtTpFmt=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
@@ -2109,13 +2111,14 @@ async function rtFetchIndexHist(key){
       pts=rtParseHist(_data,ds,sess,off?sess[1]:rtNowMinsF(),10);
       if(pts.length>=2){ptsDate=ds;break;}
     }
-    const _ySym={taiex:"^TWII",otc:"^TWOII",nikkei:"^N225",kospi:"^KS11",sse:"000001.SS",szse:"399001.SZ",hsi:"^HSI"}[key];
+    const _ySym={taiex:"^TWII",otc:"^TWOII",nikkei:"^N225",kospi:"^KS11",sse:"000001.SS",szse:"399001.SZ",hsi:"^HSI",nq:"NQ=F",ym:"YM=F",es:"ES=F"}[key];
     if(_ySym){try{ /* 預覽699：指數分時改抓Yahoo 1分K，高低跟參考圖一致 */
       const yr=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(_ySym)+"?range=5d&interval=1m",{cache:"no-store"});
       const res=(await yr.json())?.chart?.result?.[0];
       if(res?.timestamp){const cl=res.indicators?.quote?.[0]?.close||[],vo=res.indicators?.quote?.[0]?.volume||[],byDate={};
         res.timestamp.forEach((t,i)=>{if(!(cl[i]>0))return;const tp=rtTaipeiParts(t*1000);
-          if(tp.mins<sess[0]||tp.mins>sess[1])return;(byDate[tp.date]=byDate[tp.date]||[]).push({mins:tp.mins,price:cl[i],avg:cl[i],vol:0,volInc:vo[i]||0});});
+          let _m=tp.mins,_d=tp.date;if(sess[1]>1440&&_m<sess[1]-1440){_m+=1440;const _x=new Date(tp.date+"T12:00:00Z");_x.setUTCDate(_x.getUTCDate()-1);_d=_x.toISOString().slice(0,10);}
+          if(_m<sess[0]||_m>sess[1])return;(byDate[_d]=byDate[_d]||[]).push({mins:_m,price:cl[i],avg:cl[i],vol:0,volInc:vo[i]||0});});
         for(const ds of Object.keys(byDate).sort().reverse()){
           if(byDate[ds].length>=10){pts=rtForwardFill(byDate[ds],sess,ds===win.today?rtNowMinsF():sess[1]);ptsDate=ds;break;}}}
     }catch(e){}}
@@ -2636,7 +2639,7 @@ function rtTabPushSeries(){
   const win=realtimeWindow();if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};rtTabStockSeries={};rtTabSnapshots=[];}
   const minsF=rtNowMinsF();
   for(const k of["taiex","otc","tx","nq","ym","es","nikkei","kospi","sse","szse","hsi"]){const d=rtTabIndexData(k);if(!d?.live||!(d.close>0))continue;const arr=rtTabSeries[k],last=arr[arr.length-1];
-    const mF=((k==="tx"&&minsF<300)||(["nq","ym","es"].includes(k)&&minsF<420))?minsF+1440:minsF; /* 預覽688：跨午夜即時點接在後面 */
+    const mF=((k==="tx"&&minsF<300)||(["nq","ym","es"].includes(k)&&minsF<rtSession(k)[0]))?minsF+1440:minsF; /* 預覽688：跨午夜即時點接在後面 */
     if(last&&mF-last.mins<0.12&&last.price===d.close)continue;
     const vol=d.vol||last?.vol||0,dv=last?Math.max(0,vol-(last.vol||0)):0;
     const _la=last?.avg>0?last.avg:d.close;
