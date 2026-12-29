@@ -5540,7 +5540,7 @@ function renderETF(bodyOnly){
         ? `<button data-etf-check="${esc(r.code)}" style="text-align:center;background:none;border:none;font-size:24px;color:#c9a86a;padding:0 4px 0 0">${etfSelected.has(r.code) ? "☑" : "☐"}</button>`
         : `<button data-etf-star="${esc(r.code)}" style="text-align:center;background:none;border:none;font-size:26px;color:#f5c518;padding:0 4px 0 0">${etfWatch.has(r.code) ? "★" : "☆"}</button>`}
       <span style="min-width:0"><b style="font-size:17px">${esc(r.code)}</b><br><span style="color:#cbbd97;font-size:13px">${esc(r.name)}</span></span></span>
-      <span style="width:18%;text-align:right">${(()=>{const b=r.bars||[],dp=b.length>=2?(b[b.length-1][4]/b[b.length-2][4]-1)*100:null;return `<b class="${limitCls(dp).trim()}" style="font-size:17px;color:${dp==null||dp===0?"#fff":dp>0?"#ff5a5a":"#2ecc71"}">${r.price!=null?r.price.toFixed(2):"--"}</b>`;})()}</span> /* 預覽745 ETF股價日漲跌顏色 */
+      <span style="width:18%;text-align:right">${(()=>{const b=r.bars||[],dp=b.length>=2?(b[b.length-1][4]/b[b.length-2][4]-1)*100:null;return `<b class="${limitCls(dp).trim()}" style="font-size:17px;color:${dp==null||dp===0?"#fff":dp>0?"#ff5a5a":"#2ecc71"}">${r.price!=null?r.price.toFixed(2):"--"}</b>`;})()}</span>
       <span style="width:25%;text-align:right"><b style="font-size:19px;color:#7db8ff">${r.yield12.toFixed(2)}%</b><br><span style="color:#9a8f74;font-size:13px">(${esc(r.freq)})</span></span>
       <span style="width:25%;text-align:right"><b style="font-size:17px;color:${(r.cagr??0)>=0?"#ff5a5a":"#2ecc71"}">${r.cagr==null?"--":r.cagr.toFixed(1)+"%"}</b><br><span style="color:#9a8f74;font-size:13px">(成立${r.years.toFixed(1)}年)</span></span>
     </div>`).join("") + `</div>`
