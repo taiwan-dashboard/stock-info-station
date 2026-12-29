@@ -2207,7 +2207,8 @@ function rtTabChartHTML(){
   const _deltas0=pts.map((p,i)=>p.volInc>0?p.volInc:(i?Math.max(0,(p.cumVol??p.vol??0)-(pts[i-1].cumVol??pts[i-1].vol??0)):0)); /* 預覽713：美期量在累積量，volInc為0改讀量差 */
   const _pos=_deltas0.filter(v=>v>0).sort((a,b)=>a-b),_med=_pos.length?_pos[Math.floor(_pos.length/2)]:0,_cap=_med>0?_med*20:Infinity;
   let _cv=0,_cpv=0,_as=0,_an=0,_lastA=null;
-  const avg=pts.map((p,i)=>{const dv=Math.min(_deltas0[i]||0,_cap);
+  const _avgPts=["nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?pts.filter(p=>!p.filled||p.mins<=pts[pts.length-1].mins):pts; /* 預覽729：白線尾端去掉，美國不改 */
+  const avg=_avgPts.map((p,i)=>{const dv=Math.min(_deltas0[i]||0,_cap);
     if(p.filled&&_lastA!=null)return X(p.mins).toFixed(1)+","+Y(_lastA).toFixed(1);
     _cv+=dv;_cpv+=p.price*dv;_as+=p.price;_an++;
     const a=_cv>0?_cpv/_cv:_as/_an;_lastA=a;
