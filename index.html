@@ -5838,8 +5838,9 @@ function peChartSVG(series, opts = {}){
     const wkPts=[...wk.values()].filter(w=>w.d>=t0s&&w.d<t1s);
     /* 預覽657：週線只有近60-80日，左段先接monthly月收盤再接週收盤，季/年/5年不空白 */
     const firstWk=wkPts.length?wkPts[0].d:null;
+    const _wkLast=wkPts.length?wkPts[wkPts.length-1].close:null,_mLast=series[series.length-1].close,_adj=_wkLast&&_mLast?(_wkLast/_mLast):1,_scale=(_adj<0.8||_adj>1.25)?_adj:1; /* 預覽718：月收盤還原價校正到實際週收盤 */
     const mPts=series.filter(p=>!firstWk||monthMs(p.month,1)<=Date.parse(firstWk+"T00:00:00Z"))
-      .map(p=>`${xMid(p).toFixed(1)},${y(p.close).toFixed(1)}`);
+      .map(p=>`${xMid(p).toFixed(1)},${y(p.close*_scale).toFixed(1)}`);
     pts=[...mPts,...wkPts.map(w=>`${xTime(Date.parse(w.d+"T00:00:00Z")).toFixed(1)},${y(w.close).toFixed(1)}`)].join(" ");
   }
   if(!pts) pts = series.map(p => {
@@ -5849,8 +5850,9 @@ function peChartSVG(series, opts = {}){
   g += `<polyline points="${pts}" fill="none" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
   const lastP = series[series.length-1];
   const lastX = xTime(monthMs(lastP.month) + (monthMs(lastP.month,1)-monthMs(lastP.month))/2);
-  g += `<circle cx="${lastX.toFixed(1)}" cy="${y(lastP.close).toFixed(1)}" r="5" fill="#ffffff"/>`;
-  g += `<text x="${Math.min(lastX, W-R)-4}" y="${Math.max(T+22, y(lastP.close)-14)}" fill="#ffffff" font-size="23" font-weight="800" text-anchor="end">${fmt(lastP.close,0)}</text>`;
+  const _stL=opts.code?SCREEN?.stocks.find(x=>x.code===opts.code):null,_wkL=_stL?.k?.length?_stL.k[_stL.k.length-1][3]:null,_lastClose=_wkL||lastP.close; /* 預覽718 */
+  g += `<circle cx="${lastX.toFixed(1)}" cy="${y(_lastClose).toFixed(1)}" r="5" fill="#ffffff"/>`;
+  g += `<text x="${Math.min(lastX, W-R)-4}" y="${Math.max(T+22, y(_lastClose)-14)}" fill="#ffffff" font-size="23" font-weight="800" text-anchor="end">${fmt(_lastClose,0)}</text>`;
   // 時間標籤：短區間標年月，5年標年份，避免標籤擠在一起
   const n = series.length;
   const labelEvery = n <= 6 ? 1 : (n <= 24 ? 3 : (n <= 36 ? 6 : 12));
