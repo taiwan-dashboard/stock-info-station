@@ -2091,17 +2091,17 @@ function rtMergeSeries(hist,cur,sess,nowMins){
 const RT_IDX_HIST={taiex:"TWS:TSE01:INDEX",otc:"TWS:OTC01:INDEX",tx:"TWF:TXF:FUTURES",nikkei:"GI:NKY:INDEX",kospi:"GI:KOSPI:INDEX",sse:"GI:SSEC:INDEX",szse:"GI:SZI:INDEX",hsi:"GI:HSI:INDEX"}; // 預覽664：上海/深圳鉅亨分時實測通
 const _rtIdxHistAt={},_rtIdxHistLoading={},rtTabSeriesDate={}; /* 預覽689：各指數走勢是哪一天的 */
 async function rtFetchIndexHist(key){
-  const sym=RT_IDX_HIST[key]; if(!sym||_rtIdxHistLoading[key])return;
+  const sym=RT_IDX_HIST[key]; if(_rtIdxHistLoading[key])return;
   const win=realtimeWindow(); /* 預覽669：盤後也補今日分時 */
   if(Date.now()-(_rtIdxHistAt[key]||0)<30000)return; // 預覽662：歷史30秒校正，即時點10秒接續
   _rtIdxHistLoading[key]=true;
   const sess=rtSession(key);
   try{
     const now=Math.floor(Date.now()/1000),ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
-    const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol="+encodeURIComponent(sym)+"&from="+(now-172800)+"&to="+now,{cache:"no-store",signal:ctrl.signal});
+    let _data=null;
+    if(sym){const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol="+encodeURIComponent(sym)+"&from="+(now-172800)+"&to="+now,{cache:"no-store",signal:ctrl.signal});
     clearTimeout(to);
-    if(!r.ok)throw new Error("HTTP "+r.status);
-    const _data=(await r.json())?.data;
+    if(r.ok)_data=(await r.json())?.data;}
     /* 預覽689：盤後到下次開盤前顯示最後一盤當日走勢（加權/櫃買/日經/韓股/上海/深圳/恆生），往前找7天 */
     const _fallback=["taiex","otc","nikkei","kospi","sse","szse","hsi"].includes(key);
     let pts=[],ptsDate=win.today;
