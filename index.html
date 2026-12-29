@@ -2095,7 +2095,7 @@ async function rtFetchIndexHist(key){
   const win=realtimeWindow(); /* 預覽669：盤後也補今日分時 */
   if(Date.now()-(_rtIdxHistAt[key]||0)<30000)return; // 預覽662：歷史30秒校正，即時點10秒接續
   _rtIdxHistLoading[key]=true;
-  const sess=rtSession(key);
+  const sess=rtSession(key),_nowAdj=(()=>{const m=rtNowMinsF();return sess[1]>1440&&m<sess[1]-1440?m+1440:m;})();
   try{
     const now=Math.floor(Date.now()/1000),ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
     let _data=null;
@@ -2108,7 +2108,7 @@ async function rtFetchIndexHist(key){
     for(let off=0;off<=(_fallback?6:0);off++){
       const d0=new Date(win.today+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-off);
       const ds=d0.toISOString().slice(0,10);
-      pts=rtParseHist(_data,ds,sess,off?sess[1]:rtNowMinsF(),10);
+      pts=rtParseHist(_data,ds,sess,off?sess[1]:_nowAdj,10);
       if(pts.length>=2){ptsDate=ds;break;}
     }
     const _ySym={taiex:"^TWII",otc:"^TWOII",nikkei:"^N225",kospi:"^KS11",sse:"000001.SS",szse:"399001.SZ",hsi:"^HSI",nq:"NQ=F",ym:"YM=F",es:"ES=F"}[key];
@@ -2120,12 +2120,12 @@ async function rtFetchIndexHist(key){
           let _m=tp.mins,_d=tp.date;if(sess[1]>1440&&_m<sess[1]-1440){_m+=1440;const _x=new Date(tp.date+"T12:00:00Z");_x.setUTCDate(_x.getUTCDate()-1);_d=_x.toISOString().slice(0,10);}
           if(_m<sess[0]||_m>sess[1])return;(byDate[_d]=byDate[_d]||[]).push({mins:_m,price:cl[i],avg:cl[i],vol:0,volInc:vo[i]||0});});
         for(const ds of Object.keys(byDate).sort().reverse()){
-          if(byDate[ds].length>=10&&(pts.length<10||byDate[ds].some(x=>x.volInc>0))){pts=rtForwardFill(byDate[ds],sess,ds===win.today?rtNowMinsF():sess[1]);ptsDate=ds;break;}}}
+          if(byDate[ds].length>=10&&(pts.length<10||byDate[ds].some(x=>x.volInc>0))){pts=rtForwardFill(byDate[ds],sess,ds===win.today?_nowAdj:sess[1]);ptsDate=ds;break;}}}
     }catch(e){}}
     if(pts.length<2)throw new Error("分時不足");
     if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};}
     rtTabSeriesDate[key]=ptsDate;
-    if(pts.length>=(rtTabSeries[key]?.length||0))rtTabSeries[key]=ptsDate===win.today?rtMergeSeries(pts,rtTabSeries[key],sess,rtNowMinsF()):pts;
+    if(pts.length>=(rtTabSeries[key]?.length||0))rtTabSeries[key]=ptsDate===win.today?rtMergeSeries(pts,rtTabSeries[key],sess,_nowAdj):pts;
     _rtIdxHistAt[key]=Date.now();
     if(ptsDate===win.today)REALTIME_CONFIRMED_DATE=win.today; renderDataStatus(); updateIntradayTabDOM();
   }catch(e){ _rtIdxHistAt[key]=Date.now()-20000; /* 預覽710：分時失敗10秒重試，不退30日等5分鐘 */
