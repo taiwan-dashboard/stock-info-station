@@ -1,6 +1,6 @@
 {
  "meta": {
-  "updated_at": "2026-12-29T21:49:55+08:00",
+  "updated_at": "2026-12-30T02:35:02+08:00",
   "latest_quarter": "3Q26",
   "source": "MOPS / TWSE / TPEx OpenAPI",
   "total_count": 2382,
@@ -138474,11 +138474,36 @@
    "latest": {
     "quarter": "3Q26",
     "cl": 0.03,
-    "cl_qoq": null,
+    "cl_qoq": -50.0,
     "cl_yoy": -80.0,
     "cl_to_capital": 1.43
    },
    "history": [
+    {
+     "quarter": "2Q23",
+     "cl": 0.09,
+     "capital": 2.1
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.03,
+     "capital": 2.1
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.06,
+     "capital": 2.1
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.16,
+     "capital": 2.1
+    },
+    {
+     "quarter": "2Q25",
+     "cl": 0.12,
+     "capital": 2.1
+    },
     {
      "quarter": "3Q25",
      "cl": 0.15,
@@ -138487,6 +138512,11 @@
     {
      "quarter": "4Q25",
      "cl": 0.17,
+     "capital": 2.1
+    },
+    {
+     "quarter": "2Q26",
+     "cl": 0.06,
      "capital": 2.1
     },
     {
@@ -165548,6 +165578,26 @@
    },
    "history": [
     {
+     "quarter": "2Q23",
+     "cl": 0.04,
+     "capital": 3.12
+    },
+    {
+     "quarter": "4Q23",
+     "cl": 0.04,
+     "capital": 3.72
+    },
+    {
+     "quarter": "2Q24",
+     "cl": 0.05,
+     "capital": 4.05
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.04,
+     "capital": 4.89
+    },
+    {
      "quarter": "2Q25",
      "cl": 0.04,
      "capital": 5.16
@@ -170673,6 +170723,21 @@
    },
    "history": [
     {
+     "quarter": "4Q23",
+     "cl": 1.15,
+     "capital": 0.7
+    },
+    {
+     "quarter": "4Q24",
+     "cl": 0.97,
+     "capital": 1.27
+    },
+    {
+     "quarter": "1Q25",
+     "cl": 1.2,
+     "capital": 2.59
+    },
+    {
      "quarter": "2Q25",
      "cl": 1.39,
      "capital": 2.7
@@ -170684,6 +170749,11 @@
     },
     {
      "quarter": "4Q25",
+     "cl": 1.58,
+     "capital": 2.7
+    },
+    {
+     "quarter": "1Q26",
      "cl": 1.58,
      "capital": 2.7
     },
