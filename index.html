@@ -2182,7 +2182,7 @@ function rtTabChartHTML(){
   if(!is30)pts=pts.filter(p=>p.mins>=sess[0]&&p.mins<=sess[1]); /* 預覽709：日夜盤切換清舊盤走勢 */
   if(pts.length<2&&d.close>0)pts=[{mins:sess[0],price:d.open||d.close,avg:d.open||d.close,vol:0,volInc:0},{mins:Math.max(sess[0]+1,Math.min(sess[1],rtNowMinsF())),price:d.close,avg:d.close,vol:0,volInc:0}]; /* 預覽712：開盤分時未到先用即時價畫線 */
   /* 預覽724：尾端停在分時，不補橫 */
-  if(pts.length>=2&&!is30){pts=rtForwardFill(pts,sess,pts[pts.length-1].mins);const _lv=[...pts].reverse().find(p=>(p.volInc||0)>0);if(_lv)pts=pts.filter(p=>p.mins<=_lv.mins);} /* 預覽728：海外走勢跟量一樣，午休橫線留著 */
+  if(pts.length>=2&&!is30){pts=rtForwardFill(pts,sess,pts[pts.length-1].mins);const _lv=[...pts].reverse().find((p,i,a)=>{const j=pts.length-1-i;return (p.volInc||0)>0||(j>0&&((p.cumVol??p.vol??0)-(pts[j-1].cumVol??pts[j-1].vol??0))>0);});if(_lv&&["nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex))pts=pts.filter(p=>p.mins<=_lv.mins);} /* 預覽730：白線走勢跟量一樣，美國不改 */
   const demoTab=IS_PREVIEW&&pts.length<2; if(demoTab)chartLabel="預覽示意"; // 預覽665：示意須標明
   if(demoTab){const baseClose=d.close||28000,basePrev=d.prev||baseClose*.996;let cum=0;
     const endM=Math.min(sess[1],Math.max(sess[0]+30,win.mins||sess[0]+60)),n=19;
