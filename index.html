@@ -2594,6 +2594,8 @@ async function rtTwStocks(exChArr,scan){
 async function rtIndexQuotes(){
   const today=realtimeWindow().today;let indices={};
   try{const d=await rtWorkerJSON("index=1");indices=d.indices||{};}catch(e){}
+  try{const direct=await rtCnyesDirect(["TWF:TXF:FUTURES"],today); /* 預覽742：台指期日夜盤卡片直連鉅亨，不停前一日 */
+    if(direct.TXF?.date===today)indices.tx=direct.TXF;}catch(e){}
   if(!["taiex","otc"].every(k=>indices[k]?.date===today)){
     const direct=await rtCnyesDirect(["TWS:TSE01:INDEX","TWS:OTC01:INDEX"],today);
     if(direct.TSE01?.date===today)indices.taiex=direct.TSE01;
