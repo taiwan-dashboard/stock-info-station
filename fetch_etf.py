@@ -408,10 +408,11 @@ def enrich_nav(rows, old):
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
     have = {r["code"]: {x[0]: x for x in (old.get(r["code"]) or {}).get("navHist") or []}
             for r in rows}
-    stored = set().union(*[set(v) for v in have.values()]) if have else set()
     weekdays = [today - dt.timedelta(days=i) for i in range(100)
                 if (today - dt.timedelta(days=i)).weekday() < 5]
-    want = [d for d in weekdays if d.isoformat() not in stored]
+    # 日期只要有少數 ETF 有資料不算補齊；涵蓋率未達九成就要重抓，避免部分失敗後永遠卡舊日期
+    want = [d for d in weekdays
+            if sum(d.isoformat() in v for v in have.values()) < len(rows) * 0.9]
     # 先抓官方收盤確認交易日（無行情=假日，不抓淨值避免拿到前一日值）
     prices = {}
     if want:
