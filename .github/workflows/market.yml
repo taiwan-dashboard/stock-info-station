@@ -12,6 +12,8 @@ on:
   schedule:
     - cron: "42 5 * * 1-5"   # 台北13:42盤後快跑（當日價量/大盤）
     - cron: "30 8 * * 1-5"   # 台北16:30籌碼補跑（法人/融資券/官股齊全後）
+    - cron: "30 9 * * 1-5"   # 台北17:30補抓（期交所晚公布時補齊）
+    - cron: "0 13 * * 1-5"   # 台北21:00補抓（最後補齊）
 
 permissions:
   contents: write
@@ -57,14 +59,14 @@ jobs:
         continue-on-error: true
 
       - name: 抓取大盤副圖資料（16:30籌碼補跑才抓：三大法人/融資券/官股）
-        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '30 8 * * 1-5' }}
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule != '42 5 * * 1-5' }}
         run: |
           pip install requests
           python3 fetch_market_extra.py
         continue-on-error: true
 
       - name: 抓取十大交易人多空（16:30籌碼補跑才抓）
-        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '30 8 * * 1-5' }}
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule != '42 5 * * 1-5' }}
         run: |
           pip install requests
           python3 fetch_large_trader.py
@@ -82,3 +84,14 @@ jobs:
             git commit -m "重點資訊台股資料更新 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
             for i in 1 2 3; do git rebase --abort 2>/dev/null || true; git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep $((i*5 + RANDOM % 7)); done
           fi
+
+      - name: 完整性檢查（最新交易日欄位齊全才算成功）
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule != '42 5 * * 1-5' }}
+        run: |
+          python3 - <<'PYEOF'
+          import json,sys
+          rows=json.load(open('data/market.json'))['rows']
+          r=rows[-1]; miss=[k for k in ('close','pcMacro','inst','futInst','mtx','tmf') if r.get(k) is None]
+          print(r['date'],'缺',miss)
+          sys.exit(1 if miss else 0)
+          PYEOF
