@@ -2132,7 +2132,7 @@ async function rtFetchIndexHist(key){
     /* 預覽683：假日/無今日分時5分鐘後再試，不每10秒打；連線錯誤仍10秒重試 */ }
   finally{ _rtIdxHistLoading[key]=false; }
 }
-function rtFetchAllIndexHist(){ for(const k in RT_IDX_HIST)rtFetchIndexHist(k); } // 進App全部指數一起補，不只選中那張
+function rtFetchAllIndexHist(){ for(const k of [...Object.keys(RT_IDX_HIST),"nq","ym","es"])rtFetchIndexHist(k); } // 進App全部指數一起補，不只選中那張
 function rtTabPct(d){return d&&d.prev>0?Math.round((d.close/d.prev-1)*10000)/100:null;}
 let rtSaveAt=0,rtSavedCache=undefined;
 function rtSaveSeries(){
