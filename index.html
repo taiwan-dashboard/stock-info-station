@@ -2238,7 +2238,7 @@ function rtTabChartHTML(){
   const segLine=_segs.map(sg=>{if(sg.length<2)return"";const up=sg[Math.floor(sg.length/2)].price>=effPrev; /* 預覽691 */
     return `<polyline points="${sg.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ")}" fill="none" stroke="${up?"#e5484d":"#1ea05a"}" stroke-width="2.4"/>`;}).join("");
   const _bk={};pts.forEach((p,i)=>{const b=Math.floor(p.mins); /* 預覽714：量柱1分鐘一根，尾根10秒更新 */_bk[b]=Math.max(_bk[b]||0,_deltas0[i]||0);}); /* 預覽707：量柱5分鐘一根，用volInc（Yahoo量在volInc不在vol） */
-  const _bv=Object.values(_bk).filter(v=>v>0),mx=Math.max(..._bv,1);
+  const _bv=Object.values(_bk).filter(v=>v>0).sort((a,b)=>a-b),mx=Math.max(_bv[Math.floor(_bv.length*0.95)]||1,1);
   const bars=_noVol?"":Object.entries(_bk).map(([m,v])=>{if(!v)return"";const h=Math.min(volH,Math.max(1,v/(mx*1.25)*volH)),w=Math.max(2,X(+m+1)-X(+m)-0.5);
     return `<rect x="${X(+m).toFixed(1)}" y="${(volTop+volH-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#4da3ff" opacity=".8"/>`;}).join("");
   const hourTicks=[];for(let m=Math.ceil(x0/60)*60;m<=x1;m+=60)hourTicks.push(m);
