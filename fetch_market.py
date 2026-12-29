@@ -281,14 +281,14 @@ def fetch_inst(endpoint, commodity, start, end, errors):
                     "oiShort": num(c.get("OpenInterest(Short)")),
                     "oiNet": num(c.get("OpenInterest(Net)")),
                 }
-            if by_date and all(len(v) == 3 for v in by_date.values()):
-                return by_date
-            raise ValueError(f"{name} 三大法人不齊")
+            if not (by_date and all(len(v) == 3 for v in by_date.values())):
+                raise ValueError(f"{name} 三大法人不齊")
+            oa_by_date = by_date
         except Exception as e:  # noqa: BLE001 - 退回舊下載
             errors.append(f"{name}三大法人 OpenAPI: {e}")
     rows, errs = fetch_taifex_range(endpoint, start, end, f"&commodityId={commodity}")
     errors.extend(errs)
-    by_date = {}
+    by_date = dict(locals().get("oa_by_date") or {})
     for c in rows:
         if len(c) < 15 or not c[0][:1].isdigit():
             continue
@@ -297,6 +297,8 @@ def fetch_inst(endpoint, commodity, start, end, errors):
             continue
         dt = norm_date(c[0])
         amt = num(c[8])
+        if dt in by_date and key in by_date[dt]:
+            continue
         by_date.setdefault(dt, {})[key] = {
             "tradeNet": num(c[7]),
             "amountNet": round(amt / 1000) if amt is not None else None,  # 千元->百萬元
