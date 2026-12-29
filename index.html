@@ -2181,7 +2181,7 @@ function rtTabChartHTML(){
   if(!(effPrev>0)&&pts.length)effPrev=pts[0].price; // 預覽665：報價未到先有分時也不壞圖
   if(!is30)pts=pts.filter(p=>p.mins>=sess[0]&&p.mins<=sess[1]); /* 預覽709：日夜盤切換清舊盤走勢 */
   if(pts.length<2&&d.close>0)pts=[{mins:sess[0],price:d.open||d.close,avg:d.open||d.close,vol:0,volInc:0},{mins:Math.max(sess[0]+1,Math.min(sess[1],rtNowMinsF())),price:d.close,avg:d.close,vol:0,volInc:0}]; /* 預覽712：開盤分時未到先用即時價畫線 */
-  if(pts.length>=2&&d.close>0&&rtTabSeriesDate[rtTabIndex]===win.today){const _nm=Math.min(sess[1],rtNowMinsF());if(_nm>pts[pts.length-1].mins)pts=[...pts,{mins:_nm,price:d.close,avg:d.close,vol:0,volInc:0}];} /* 預覽716：即時價接尾端，不橫一條 */
+  if(d.close>0&&rtTabSeriesDate[rtTabIndex]===win.today){window._rtIdxLive=window._rtIdxLive||{};const _nm=Math.min(sess[1],rtNowMinsF()),_arr=window._rtIdxLive[rtTabIndex]=window._rtIdxLive[rtTabIndex]||[];if(!_arr.length||_nm-_arr[_arr.length-1].mins>=0.15)_arr.push({mins:_nm,price:d.close,avg:d.close,vol:0,volInc:0});const _lastHist=pts.length?pts[pts.length-1].mins:0;pts=[...pts,..._arr.filter(x=>x.mins>_lastHist)];} /* 預覽719：即時價累積尾段 */
   if(pts.length>=2&&!is30)pts=rtForwardFill(pts,sess,rtNowMinsF()); // 預覽659：缺分鐘補齊，不擠成直線
   const demoTab=IS_PREVIEW&&pts.length<2; if(demoTab)chartLabel="預覽示意"; // 預覽665：示意須標明
   if(demoTab){const baseClose=d.close||28000,basePrev=d.prev||baseClose*.996;let cum=0;
@@ -2357,7 +2357,7 @@ function rtSparkHTML(r,prio){
   if(r.live)rtPushStock(r.code,r.price,r.open); if(typeof rtQueueSparkHist==="function")rtQueueSparkHist(r.code,prio); /* 預覽684：前段先抓 */
   const _hw=realtimeWindow(),_hist=(typeof RT_INTRADAY!=="undefined"&&RT_INTRADAY[r.code]?.date===_hw.today&&(_hw.mode!=="intraday"||RT_INTRADAY[r.code].ptsDate===_hw.today))?RT_INTRADAY[r.code].pts:[]; /* 預覽711：盤中不用昨日分時畫小圖 */
   let pts=rtMergeSeries(_hist,rtTabStockSeries[r.code]||[],[540,810],rtNowMinsF());
-  if(pts.length<2&&r.open>0&&r.price>0)pts=[{mins:540,price:r.open},{mins:r.live?Math.max(541,realtimeWindow().mins):810,price:r.price}]; /* 預覽694：鉅亨無分時用開盤收盤畫線 */
+  if(pts.length<2&&r.open>0&&r.price>0)pts=[{mins:540,price:r.open},{mins:realtimeWindow().mode==="intraday"?Math.max(541,realtimeWindow().mins):810 /* 預覽720 */,price:r.price}]; /* 預覽694：鉅亨無分時用開盤收盤畫線 */
   if(pts.length>=2&&pts[0].mins>545&&r.open>0)pts=[{mins:540,price:r.open},...pts]; /* 預覽702：分時太晚前面用開盤價補齊 */
   let _demo=false;
   if(pts.length<2&&IS_PREVIEW&&!r.live){_demo=true;const endM=Math.max(570,realtimeWindow().mins||600);pts=Array.from({length:19},(_,i)=>{const t=i/18;return{mins:540+(endM-540)*t,price:r.prev+(r.price-r.prev)*t+Math.sin(t*9)*(r.price-r.prev)*.18};});}
