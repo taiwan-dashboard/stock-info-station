@@ -4337,7 +4337,7 @@ function glbPanelHTML(inst){
     return `<div class="glb-panel"><b style="font-size:18px">${esc(inst.name)}</b>
       <div class="glb-note">尚無資料</div></div>`;
   }
-  let _rows=inst.rows;const _rt=window._rtTabData?.[inst.key];if(_rt?.price>0){const _d=new Date().toISOString().slice(0,10);const _bar=[_d,_rt.open||_rt.price,_rt.high||_rt.price,_rt.low||_rt.price,_rt.price,_rt.vol||0];_rows=_rows[_rows.length-1][0]===_d?[..._rows.slice(0,-1),_bar]:[..._rows,_bar];} /* 預覽733：國際面板當天K */
+  let _rows=inst.rows;const _rt=rtTabIndexData(inst.key);if(_rt?.close>0){_rt.price=_rt.close;const _d=new Date().toISOString().slice(0,10);const _bar=[_d,_rt.open||_rt.price,_rt.high||_rt.price,_rt.low||_rt.price,_rt.price,_rt.vol||0];_rows=_rows[_rows.length-1][0]===_d?[..._rows.slice(0,-1),_bar]:[..._rows,_bar];} /* 預覽733：國際面板當天K */
   const agg = glbAggregate(_rows, glbPeriod);
   const bars = agg.slice(-GLB_BARS[glbPeriod]);
   const closes = agg.map(b => b[4]);
@@ -4370,7 +4370,7 @@ function usIndexButtonsHTML(){
 
 function usIdxStock(key){
   const inst=GLOBAL?.instruments.find(i=>i.key===key);if(!inst?.rows?.length)return null;
-  let rows=inst.rows;const _rt=window._rtTabData?.[key];if(_rt?.price>0){const _d=new Date().toISOString().slice(0,10);const _bar=[_d,_rt.open||_rt.price,_rt.high||_rt.price,_rt.low||_rt.price,_rt.price,_rt.vol||0];rows=rows[rows.length-1][0]===_d?[...rows.slice(0,-1),_bar]:[...rows,_bar];} /* 預覽732：國際當天K棒1分鐘 */
+  let rows=inst.rows;const _rt=rtTabIndexData(key);if(_rt?.close>0){_rt.price=_rt.close;const _d=new Date().toISOString().slice(0,10);const _bar=[_d,_rt.open||_rt.price,_rt.high||_rt.price,_rt.low||_rt.price,_rt.price,_rt.vol||0];rows=rows[rows.length-1][0]===_d?[...rows.slice(0,-1),_bar]:[...rows,_bar];} /* 預覽732：國際當天K棒1分鐘 */
   const last=rows[rows.length-1],prev=rows[rows.length-2];
   return {code:"TAIEX",name:inst.name,market:"指數",isForeignIdx:true,usNoSub:true,
     dates:rows.map(r=>r[0]),k:rows.map(r=>[r[1],r[2],r[3],r[4],r[5]||0]),
