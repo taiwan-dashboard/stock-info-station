@@ -2399,7 +2399,7 @@ function rtMergeYahooSeries(key,series){
   rows.sort((a,b)=>a.mins-b.mins);
   let cum=0,cumPV=0;for(const r of rows){cum+=r.vol;cumPV+=r.price*r.vol;r.avg=cum>0?cumPV/cum:r.price;r.vol=cum;r.cumVol=cum;} // 預覽665：均價線累積均價，不與價格線重疊
   if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};}
-  rtTabSeries[key]=rtMergeSeries(rtForwardFill(rows,sess,rtNowMinsF()),rtTabSeries[key],sess,rtNowMinsF());
+  rtTabSeries[key]=rtMergeSeries(rtForwardFill(rows,sess,rows.length?rows[rows.length-1].mins:rtNowMinsF()),rtTabSeries[key],sess,rows.length?rows[rows.length-1].mins:rtNowMinsF()); /* 預覽726：橫線縮最短 */
 }
 let _rtJkBusy=false;
 async function fetchRtJk(){
