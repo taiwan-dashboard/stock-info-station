@@ -2636,7 +2636,7 @@ function rtTabPushSeries(){
   const win=realtimeWindow();if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};rtTabStockSeries={};rtTabSnapshots=[];}
   const minsF=rtNowMinsF();
   for(const k of["taiex","otc","tx","nq","ym","es","nikkei","kospi","sse","szse","hsi"]){const d=rtTabIndexData(k);if(!d?.live||!(d.close>0))continue;const arr=rtTabSeries[k],last=arr[arr.length-1];
-    const mF=((k==="tx"&&minsF<300)||(["nq","ym","es"].includes(k)&&minsF<360))?minsF+1440:minsF; /* 預覽688：跨午夜即時點接在後面 */
+    const mF=((k==="tx"&&minsF<300)||(["nq","ym","es"].includes(k)&&minsF<420))?minsF+1440:minsF; /* 預覽688：跨午夜即時點接在後面 */
     if(last&&mF-last.mins<0.12&&last.price===d.close)continue;
     const vol=d.vol||last?.vol||0,dv=last?Math.max(0,vol-(last.vol||0)):0;
     const _la=last?.avg>0?last.avg:d.close;
