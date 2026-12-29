@@ -2170,7 +2170,7 @@ function rtTabChartHTML(){
   if(pts.length<2&&(win.mode!=="intraday"||isIntl)){
     const saved=rtSavedSeries(rtTabIndex);
     if(saved){pts=saved.pts;effPrev=saved.prev||pts[0].price;chartLabel=saved.date===win.today?(isIntl?"今日盤中":""):"盤後 "+String(saved.date||"").slice(5).replace("-","/");} /* 預覽689 */
-    else if(!isIntl&&!["taiex","otc"].includes(rtTabIndex)){const c30=rtClose30(rtTabIndex);if(c30){pts=c30.pts;effPrev=c30.prev;is30=true;chartLabel="近30日收盤";}} /* 預覽710：加權櫃買等盤後走勢不退30日 */
+    else if(!isIntl&&!["taiex","otc","tx"].includes(rtTabIndex) /* 預覽731：台指期今日走勢 */){const c30=rtClose30(rtTabIndex);if(c30){pts=c30.pts;effPrev=c30.prev;is30=true;chartLabel="近30日收盤";}} /* 預覽710：加權櫃買等盤後走勢不退30日 */
     // 國際8檔不退近30日：等今日分時補齊（fetchRtJk/rtFetchIndexHist每10秒同步觸發）
     if(pts.length>=2&&effPrev>0)pct=Math.round((pts[pts.length-1].price/effPrev-1)*10000)/100;
   }
@@ -4369,7 +4369,8 @@ function usIndexButtonsHTML(){
 
 function usIdxStock(key){
   const inst=GLOBAL?.instruments.find(i=>i.key===key);if(!inst?.rows?.length)return null;
-  const rows=inst.rows,last=rows[rows.length-1],prev=rows[rows.length-2];
+  let rows=inst.rows;const _rt=window._rtTabData?.[key];if(_rt?.price>0){const _d=new Date().toISOString().slice(0,10);const _bar=[_d,_rt.open||_rt.price,_rt.high||_rt.price,_rt.low||_rt.price,_rt.price,_rt.vol||0];rows=rows[rows.length-1][0]===_d?[...rows.slice(0,-1),_bar]:[...rows,_bar];} /* 預覽732：國際當天K棒1分鐘 */
+  const last=rows[rows.length-1],prev=rows[rows.length-2];
   return {code:"TAIEX",name:inst.name,market:"指數",isForeignIdx:true,usNoSub:true,
     dates:rows.map(r=>r[0]),k:rows.map(r=>[r[1],r[2],r[3],r[4],r[5]||0]),
     open:last[1],high:last[2],low:last[3],close:last[4],prev:prev?prev[4]:last[4],
