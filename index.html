@@ -5937,10 +5937,11 @@ function peChartSVG(series, opts = {}){
   // 時間標籤：短區間標年月，5年標年份，避免標籤擠在一起
   const n = series.length;
   const labelEvery = n <= 6 ? 1 : (n <= 24 ? 3 : (n <= 36 ? 6 : 12));
+  let _lastLabelX=-999;
   series.forEach((p,i) => {
-    const show = n > 36 ? (p.month.endsWith("-01") || i === 0)
-                        : (i % labelEvery === 0); /* 預覽721：標籤不重疊 */
-    if(show){
+    const _lx0=xMonth(p);
+    const show = (n > 36 ? (p.month.endsWith("-01") || i === 0) : (i % labelEvery === 0)) && _lx0-_lastLabelX>=92;
+    if(show){ _lastLabelX=_lx0;
       const txt = n > 36 ? p.month.slice(0,4) : p.month.replace("-", "/");
       const lx = i === n - 1 && n <= 36 ? xMonth(p, 1) : xMonth(p);
       const anchor = i === 0 ? "start" : (i === n - 1 ? "end" : "middle");
@@ -5992,7 +5993,7 @@ function peForwardSeries(company, months, mode, consensus){
       const halves = [1,2,3,4].map(i => epsMap[baseIdx+i]).filter(v => v != null);
       if(halves.length === 2){ sum = halves[0] + halves[1]; ok = true; }
     }
-    return ok && sum > 0 ? {month:p.month, close:p.close, ttm:Math.round(sum*100)/100, estimated} : null;
+    return ok ? {month:p.month, close:p.close, ttm:Math.round(sum*100)/100, estimated} : null;
   }).filter(Boolean);
 }
 function peConsensusHTML(code, company, months, rangeKey){
