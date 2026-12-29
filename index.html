@@ -2113,7 +2113,7 @@ async function rtFetchIndexHist(key){
     }
     const _ySym={taiex:"^TWII",otc:"^TWOII",nikkei:"^N225",kospi:"^KS11",sse:"000001.SS",szse:"399001.SZ",hsi:"^HSI",nq:"NQ=F",ym:"YM=F",es:"ES=F"}[key];
     if(_ySym){try{ /* 預覽699：指數分時改抓Yahoo 1分K，高低跟參考圖一致 */
-      const yr=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(_ySym)+"?range=5d&interval=1m",{cache:"no-store"});
+      const yr=await fetch(REALTIME_WORKER_URL+"/hist?sym="+encodeURIComponent(_ySym),{cache:"no-store",headers:rtAuthHeaders()});
       const res=(await yr.json())?.chart?.result?.[0];
       if(res?.timestamp){const cl=res.indicators?.quote?.[0]?.close||[],vo=res.indicators?.quote?.[0]?.volume||[],byDate={};
         res.timestamp.forEach((t,i)=>{if(!(cl[i]>0))return;const tp=rtTaipeiParts(t*1000);
