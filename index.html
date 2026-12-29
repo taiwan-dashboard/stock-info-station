@@ -5848,7 +5848,7 @@ function peSeries(company, months){
     const [y, m] = p.month.split("-").map(Number);
     const q = peQuarterForMonth(y, m);
     return {month:p.month, close:p.close, quarter:q, ttm:peTtmForQuarter(ttm, q)};
-  }).filter(p => p.ttm != null && p.ttm > 0);
+  }).filter(p => p.ttm != null);
 }
 function peLegendHTML(){
   return `<div class="pe-legend"><span><i style="background:#ffffff"></i>股價（週收盤）</span>
@@ -5859,7 +5859,7 @@ function peLegendHTML(){
 function peChartSVG(series, opts = {}){
   const W = 640, H = 500, L = 76, R = 62, T = 26, B = 58;
   const iw = W - L - R, ih = H - T - B;
-  const vals = series.flatMap(p => [p.close, p.ttm * 8, p.ttm * 28]);
+  const vals = series.flatMap(p => [p.close, Math.max(p.ttm,0) * 8, Math.max(p.ttm,0) * 28]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   const pad = (hi - lo) * 0.06 || 10; lo = Math.max(0, lo - pad); hi += pad;
   // 時間軸依日期比例：起點＝首月1日，終點＝末月次月1日，月收盤曲線與河流帶同軸對齊
@@ -5876,14 +5876,14 @@ function peChartSVG(series, opts = {}){
   const xMid=p=>xTime(monthMs(p.month)+(monthMs(p.month,1)-monthMs(p.month))/2);
   for(let b=0;b<PE_MULTIPLES.length-1;b++){
     const m1=PE_MULTIPLES[b],m2=PE_MULTIPLES[b+1];
-    const top=series.map(p=>`${xMid(p).toFixed(1)},${y(p.ttm*m2).toFixed(1)}`).join(" ");
-    const bot=series.map(p=>`${xMid(p).toFixed(1)},${y(p.ttm*m1).toFixed(1)}`).reverse().join(" ");
+    const top=series.map(p=>`${xMid(p).toFixed(1)},${y(Math.max(p.ttm,0)*m2).toFixed(1)}`).join(" ");
+    const bot=series.map(p=>`${xMid(p).toFixed(1)},${y(Math.max(p.ttm,0)*m1).toFixed(1)}`).reverse().join(" ");
     g+=`<polygon points="${top} ${bot}" fill="${PE_BAND_COLORS[b]}" fill-opacity="0.38"/>`;
   }
   PE_MULTIPLES.forEach((m,b)=>{
-    const pts=series.map(p=>`${xMid(p).toFixed(1)},${y(p.ttm*m).toFixed(1)}`).join(" ");
+    const pts=series.map(p=>`${xMid(p).toFixed(1)},${y(Math.max(p.ttm,0)*m).toFixed(1)}`).join(" ");
     g+=`<polyline points="${pts}" fill="none" stroke="${PE_BAND_COLORS[b]}" stroke-width="1.6"/>`;
-    g+=`<text x="${W-R+2}" y="${y(series[series.length-1].ttm*m)+6}" fill="${PE_BAND_COLORS[b]}" font-size="17" font-weight="700">${m}倍</text>`;
+    if(series[series.length-1].ttm>0)g+=`<text x="${W-R+2}" y="${y(series[series.length-1].ttm*m)+6}" fill="${PE_BAND_COLORS[b]}" font-size="17" font-weight="700">${m}倍</text>`;
   });
   // 格線與價格軸（黑底白字）
   const stepRaw = (hi - lo) / 5;
@@ -6113,14 +6113,14 @@ function peRiverBodyHTML(code, rangeKey, rangeAttr){
   const stW2 = SCREEN?.stocks.find(x=>x.code===code);
   const wkClose = stW2?.k?.length ? stW2.k[stW2.k.length-1][3] : null;
   const wkDate = stW2?.k?.length ? (stW2.dates||SCREEN.meta.chartDays||[]).at(-1) : null;
-  const peNow = last ? (wkClose ?? last.close) / last.ttm : null;
+  const peNow = last&&last.ttm>0 ? (wkClose ?? last.close) / last.ttm : null;
   return `
     <div class="pe-head">${peStarHTML(code)}<span class="name">${esc(name)}</span>
       <span class="code">${esc(code)} · ${esc(stock?.market || company.market || "")}</span></div>
     <div class="pe-stats">
       <div class="stat"><div class="k">最新週收盤（${esc(wkDate || last?.month || "")}）</div><div class="v">${fmt(wkClose ?? last?.close,0)}</div></div>
       <div class="stat"><div class="k">近四季 EPS（至 ${esc(last?.quarter || "")}）</div><div class="v">${fmt(last?.ttm)}</div></div>
-      <div class="stat"><div class="k">本益比（實際）</div><div class="v">${fmt(peNow,1)} 倍</div></div>
+      <div class="stat"><div class="k">本益比（實際）</div><div class="v">${peNow==null?"虧損不適用":fmt(peNow,1)+" 倍"}</div></div>
     </div>
     <div class="seg" style="margin-bottom:6px">
       ${PE_RANGES.map(r => `<button ${rangeAttr}="${r.key}" class="${range.key===r.key?"active":""}">${r.label}</button>`).join("")}
