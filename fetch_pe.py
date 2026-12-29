@@ -375,7 +375,7 @@ def update_consensus(data, index, codes, interval, now):
             print(f"  {code} 共識抓取失敗，保留舊值：{e}", flush=True)
             cons = "error"
         if cons == "error":
-            checked[code] = {"status": "error", "checked_at": now.isoformat(timespec="seconds")}
+            checked[code] = {"status": "ok" if code in data["consensus"] else "error", "checked_at": now.isoformat(timespec="seconds")}
         elif cons is None:
             none_count += 1
             checked[code] = {"status": "none", "checked_at": now.isoformat(timespec="seconds")}

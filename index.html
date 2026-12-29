@@ -1161,6 +1161,9 @@ function applySource(key, data){
     case "calendar": CALENDAR = data; break;
   }
   delete LOAD_ERRORS[key];
+  if(["stocks","screen","etf"].includes(key)&&typeof REALTIME!=="undefined"&&Object.keys(REALTIME).length&&typeof applyRealtime==="function"){
+    try{applyRealtime(REALTIME,realtimeWindow().today);}catch(e){}
+  }
 }
 /* IndexedDB 快取：先顯示、背景更新；任何失敗都靜默略過，絕不擋畫面與點擊 */
 function idbOpen(){
