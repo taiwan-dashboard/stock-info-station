@@ -8,7 +8,9 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "30 8 * * 1-5"   # 台北16:30
+    - cron: "30 9 * * 1-5"   # 台北17:30補抓
     - cron: "10 13 * * 1-5"  # 台北21:10（晚間公告補齊）
+    - cron: "30 23 * * 0-4"  # 台北隔天07:30補抓
 
 permissions:
   contents: write
@@ -38,3 +40,14 @@ jobs:
             git commit -m "重大訊息更新 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
             for i in 1 2 3; do git rebase --abort 2>/dev/null || true; git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep $((i*5 + RANDOM % 7)); done
           fi
+
+      - name: 完整性檢查（上市上櫃都要有最新日期資料）
+        run: |
+          python3 - <<'PYEOF'
+          import json,sys
+          d=json.load(open('data/material.json'));rows=d['rows']
+          latest=max(r['date'] for r in rows)
+          markets={r['market'] for r in rows if r['date']==latest}
+          print(latest,markets,'errors',d.get('errors'))
+          sys.exit(0 if {'上市','上櫃'}<=markets else 1)
+          PYEOF
