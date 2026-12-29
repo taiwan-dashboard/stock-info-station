@@ -437,6 +437,8 @@ def yahoo_bars(symbol, rng="5y"):
         o, h, l, c = q["open"][i], q["high"][i], q["low"][i], q["close"][i]
         if c is None and i == len(res["timestamp"]) - 1:
             c = (res.get("meta") or {}).get("regularMarketPrice")  # Yahoo最後一根收盤空值，用即時價補
+        if c is not None:
+            o = o or c; h = h or c; l = l or c  # 韓股最後一根開高低空值，用收盤補
         if None in (o, h, l, c):
             continue
         dt = datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d")
@@ -741,7 +743,7 @@ def main():
             print(f"{key} 抓取失敗，保留舊資料：{e}")
     if not out.get("adr") and not out.get("night"):
         print("主要資料皆無，保留舊檔不覆寫")
-        return
+        raise SystemExit(1)
     if len(errors) < 10:  # 全失敗不更新updated，避免假裝剛更新
         out["updated"] = datetime.now(TAIPEI).isoformat(timespec="seconds")
     out["source"] = ("ADR/匯率/銅/金：Yahoo Finance 日線；夜盤/選擇權未平倉：期交所；"
@@ -750,6 +752,7 @@ def main():
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print("完成", out.get("updated"), "錯誤", errors)
+    if len(errors)>=10: raise SystemExit(1)
 
 
 if __name__ == "__main__":

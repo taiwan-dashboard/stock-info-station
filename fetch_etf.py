@@ -474,6 +474,7 @@ def main():
         enrich_nav(rows, old)
     except Exception as e:
         print("ETF折溢價補抓失敗，保留舊欄位", e)
+    if not rows: raise SystemExit(1)
     rows.sort(key=lambda r: -r["yield12"])
     out = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
            "rows": rows}
