@@ -1049,7 +1049,7 @@ let glbPeriod = "day"; let glbCross = null; let leadCross = null; const LEAD_CHA
 const fmt = (v, d=2) => v === null || v === undefined ? "--" : Number(v).toFixed(d);
 const fmtPct = v => v === null || v === undefined ? "--" : (v > 0 ? "+" : "") + Number(v).toFixed(1) + "%";
 const cls = v => v === null || v === undefined || v === 0 ? "flat" : (v > 0 ? "up" : "down");
-const limitCls=(pct,market)=>market==="興櫃"||pct==null?"":pct>=9.9?" limit-up":pct<=-9.9?" limit-down":"";
+const limitCls=(pct,market)=>market==="興櫃"||pct==null?"":pct>=9.7?" limit-up":pct<=-9.7?" limit-down":"";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const loadErrorHTML = (key, label) => LOAD_ERRORS[key]
   ? `<div class="error">${label}資料載入失敗（${esc(LOAD_ERRORS[key])}）<br>請確認網路連線後重新整理頁面。</div>` : null;
@@ -2182,7 +2182,7 @@ function rtTabChartHTML(){
   if(!is30)pts=pts.filter(p=>p.mins>=sess[0]&&p.mins<=sess[1]); /* 預覽709：日夜盤切換清舊盤走勢 */
   if(pts.length<2&&d.close>0)pts=[{mins:sess[0],price:d.open||d.close,avg:d.open||d.close,vol:0,volInc:0},{mins:Math.max(sess[0]+1,Math.min(sess[1],rtNowMinsF())),price:d.close,avg:d.close,vol:0,volInc:0}]; /* 預覽712：開盤分時未到先用即時價畫線 */
   if(d.close>0&&rtTabSeriesDate[rtTabIndex]===win.today){window._rtIdxLive=window._rtIdxLive||{};const _nm=Math.min(sess[1],rtNowMinsF()),_arr=window._rtIdxLive[rtTabIndex]=window._rtIdxLive[rtTabIndex]||[];if(!_arr.length||_nm-_arr[_arr.length-1].mins>=0.15)_arr.push({mins:_nm,price:d.close,avg:d.close,vol:0,volInc:0});const _lastHist=pts.length?pts[pts.length-1].mins:0;pts=[...pts,..._arr.filter(x=>x.mins>_lastHist)];} /* 預覽719：即時價累積尾段 */
-  if(pts.length>=2&&!is30)pts=rtForwardFill(pts,sess,rtNowMinsF()); // 預覽659：缺分鐘補齊，不擠成直線
+  if(pts.length>=2&&!is30)pts=rtForwardFill(pts,sess,pts[pts.length-1].mins); /* 預覽723：尾端不補橫 */
   const demoTab=IS_PREVIEW&&pts.length<2; if(demoTab)chartLabel="預覽示意"; // 預覽665：示意須標明
   if(demoTab){const baseClose=d.close||28000,basePrev=d.prev||baseClose*.996;let cum=0;
     const endM=Math.min(sess[1],Math.max(sess[0]+30,win.mins||sess[0]+60)),n=19;
@@ -5835,7 +5835,7 @@ function peChartSVG(series, opts = {}){
       wk.set(dt.toISOString().slice(0,10),{d,close:r[3]});
     });
     const t0s=new Date(t0).toISOString().slice(0,10), t1s=new Date(t1).toISOString().slice(0,10);
-    const wkPts=[...wk.values()].filter(w=>w.d>=t0s&&w.d<t1s);
+    const _todayS=new Date().toISOString().slice(0,10),wkPts=[...wk.values()].filter(w=>w.d>=t0s&&w.d<t1s&&w.d<=_todayS); /* 預覽721：白線只到今天 */
     /* 預覽657：週線只有近60-80日，左段先接monthly月收盤再接週收盤，季/年/5年不空白 */
     const firstWk=wkPts.length?wkPts[0].d:null;
     const _wkLast=wkPts.length?wkPts[wkPts.length-1].close:null,_mLast=series[series.length-1].close,_adj=_wkLast&&_mLast?(_wkLast/_mLast):1,_scale=(_adj<0.8||_adj>1.25)?_adj:1; /* 預覽718：月收盤還原價校正到實際週收盤 */
@@ -5858,7 +5858,7 @@ function peChartSVG(series, opts = {}){
   const labelEvery = n <= 6 ? 1 : (n <= 24 ? 3 : (n <= 36 ? 6 : 12));
   series.forEach((p,i) => {
     const show = n > 36 ? (p.month.endsWith("-01") || i === 0)
-                        : (i % labelEvery === 0 || i === n - 1);
+                        : (i % labelEvery === 0); /* 預覽721：標籤不重疊 */
     if(show){
       const txt = n > 36 ? p.month.slice(0,4) : p.month.replace("-", "/");
       const lx = i === n - 1 && n <= 36 ? xMonth(p, 1) : xMonth(p);
