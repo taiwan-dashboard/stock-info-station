@@ -174,6 +174,12 @@
   table.watch th:nth-child(2),table.watch td:nth-child(2){width:20%;white-space:nowrap}
   table.watch th:nth-child(3),table.watch td:nth-child(3){width:17%}
   table.watch th:nth-child(4),table.watch td:nth-child(4){width:29%}
+  table.watch.radar th:nth-child(1),table.watch.radar td:nth-child(1){width:34%}
+  table.watch.radar th:nth-child(2),table.watch.radar td:nth-child(2){width:20%}
+  table.watch.radar th:nth-child(3),table.watch.radar td:nth-child(3){width:17%}
+  table.watch.radar th:nth-child(4),table.watch.radar td:nth-child(4){width:29%}
+  table.watch.radar td{padding:10px 4px}table.watch.radar td .name{font-size:17px}table.watch.radar td .sub{font-size:13px}
+  table.watch.radar .rt-hot-price{font-size:18px}table.watch.radar .rt-hot-chg{font-size:14px}
   /* table.watch 四欄 38+17+17+28=100% */
   .new-badge{display:inline-block; border:1px solid var(--red); border-radius:6px;
     padding:0 5px; font-size:11px; color:#ff8a8e; margin-left:4px; vertical-align:1px; font-weight:700}
@@ -4041,7 +4047,7 @@ function renderRadar(){
     results.sort((a,b)=> radarDir==="long" ? b.chgPct-a.chgPct : a.chgPct-b.chgPct);
   }
   const watch = new Set(JSON.parse(localStorage.getItem("watchlist")||"[]"));
-  const rows = `<table class="watch"><thead><tr><th>公司</th><th>股價</th><th>%</th><th>${realtimeWindow().mode==="intraday"?"即時走勢":"三十日K"}</th></tr></thead><tbody>`
+  const rows = `<table class="watch radar"><thead><tr><th>公司</th><th>股價</th><th>%</th><th>${realtimeWindow().mode==="intraday"?"即時走勢":"三十日K"}</th></tr></thead><tbody>`
     + results.slice(0,200).map(st=>{
       const info=DATA?.stocks.find(x=>x.code===st.code);
       return `<tr class="row" data-radar-code="${st.code}">
