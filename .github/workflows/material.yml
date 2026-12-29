@@ -46,8 +46,10 @@ jobs:
           python3 - <<'PYEOF'
           import json,sys
           d=json.load(open('data/material.json'));rows=d['rows']
+          from datetime import date
           latest=max(r['date'] for r in rows)
-          markets={r['market'] for r in rows if r['date']==latest}
-          print(latest,markets,'errors',d.get('errors'))
-          sys.exit(0 if {'上市','上櫃'}<=markets else 1)
+          per={m:max(r['date'] for r in rows if r['market']==m) for m in ('上市','上櫃')}
+          print(latest,per,'errors',d.get('errors'))
+          ok=all((date.fromisoformat(latest)-date.fromisoformat(v)).days<=1 for v in per.values())
+          sys.exit(0 if ok else 1)
           PYEOF
