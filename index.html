@@ -2181,7 +2181,7 @@ function rtTabChartHTML(){
   if(!(effPrev>0)&&pts.length)effPrev=pts[0].price; // 預覽665：報價未到先有分時也不壞圖
   if(!is30)pts=pts.filter(p=>p.mins>=sess[0]&&p.mins<=sess[1]); /* 預覽709：日夜盤切換清舊盤走勢 */
   if(pts.length<2&&d.close>0)pts=[{mins:sess[0],price:d.open||d.close,avg:d.open||d.close,vol:0,volInc:0},{mins:Math.max(sess[0]+1,Math.min(sess[1],rtNowMinsF())),price:d.close,avg:d.close,vol:0,volInc:0}]; /* 預覽712：開盤分時未到先用即時價畫線 */
-  if(d.close>0&&rtTabSeriesDate[rtTabIndex]===win.today){window._rtIdxLive=window._rtIdxLive||{};const _nm=Math.min(sess[1],rtNowMinsF()),_arr=window._rtIdxLive[rtTabIndex]=window._rtIdxLive[rtTabIndex]||[];if(!_arr.length||_nm-_arr[_arr.length-1].mins>=0.15)_arr.push({mins:_nm,price:d.close,avg:d.close,vol:0,volInc:0});const _lastHist=pts.length?pts[pts.length-1].mins:0;pts=[...pts,..._arr.filter(x=>x.mins>_lastHist)];} /* 預覽719：即時價累積尾段 */
+  /* 預覽724：尾端停在分時，不補橫 */
   if(pts.length>=2&&!is30)pts=rtForwardFill(pts,sess,pts[pts.length-1].mins); /* 預覽723：尾端不補橫 */
   const demoTab=IS_PREVIEW&&pts.length<2; if(demoTab)chartLabel="預覽示意"; // 預覽665：示意須標明
   if(demoTab){const baseClose=d.close||28000,basePrev=d.prev||baseClose*.996;let cum=0;
