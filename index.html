@@ -2412,8 +2412,9 @@ async function fetchRtJk(){
   rtFetchAllIndexHist(); // 預覽665：台股收盤後國際分時歷史仍30秒校正補齊
   /* 預覽664：日經/韓股/上海/深圳/恆生手機直連鉅亨每10秒同步（CORS放行、實測今日價），
      不等Worker快取；小道/小S&P與歷史series仍走Worker Yahoo（延遲10~15分） */
-  const directP=rtCnyesDirect(["GI:NKY:INDEX","GI:KOSPI:INDEX","GI:SSEC:INDEX","GI:SZI:INDEX","GI:HSI:INDEX"],today).then(direct=>{
+  const directP=rtCnyesDirect(["TWF:TXF:FUTURES","GI:NKY:INDEX","GI:KOSPI:INDEX","GI:SSEC:INDEX","GI:SZI:INDEX","GI:HSI:INDEX"],today) /* 預覽743台指夜盤卡片10秒 */.then(direct=>{
     const map={NKY:"nikkei",KOSPI:"kospi",SSEC:"sse",SZI:"szse",HSI:"hsi"};let any=false;
+    if(direct.TXF?.date===today&&direct.TXF.close>0){rtTabIndexQuotes={...rtTabIndexQuotes,tx:direct.TXF};any=true;} /* 預覽743 */
     rtJkData=rtJkData||{};
     for(const code in map){const q=direct[code];if(q?.date===today&&q.close>0){rtJkData[map[code]]={...rtJkData[map[code]],close:q.close,prev_close:q.prev_close||rtJkData[map[code]]?.prev_close,date:q.date,time:q.time,source:"cnyes-direct"};any=true;}}
     if(any){rtTabPushSeries();updateIntradayTabDOM();}
