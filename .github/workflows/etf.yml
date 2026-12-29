@@ -9,6 +9,8 @@ on:
   schedule:
     - cron: "42 5 * * 1-5"   # 台北13:42盤後快跑（當日價量/大盤）
     - cron: "30 8 * * 1-5"   # 台北16:30籌碼補跑（法人/融資券/官股齊全後）
+    - cron: "30 9 * * 1-5"   # 台北17:30補抓淨值
+    - cron: "0 13 * * 1-5"   # 台北21:00補抓淨值
     - cron: "0 0 * * 6"      # 台北週六08:00每週補追蹤指數（fetch_etf_index）
 
 permissions:
@@ -54,3 +56,16 @@ jobs:
             git commit -m "ETF精選資料更新 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
             for i in 1 2 3; do git rebase --abort 2>/dev/null || true; git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep $((i*5 + RANDOM % 7)); done
           fi
+
+      - name: 完整性檢查（淨值涵蓋率九成）
+        if: ${{ github.event.schedule != '42 5 * * 1-5' && github.event.schedule != '0 0 * * 6' }}
+        run: |
+          python3 - <<'PYEOF'
+          import json,sys,collections
+          rows=json.load(open('data/etf.json'))['rows']
+          dates=[max((x[0] for x in r.get('navHist') or []),default='') for r in rows]
+          latest=max(dates);from datetime import date,timedelta
+          cov=sum(1 for d in dates if d and date.fromisoformat(d)>=date.fromisoformat(latest)-timedelta(days=1))/len(rows)
+          print(latest,collections.Counter(dates).most_common(3),round(cov,3))
+          sys.exit(0 if cov>=0.9 else 1)
+          PYEOF
