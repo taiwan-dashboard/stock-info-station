@@ -2005,9 +2005,9 @@ function rtTabIndexData(key){
   const b=rtTabBase(key);if(!b)return null;const win=realtimeWindow();
   const jq=rtJkData?.[key];
   // 預覽658/665：海外以報價交易日為準，假日舊報價不標live、不推假今日棒；但有報價就顯示，不變「--」
-  if(jq&&jq.close>0){const _pv=(jq.date&&b.date&&jq.date<=b.date)?b.prev:(jq.prev_close||b.close);return{...b,close:jq.close,prev:_pv,chg:+(jq.close-_pv).toFixed(2),vol:null,live:jq.date===win.today,date:jq.date,delayed:(key==="ym"||key==="es")?10:15,quoteTime:jq.time?.slice(0,5)};}
+  if(jq&&jq.close>0&&!(jq.date&&b.date&&jq.date<b.date)){const _pv=(jq.date&&b.date&&jq.date<=b.date)?b.prev:(jq.prev_close||b.close);return{...b,close:jq.close,prev:_pv>0?_pv:null,chg:_pv>0?+(jq.close-_pv).toFixed(2):null,vol:null,live:jq.date===win.today,date:jq.date,delayed:(key==="ym"||key==="es")?10:15,quoteTime:jq.time?.slice(0,5)};}
   const q=rtTabIndexQuotes[key];
-  if(q&&q.close>0){const _pv=(q.date&&b.date&&q.date<=b.date)?b.prev:(q.prev_close||b.close);return{...b,...q,name:b.name,prev:_pv,chg:+(q.close-_pv).toFixed(2),vol:q.volume?Math.round(q.volume/1000):b.vol,live:q.date===win.today,date:q.date};}
+  if(q&&q.close>0&&!(q.date&&b.date&&q.date<b.date)){const _pv=(q.date&&b.date&&q.date<=b.date)?b.prev:(q.prev_close||b.close);return{...b,...q,name:b.name,prev:_pv>0?_pv:null,chg:_pv>0?+(q.close-_pv).toFixed(2):null,vol:q.volume?Math.round(q.volume/1000):b.vol,live:q.date===win.today,date:q.date};}
   return{...b,live:false};
 }
 /* 預覽659：照AS修——分時歷史補齊＋時間解析＋forward fill（全部指數/公司共用）。
@@ -2114,14 +2114,14 @@ async function rtFetchIndexHist(key){
         res.timestamp.forEach((t,i)=>{if(!(cl[i]>0))return;const tp=rtTaipeiParts(t*1000);
           if(tp.mins<sess[0]||tp.mins>sess[1])return;(byDate[tp.date]=byDate[tp.date]||[]).push({mins:tp.mins,price:cl[i],avg:cl[i],vol:0,volInc:vo[i]||0});});
         for(const ds of Object.keys(byDate).sort().reverse()){
-          if(byDate[ds].length>=10){pts=rtForwardFill(byDate[ds],sess,sess[1]);ptsDate=ds;break;}}}
+          if(byDate[ds].length>=10){pts=rtForwardFill(byDate[ds],sess,ds===win.today?rtNowMinsF():sess[1]);ptsDate=ds;break;}}}
     }catch(e){}}
     if(pts.length<2)throw new Error("分時不足");
     if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};}
     rtTabSeriesDate[key]=ptsDate;
     rtTabSeries[key]=ptsDate===win.today?rtMergeSeries(pts,rtTabSeries[key],sess,rtNowMinsF()):pts;
     _rtIdxHistAt[key]=Date.now();
-    REALTIME_CONFIRMED_DATE=win.today; renderDataStatus(); updateIntradayTabDOM();
+    if(ptsDate===win.today)REALTIME_CONFIRMED_DATE=win.today; renderDataStatus(); updateIntradayTabDOM();
   }catch(e){ _rtIdxHistAt[key]=Date.now()-20000; /* 預覽710：分時失敗10秒重試，不退30日等5分鐘 */
     /* 預覽683：假日/無今日分時5分鐘後再試，不每10秒打；連線錯誤仍10秒重試 */ }
   finally{ _rtIdxHistLoading[key]=false; }
@@ -2132,17 +2132,17 @@ let rtSaveAt=0,rtSavedCache=undefined;
 function rtSaveSeries(){
   if(Date.now()-rtSaveAt<10000)return;rtSaveAt=Date.now();
   try{
-    const series={},prevs={};let any=false;
-    for(const k in rtTabSeries){const a=rtTabSeries[k]||[];if(a.length>=2){series[k]=a.slice(-400);any=true;prevs[k]=rtTabIndexData(k)?.prev??null;}}
+    const series={},prevs={},dates={};let any=false;
+    for(const k in rtTabSeries){const a=rtTabSeries[k]||[];if(a.length>=2){series[k]=a.slice(-400);any=true;prevs[k]=rtTabIndexData(k)?.prev??null;dates[k]=rtTabSeriesDate[k]||realtimeWindow().today;}}
     if(!any)return;
-    localStorage.setItem("stockDnaRtSeries",JSON.stringify({date:realtimeWindow().today,series,prevs}));
+    localStorage.setItem("stockDnaRtSeries",JSON.stringify({date:realtimeWindow().today,series,prevs,dates}));
     rtSavedCache=undefined;
   }catch(e){}
 }
 function rtSavedSeries(key){
   if(rtSavedCache===undefined){try{rtSavedCache=JSON.parse(localStorage.getItem("stockDnaRtSeries")||"null");}catch(e){rtSavedCache=null;}}
   const a=rtSavedCache?.series?.[key];
-  return a&&a.length>=2?{pts:a,date:rtSavedCache.date,prev:rtSavedCache.prevs?.[key]??null}:null;
+  return a&&a.length>=2?{pts:a,date:rtSavedCache.dates?.[key]||rtSavedCache.date,prev:rtSavedCache.prevs?.[key]??null}:null;
 }
 function rtClose30(key){
   let rows=[];
@@ -2304,7 +2304,7 @@ function rtHotScore5(r){
   const vr=avgVol>0?volInc/Math.max(avgVol,20):0;
   const vScore=25*Math.min(1,Math.log(1+vr)/Math.log(7))*Math.min(1,amt5/10000000);
   const pos=(close5-lo5)/Math.max(hi5-lo5,0.01);
-  const bScore=20*(0.6*pos+0.4*Math.min(1,Math.max(0,(r.bidVol||0)/Math.max((r.bidVol||0)+(r.askVol||0),1))));
+  const bScore=(r.bidVol||r.askVol)?20*(0.6*pos+0.4*Math.min(1,Math.max(0,(r.bidVol||0)/Math.max((r.bidVol||0)+(r.askVol||0),1)))):20*pos;
   let up=0;for(let i=1;i<winPts.length;i++)if(winPts[i].p>=winPts[i-1].p)up++;
   const cScore=(close5>=hi5*0.995?8:0)+7*(winPts.length>1?up/(winPts.length-1):0);
   const score=(pScore+vScore+bScore+cScore)*(close5<r.prev?0.7:1);
@@ -2911,7 +2911,7 @@ function radarChartSVG(st){
   let out="";
   const ex=EXTRAS[st.code]||{};
   const lastOf=arr=>arr?.length?arr[arr.length-1]:null;
-  const volPanel={h:155,label:st.isForeignIdx?"成交量":st.code==="TAIEX"?(watchIndex==="tx"?"成交量":"成交金額"):"成交量",val:()=>{const i=crossIdx!=null?crossIdx-off:n-1;
+  const volPanel={h:155,label:st.isForeignIdx?"成交量":st.code==="TAIEX"?(watchIndex==="tx"?"成交量":"成交金額"):"成交量",val:()=>{const i=Math.max(0,Math.min(n-1,crossIdx!=null?crossIdx-off:n-1));
     return `${(crossIdx!=null?`<span style="color:#e8d5a8">${view[i].d.slice(5).replace("-","/")} </span>`:"")}${k[i][4].toLocaleString()} ${st.code==="TAIEX"&&!st.isForeignIdx&&watchIndex!=="tx"?"億":"張"}`;}};
   let panels;
   if(radarPeriod==="week"){
@@ -3013,9 +3013,9 @@ function radarChartSVG(st){
   if(st.isEtf) panels=panels.filter(pn=>{try{const v=String(pn.val());return !v.includes("尚無")&&v.trim()!=="--";}catch(e){return true;}});
   if(st.isForeignIdx&&st.usNoSub){ panels=[panels[0],volPanel]; }
   else if(st.isForeignIdx){ panels=[panels[0],volPanel,
-      {h:155,label:"KD",kd:true,val:()=>{const{K,D}=radarKD(allK);const i=crossIdx!=null?crossIdx:K.length-1;
+      {h:155,label:"KD",kd:true,val:()=>{const{K,D}=radarKD(allK);const i=Math.max(0,Math.min(K.length-1,crossIdx!=null?crossIdx:K.length-1));
         return `<span style="color:#4da3ff">K ${K[i].toFixed(1)}</span>　<span style="color:#f5c518">D ${D[i].toFixed(1)}</span>`;}},
-      {h:155,label:"MACD",macd:true,val:()=>{const{dif,dea,osc}=radarMACD(allK);const i=crossIdx!=null?crossIdx:dif.length-1;
+      {h:155,label:"MACD",macd:true,val:()=>{const{dif,dea,osc}=radarMACD(allK);const i=Math.max(0,Math.min(dif.length-1,crossIdx!=null?crossIdx:dif.length-1));
         return `<span style="color:#4da3ff">DIF ${dif[i].toFixed(2)}</span>　<span style="color:#f5c518">DEA ${dea[i].toFixed(2)}</span>　<span style="color:${osc[i]>=0?"#ff5a5f":"#2ecc71"}">OSC ${osc[i].toFixed(2)}</span>`;}}]; }
   if(st.code==="TAIEX"&&!st.marketPage&&!st.isForeignIdx){ panels=panels.filter(pn=>["K線","成交量","成交金額"].includes(pn.label));
     panels.forEach(pn=>pn.h=pn.label==="K線"?275:95);
@@ -3032,9 +3032,9 @@ function radarChartSVG(st){
         return fmt(lastVal(fn),unit); }});
     panels=[panels[0],volPanel,
       {h:155,label:"KD",kd:true,val:()=>{const{K,D}=radarKD(allK);
-        const i=crossIdx!=null?crossIdx:K.length-1;
+        const i=Math.max(0,Math.min(K.length-1,crossIdx!=null?crossIdx:K.length-1));
         return `<span style="color:#4da3ff">K ${K[i].toFixed(1)}</span>　<span style="color:#f5c518">D ${D[i].toFixed(1)}</span>`;}},
-      {h:155,label:"MACD",macd:true,val:()=>{const{dif,dea,osc}=radarMACD(allK);const i=crossIdx!=null?crossIdx:dif.length-1;
+      {h:155,label:"MACD",macd:true,val:()=>{const{dif,dea,osc}=radarMACD(allK);const i=Math.max(0,Math.min(dif.length-1,crossIdx!=null?crossIdx:dif.length-1));
         return `<span style="color:#4da3ff">DIF ${dif[i].toFixed(2)}</span>　<span style="color:#f5c518">DEA ${dea[i].toFixed(2)}</span>　<span style="color:${osc[i]>=0?"#ff5a5f":"#2ecc71"}">OSC ${osc[i].toFixed(2)}</span>`;}},
       mk("外資期貨未平倉",d=>mByDate[d]?.futInst?.foreign?.oiNet,"口","bar"),
       mk("借券賣出餘額",d=>exByDate[d]?.sbl,"張","bal"),
