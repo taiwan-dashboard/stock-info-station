@@ -4486,6 +4486,30 @@ function leadingLineSVG(rows,dec,color,key,suffix,raw){
   s+="</svg>";
   return key&&!raw?`<div class="lead-chartbox" data-lead-key="${key}" style="touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">${s}</div>`:s;
 }
+function mergeLeadRow(rows,row){ /* 預覽741：領先指標當天點 */
+  if(!row||!rows?.length) return rows||[];
+  const out=rows.slice(), last=out[out.length-1];
+  if(row[0]>last[0]) out.push(row);
+  else if(row[0]===last[0]) out[out.length-1]=row;
+  return out;
+}
+function leadTodayRows(key,rows){
+  const q=_intlRtData||{};
+  if(key==="copperGold"&&q.copper?.price&&q.gold?.price&&q.copper.dateStr===q.gold.dateStr)
+    return mergeLeadRow(rows,[q.copper.dateStr,Math.round(q.copper.price*1000/q.gold.price*1000)/1000,q.copper.price,q.gold.price]);
+  if(key==="ewtDiv"&&q.ewt?.price&&q.ewt?.prevClose&&q.tsmAdr?.price&&q.tsmAdr?.prevClose&&q.ewt.dateStr===q.tsmAdr.dateStr){
+    const ep=(q.ewt.price/q.ewt.prevClose-1)*100, tp=(q.tsmAdr.price/q.tsmAdr.prevClose-1)*100;
+    return mergeLeadRow(rows,[q.ewt.dateStr,Math.round((ep-tp)*100)/100,Math.round(ep*100)/100,Math.round(tp*100)/100]);
+  }
+  if(key==="hygLqd"&&q.hyg?.price&&q.lqd?.price&&q.hyg.dateStr===q.lqd.dateStr)
+    return mergeLeadRow(rows,[q.hyg.dateStr,Math.round(q.hyg.price/q.lqd.price*10000)/10000,q.hyg.price,q.lqd.price]);
+  if(key==="yieldLines"&&rows?.length&&(q.y3m?.price||q.y10?.price||q.y30?.price)){
+    const last=rows[rows.length-1];
+    const date=[q.y3m?.dateStr,q.y10?.dateStr,q.y30?.dateStr].filter(Boolean).sort().pop();
+    if(date) return mergeLeadRow(rows,[date,last[1],q.y3m?.price??last[2],last[3],q.y10?.price??last[4],q.y30?.price??last[5]]);
+  }
+  return rows||[];
+}
 function copperGoldHTML(){
   let rows=LEADING?.copperGold||[];
   if(!rows.length&&GLOBAL){ // 後備：用國際財經現有銅/金算
@@ -4493,6 +4517,7 @@ function copperGoldHTML(){
     if(cu&&au){ const gm={}; au.rows.forEach(r=>gm[r[0]]=r[4]);
       rows=cu.rows.filter(r=>gm[r[0]]).map(r=>[r[0],Math.round(r[4]*1000/gm[r[0]]*1000)/1000,r[4],gm[r[0]]]); }
   }
+  rows=leadTodayRows("copperGold",rows); /* 預覽741 */
   if(!rows.length) return "";
   const last=rows[rows.length-1], prev=rows[rows.length-2];
   const chg=prev?last[1]-prev[1]:null, col=chg==null||chg>=0?"#ff6b6f":"#2fbf71";
@@ -4505,7 +4530,7 @@ function copperGoldHTML(){
 }
 
 function ewtDivHTML(){
-  const rows=LEADING?.ewtDiv||[];if(!rows.length)return "";
+  const rows=leadTodayRows("ewtDiv",LEADING?.ewtDiv||[]);if(!rows.length)return ""; /* 預覽741 */
   const last=rows[rows.length-1],col=last[1]>=0?"#ff6b6f":"#2fbf71";
   return `<div class="glb-panel"><div style="display:flex;align-items:baseline;column-gap:8px;flex-wrap:wrap">
     <b style="font-size:18px">EWT背離</b>
@@ -4514,7 +4539,7 @@ function ewtDivHTML(){
     ${leadingLineSVG(rows,2,"#4da3ff","ewtDiv","%")}</div>`;
 }
 function hygLqdHTML(){
-  const rows=LEADING?.hygLqd||[];if(!rows.length)return "";
+  const rows=leadTodayRows("hygLqd",LEADING?.hygLqd||[]);if(!rows.length)return ""; /* 預覽741 */
   const last=rows[rows.length-1],prev=rows[rows.length-2];
   const chg=prev?last[1]-prev[1]:null,col=chg==null||chg>=0?"#ff6b6f":"#2fbf71";
   return `<div class="glb-panel"><div style="display:flex;align-items:baseline;column-gap:8px;flex-wrap:wrap">
@@ -4572,7 +4597,7 @@ function yieldLinesSVG(rows,raw){
   return raw?s:`<div class="lead-chartbox" data-lead-key="yieldLines" style="touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">${s}</div>`;
 }
 function usLeiHTML(){
-  const rows=LEADING?.yieldLines||[]; if(rows.length<2) return "";
+  const rows=leadTodayRows("yieldLines",LEADING?.yieldLines||[]); if(rows.length<2) return ""; /* 預覽741 */
   const last=rows[rows.length-1], base=last[1];
   const legend=YIELD_LINES.map(([name,color],j)=>{
     const v=last[j+1], diff=(v!=null&&base!=null)?v-base:null;
