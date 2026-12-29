@@ -2116,7 +2116,7 @@ async function rtFetchIndexHist(key){
     rtTabSeries[key]=ptsDate===win.today?rtMergeSeries(pts,rtTabSeries[key],sess,rtNowMinsF()):pts;
     _rtIdxHistAt[key]=Date.now();
     REALTIME_CONFIRMED_DATE=win.today; renderDataStatus(); updateIntradayTabDOM();
-  }catch(e){ _rtIdxHistAt[key]=e.message==="分時不足"?Date.now()+270000:Date.now()-20000;
+  }catch(e){ _rtIdxHistAt[key]=Date.now()-20000; /* 預覽710：分時失敗10秒重試，不退30日等5分鐘 */
     /* 預覽683：假日/無今日分時5分鐘後再試，不每10秒打；連線錯誤仍10秒重試 */ }
   finally{ _rtIdxHistLoading[key]=false; }
 }
@@ -2170,7 +2170,7 @@ function rtTabChartHTML(){
   if(pts.length<2&&(win.mode!=="intraday"||isIntl)){
     const saved=rtSavedSeries(rtTabIndex);
     if(saved){pts=saved.pts;effPrev=saved.prev||pts[0].price;chartLabel=saved.date===win.today?(isIntl?"今日盤中":""):"盤後 "+String(saved.date||"").slice(5).replace("-","/");} /* 預覽689 */
-    else if(!isIntl){const c30=rtClose30(rtTabIndex);if(c30){pts=c30.pts;effPrev=c30.prev;is30=true;chartLabel="近30日收盤";}}
+    else if(!isIntl&&!["taiex","otc"].includes(rtTabIndex)){const c30=rtClose30(rtTabIndex);if(c30){pts=c30.pts;effPrev=c30.prev;is30=true;chartLabel="近30日收盤";}} /* 預覽710：加權櫃買等盤後走勢不退30日 */
     // 國際8檔不退近30日：等今日分時補齊（fetchRtJk/rtFetchIndexHist每10秒同步觸發）
     if(pts.length>=2&&effPrev>0)pct=Math.round((pts[pts.length-1].price/effPrev-1)*10000)/100;
   }
@@ -2179,6 +2179,7 @@ function rtTabChartHTML(){
   else if(isIntl&&pts.length>=2&&!chartLabel)chartLabel="今日盤中";
   const sess=rtSession(rtTabIndex);
   if(!(effPrev>0)&&pts.length)effPrev=pts[0].price; // 預覽665：報價未到先有分時也不壞圖
+  if(!is30)pts=pts.filter(p=>p.mins>=sess[0]&&p.mins<=sess[1]); /* 預覽709：日夜盤切換清舊盤走勢 */
   if(pts.length>=2&&!is30)pts=rtForwardFill(pts,sess,rtNowMinsF()); // 預覽659：缺分鐘補齊，不擠成直線
   const demoTab=IS_PREVIEW&&pts.length<2; if(demoTab)chartLabel="預覽示意"; // 預覽665：示意須標明
   if(demoTab){const baseClose=d.close||28000,basePrev=d.prev||baseClose*.996;let cum=0;
@@ -2190,7 +2191,8 @@ function rtTabChartHTML(){
   const head=`<div class="rt-tab-head" style="margin-bottom:2px"><b style="font-size:15px">${d.name}</b>${chartLabel?`<span class="meta">${chartLabel}</span>`:""}${volText}<span style="flex:1"></span><button type="button" data-rt-kpage style="background:#17130d;border:1px solid #c9a86a;color:#e8d5a8;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:800">K線</button></div>`;
   if(d.close==null&&pts.length<2&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無${esc(d.name)}資料<br><span class="meta">更新後顯示延遲報價，不補假資料。</span></div>`;
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">尚無今日盤中走勢<br><span class="meta">盤中打開此分頁後，每10秒同步畫線；不補假資料。</span></div>`;
-  const W=680,H=345,padL=8,padR=62,top=20,ph=245,volTop=282,volH=40;
+  const _noVol=["nikkei","kospi"].includes(rtTabIndex); /* 預覽708：日經韓股不做盤中成交量，走勢放大 */
+  const W=680,H=345,padL=8,padR=62,top=20,ph=_noVol?295:245,volTop=282,volH=_noVol?0:40;
   /* 預覽648：昨收置中對稱軸，修日經等指數走勢被壓到底部、填色佔滿上半（全部11指數共用） */
   const vals=pts.flatMap(p=>[p.price,p.avg]),rawHi=Math.max(...vals,effPrev),rawLo=Math.min(...vals,effPrev);
   const half=Math.max(rawHi-effPrev,effPrev-rawLo,effPrev*.0015,1)*1.18,hi=effPrev+half,lo=effPrev-half,pad=0;
@@ -2221,9 +2223,10 @@ function rtTabChartHTML(){
     return `<polygon points="${lp} ${X(sg[sg.length-1].mins).toFixed(1)},${Y(effPrev)} ${X(sg[0].mins).toFixed(1)},${Y(effPrev)}" fill="${up?"rgba(229,72,77,.16)":"rgba(30,160,90,.16)"}"/>`;}).join("");
   const segLine=_segs.map(sg=>{if(sg.length<2)return"";const up=sg[Math.floor(sg.length/2)].price>=effPrev; /* 預覽691 */
     return `<polyline points="${sg.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ")}" fill="none" stroke="${up?"#e5484d":"#1ea05a"}" stroke-width="2.4"/>`;}).join("");
-  const deltas=pts.map((p,i)=>i?Math.max(0,(p.vol||0)-(pts[i-1].vol||0)):0),_ds=deltas.filter(v=>v>0).sort((a,b)=>a-b),mx=Math.max(_ds[_ds.length-1]||1,1); /* 預覽700：量柱照最大量比例，最高剛好到頂不切平 */
-  const bars=deltas.map((v,i)=>{if(!v)return"";const h=Math.min(volH,Math.max(1,v/mx*volH));
-    return `<rect x="${(X(pts[i].mins)-2).toFixed(1)}" y="${(volTop+volH-h).toFixed(1)}" width="4" height="${h.toFixed(1)}" fill="#4da3ff" opacity=".8"/>`;}).join(""); /* 預覽682：量柱不刺穿價格區 */
+  const _bk={};pts.forEach((p,i)=>{const b=Math.floor(p.mins/5)*5;_bk[b]=(_bk[b]||0)+Math.min(_deltas0[i]||0,_cap);}); /* 預覽707：量柱5分鐘一根，用volInc（Yahoo量在volInc不在vol） */
+  const _bv=Object.values(_bk).filter(v=>v>0),mx=Math.max(..._bv,1);
+  const bars=_noVol?"":Object.entries(_bk).map(([m,v])=>{if(!v)return"";const h=Math.min(volH,Math.max(1,v/mx*volH)),w=Math.max(3,X(+m+5)-X(+m)-1);
+    return `<rect x="${X(+m).toFixed(1)}" y="${(volTop+volH-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#4da3ff" opacity=".8"/>`;}).join("");
   const hourTicks=[];for(let m=Math.ceil(x0/60)*60;m<=x1;m+=60)hourTicks.push(m);
   const grid=is30?[0,Math.floor((pts.length-1)/2),pts.length-1].map(i=>`<line x1="${X(pts[i].mins)}" x2="${X(pts[i].mins)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(pts[i].mins)-22}" y="${H-4}" fill="#9a8f74" font-size="15">${String(pts[i].date||"").slice(5).replace("-","/")}</text>`).join(""):hourTicks.map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${Math.min(W-padR-12,Math.max(padL,X(m)-7))}" y="${H-4}" fill="#9a8f74" font-size="15">${Math.floor(m/60)%24}</text>`).join("")
     +[hi,lo].map(v=>`<line x1="${padL}" x2="${W-padR}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a2416"/>`).join("");
@@ -2320,9 +2323,9 @@ function rtHotRowsCalc(){
     const volRatio=avg5Vol>0?Math.round(estVol/avg5Vol*100)/100:0;
     const maOk=mas.filter(v=>v!=null);
     const maBreak=mas[2]!=null&&maOk.every(v=>price>v)&&!maOk.every(v=>prev>v);
-    return{code:st.code,name:st.name,market:st.market,industry:ind[st.code]||"",price,prev,open:live?(q.open||st.open):st.open,chg:+(price-prev).toFixed(2),pct:prev?Math.round((price/prev-1)*10000)/100:0,vol:vol||0,amount:price*(vol||0)*1000,estVol,estAmount:price*estVol*1000,live,hi260,maBreak,volRatio};}).filter(r=>r.price>0&&r.prev>0&&Math.abs(r.price/r.prev-1)<=0.5);
+    return{code:st.code,name:st.name,market:st.market,industry:ind[st.code]||"",price,prev,open:live?(q.open||st.open):st.open,chg:+(price-prev).toFixed(2),pct:prev?Math.round((price/prev-1)*10000)/100:0,vol:vol||0,amount:price*(vol||0)*1000,estVol,estAmount:price*estVol*1000,live,hi260,kDays:kk.length,maBreak,volRatio};}).filter(r=>r.price>0&&r.prev>0&&Math.abs(r.price/r.prev-1)<=0.5);
   if(rtTabCat==="fiveMin"){rows.forEach(r=>{const h=rtHotScore5(r);r.hotScore=h?.score;r.pct5=h?.pct5;});rows=rows.filter(r=>r.hotScore!=null).sort((a,b)=>b.hotScore-a.hotScore||b.amount-a.amount);}
-  else if(rtTabCat==="newHigh")rows=rows.filter(r=>r.hi260>0&&r.price>=r.hi260-.001).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
+  else if(rtTabCat==="newHigh")rows=rows.filter(r=>r.hi260>0&&r.kDays>=60&&r.price>=r.hi260-.001) /* 預覽706：創新高篩上市滿60日 */.sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
   else if(rtTabCat==="volRatio")rows=rows.filter(r=>r.volRatio>0&&r.estVol>=1000&&r.estAmount>=50000000).sort((a,b)=>b.volRatio-a.volRatio||b.amount-a.amount); /* 預覽705：出量股篩預估量>=1000張、預估金額>=5000萬 */
   else if(rtTabCat==="maBreak")rows=rows.filter(r=>r.maBreak).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
   else if(rtTabCat==="limitUp")rows=rows.filter(r=>r.price>=rtLimitPrice(r.prev,true)-.001).sort((a,b)=>b.pct-a.pct||b.amount-a.amount);
