@@ -4331,13 +4331,59 @@ function glbChartSVG(inst, bars, mas){
   }
   return s + "</svg>";
 }
+
+/* 預覽740 AS版：國際財經當天K。Worker /intl-quotes 回市場當地日期dateStr，
+   前端1分鐘更新；日期較新新增K棒、同日原地更新、舊日期不覆蓋。 */
+let _intlRtData={},_intlTimer=null,_intlBusy=false;
+function intlRows(inst){
+  const rows=inst.rows||[]; if(!rows.length) return rows;
+  let q=_intlRtData[inst.key];
+  if(!q?.price){ const rt=rtTabIndexData(inst.key); if(rt?.close>0&&rt.date) q={price:rt.close,open:rt.open,high:rt.high,low:rt.low,vol:rt.vol,dateStr:rt.date}; }
+  if(!q?.price||!q.dateStr) return rows;
+  const last=rows[rows.length-1];
+  if(q.dateStr<last[0]) return rows;
+  const bar=[q.dateStr,q.open||q.price,Math.max(q.high||q.price,q.price),Math.min(q.low||q.price,q.price),q.price,q.vol||0];
+  if(q.dateStr>last[0]) return [...rows,bar];
+  return [...rows.slice(0,-1),[last[0],last[1]||bar[1],Math.max(last[2]||bar[2],bar[2]),Math.min(last[3]||bar[3],bar[3]),q.price,q.vol||last[5]||0]];
+}
+async function fetchIntlQuotes(){
+  if(_intlBusy||document.hidden||!["news","us"].includes(currentTab)) return;
+  if(!IS_PREVIEW&&!rtUnlocked()) return;
+  _intlBusy=true;
+  try{
+    const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),10000);
+    try{
+      const r=await fetch(REALTIME_WORKER_URL+"/intl-quotes?t="+Date.now(),{cache:"no-store",signal:ctrl.signal,headers:rtAuthHeaders()});
+      if(r.status===403){ if(!IS_PREVIEW) rtRelock(); return; }
+      if(!r.ok) return;
+      const j=await r.json();
+      if(j?.quotes&&Object.keys(j.quotes).length){
+        _intlRtData={..._intlRtData,...j.quotes};
+        if(["news","us"].includes(currentTab)&&!_rtGestureActive){
+          const y=window.scrollY;
+          currentTab==="us"?renderUS(true):renderNews();
+          window.scrollTo(0,y);
+        }
+      }
+    }finally{clearTimeout(to);}
+  }catch(e){/* 保留上次，下一分鐘再抓 */}
+  finally{_intlBusy=false;}
+}
+function startIntlPolling(){
+  fetchIntlQuotes();
+  clearInterval(_intlTimer);
+  _intlTimer=setInterval(()=>{
+    if(!["news","us"].includes(currentTab)){clearInterval(_intlTimer);_intlTimer=null;return;}
+    if(document.visibilityState==="visible") fetchIntlQuotes();
+  },60000);
+}
 function glbPanelHTML(inst){
   const dec = inst.decimals ?? 2;
   if(!inst.rows || !inst.rows.length){
     return `<div class="glb-panel"><b style="font-size:18px">${esc(inst.name)}</b>
       <div class="glb-note">尚無資料</div></div>`;
   }
-  let _rows=inst.rows;const _rt=rtTabIndexData(inst.key);if(_rt?.close>0){_rt.price=_rt.close;const _d=new Date().toISOString().slice(0,10);const _bar=[_d,_rt.open||_rt.price,_rt.high||_rt.price,_rt.low||_rt.price,_rt.price,_rt.vol||0];_rows=_rows[_rows.length-1][0]===_d?[..._rows.slice(0,-1),_bar]:[..._rows,_bar];} /* 預覽733：國際面板當天K */
+  const _rows=intlRows(inst); /* 預覽740 */
   const agg = glbAggregate(_rows, glbPeriod);
   const bars = agg.slice(-GLB_BARS[glbPeriod]);
   const closes = agg.map(b => b[4]);
@@ -4370,7 +4416,7 @@ function usIndexButtonsHTML(){
 
 function usIdxStock(key){
   const inst=GLOBAL?.instruments.find(i=>i.key===key);if(!inst?.rows?.length)return null;
-  let rows=inst.rows;const _rt=rtTabIndexData(key);if(_rt?.close>0){_rt.price=_rt.close;const _d=new Date().toISOString().slice(0,10);const _bar=[_d,_rt.open||_rt.price,_rt.high||_rt.price,_rt.low||_rt.price,_rt.price,_rt.vol||0];rows=rows[rows.length-1][0]===_d?[...rows.slice(0,-1),_bar]:[...rows,_bar];} /* 預覽732：國際當天K棒1分鐘 */
+  const rows=intlRows(inst); /* 預覽740 */
   const last=rows[rows.length-1],prev=rows[rows.length-2];
   return {code:"TAIEX",name:inst.name,market:"指數",isForeignIdx:true,usNoSub:true,
     dates:rows.map(r=>r[0]),k:rows.map(r=>[r[1],r[2],r[3],r[4],r[5]||0]),
@@ -4541,7 +4587,7 @@ function usLeiHTML(){
 }
 function renderNews(){
   $("#main").innerHTML = globalHTML("intl") + copperGoldHTML()  + ewtDivHTML() + hygLqdHTML() + usLeiHTML();
-  bindGlbCross();
+  bindGlbCross(); startIntlPolling(); /* 預覽740 */
 }
 
 let usStockKind = "tech";
@@ -4696,7 +4742,7 @@ function renderUS(keepScroll){
   const sc=keepScroll?window.scrollY:0;
   $("#main").innerHTML = globalHTML("us") + usStocksHTML();
   if(keepScroll)requestAnimationFrame(()=>window.scrollTo(0,sc));
-  bindGlbCross(); bindUsIndexGesture();
+  bindGlbCross(); bindUsIndexGesture(); startIntlPolling(); /* 預覽740 */
 }
 function bindUsIndexGesture(){ // 預覽658：美股指數長按十字/拖曳/雙指縮放
   const box=document.getElementById("usChartBox"); if(!box)return;
