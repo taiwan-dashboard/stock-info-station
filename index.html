@@ -802,7 +802,7 @@
       setTimeout(function(){ s.remove(); }, 420);
     }
     s.addEventListener("click", hide);
-    (function wait(){if(window.__todayReady||performance.now()-t0>8000)hide();else setTimeout(wait,200);})();
+    (function wait(){if(performance.now()-t0>5000)hide();else setTimeout(wait,200);})();
   })();
 </script>
 <header>
@@ -2495,7 +2495,6 @@ function renderRtForeignDetail(){
 }
 function renderIntradayTab(){
   if(rtTabIndexData("taiex")?.live||rtTabSeriesDate["taiex"]===realtimeWindow().today)window.__todayReady=true;
-  if(!IS_PREVIEW&&!rtTabIndexData("taiex")?.live&&rtTabSeriesDate["taiex"]!==realtimeWindow().today){$("#main").innerHTML="";rtFetchAllIndexHist();startIntradayTabPolling();startRtJkPolling();return;} // 預覽815
   $("#main").innerHTML=`<div class="rt-tab-panel" id="rtTabChart">${rtTabChartHTML()}</div>
     <div id="rtTabCards" class="rt-tab-cards" onscroll="rtCardsTrack(this)">${rtTabCardsHTML()}</div>
     <div style="display:flex;align-items:center;gap:6px;margin:-6px 2px 12px"><span onclick="document.getElementById('rtTabCards')?.scrollBy({left:-240,behavior:'smooth'})" style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1;cursor:pointer;padding:4px 2px">‹</span><div style="flex:1;height:5px;background:#2a2416;border-radius:3px;position:relative"><div id="rtCardsThumb" style="position:absolute;top:0;left:0;height:5px;width:36%;background:linear-gradient(145deg,#e3c88f,#c9a86a);border-radius:3px"></div></div><span onclick="document.getElementById('rtTabCards')?.scrollBy({left:240,behavior:'smooth'})" style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1;cursor:pointer;padding:4px 2px">›</span></div>
