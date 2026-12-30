@@ -2116,9 +2116,9 @@ async function rtFetchIndexHist(key){
     }
     const _em={nq:"NQ",ym:"YM",es:"ES"}[key];
     if(_em&&pts.length<10){try{const er=await fetch(REALTIME_WORKER_URL+"/em?secid="+_em,{cache:"no-store",headers:rtAuthHeaders()});
-      const txt=await er.text();const tr=JSON.parse(txt.slice(txt.indexOf("(")+1,txt.lastIndexOf(")")))?.result?.data?.minLine_1d||[];const rows=[];
-      for(const a of tr){const mins=Number(a[0].slice(11,13))*60+Number(a[0].slice(14,16));let m=mins;if(sess[1]>1440&&mins<sess[1]-1440)m+=1440;
-        if(m<sess[0]||m>sess[1]||!(Number(a[1])>0))continue;rows.push({mins:m,price:Number(a[1]),avg:Number(a[2])||Number(a[1]),vol:0,volInc:0});}
+      const txt=await er.text();const tr=JSON.parse(txt.slice(txt.indexOf("(")+1,txt.lastIndexOf(")")))?.minLine_1d||[];const rows=[];
+      for(const a of tr){const _d=a.length>6?a[9]:a[5];if(!_d)continue;const mins=Number(_d.slice(11,13))*60+Number(_d.slice(14,16));let m=mins;if(sess[1]>1440&&mins<sess[1]-1440)m+=1440;
+        const _pr=a.length>6?Number(a[5]):Number(a[1]);if(m<sess[0]||m>sess[1]||!(_pr>0))continue;rows.push({mins:m,price:_pr,avg:(a.length>6?Number(a[8]):Number(a[4]))||_pr,vol:0,volInc:0});}
       if(rows.length>=10){pts=rtForwardFill(rows,sess,_nowAdj);ptsDate=win.today;}
     }catch(e){}}
     const _ySym={taiex:"^TWII",otc:"^TWOII",nikkei:"^N225",kospi:"^KS11",sse:"000001.SS",szse:"399001.SZ",hsi:"^HSI",nq:"NQ=F",ym:"YM=F",es:"ES=F"}[key];
@@ -2191,7 +2191,7 @@ function rtTabChartHTML(){
   const isIntl=RT_INTL_KEYS.includes(rtTabIndex); // 預覽665
   if((pts.length<2||rtNowMinsF()<rtSession(rtTabIndex)[0])&&(win.mode!=="intraday"||isIntl)){
     const saved=rtSavedSeries(rtTabIndex);
-    if(saved&&saved.pts.length>=10){pts=saved.pts;effPrev=saved.prev||pts[0].price;chartLabel=saved.date===win.today?(isIntl?"今日盤中":""):"盤後 "+String(saved.date||"").slice(5).replace("-","/");} /* 預覽689 */
+    if(saved&&saved.pts.length>=10){pts=saved.pts;effPrev=saved.prev||pts[0].price;chartLabel=saved.date===win.today?(isIntl?(_inSess?"今日盤中":"盤後"):""):"盤後 "+String(saved.date||"").slice(5).replace("-","/");} /* 預覽689 */
     else if(!isIntl&&!["taiex","otc","tx"].includes(rtTabIndex) /* 預覽731：台指期今日走勢 */){const c30=rtClose30(rtTabIndex);if(c30){pts=c30.pts;effPrev=c30.prev;is30=true;chartLabel="近30日收盤";}} /* 預覽710：加權櫃買等盤後走勢不退30日 */
     // 國際8檔不退近30日：等今日分時補齊（fetchRtJk/rtFetchIndexHist每10秒同步觸發）
     if(pts.length>=2&&effPrev>0)pct=Math.round((pts[pts.length-1].price/effPrev-1)*10000)/100;
