@@ -1297,7 +1297,9 @@ function rtUnlocked(){
   if(IS_PREVIEW) return true;
   if(document.getElementById("pinLock")) return false;
   try{ const t=localStorage.getItem("stockdna-token")||"", a=t.split(".");
-    return a.length===3&&a[0]==="v1"&&Number(a[1])*1000>Date.now(); }catch(e){ return false; }
+    const ok=a.length===3&&a[0]==="v1"&&Number(a[1])*1000>Date.now();
+    if(t&&!ok)rtRelock(); /* 預覽806 高-5 token過期跳回密碼鎖 */
+    return ok; }catch(e){ return false; }
 }
 let _rtRelock=false;
 function rtRelock(){
@@ -3690,7 +3692,7 @@ async function rtFetchIntraday(code,today,fresh60){
        有分時者尾段由即時累積接續，5分鐘後才重抓校正。 */
     if(pts.length<2){ /* 預覽697：鉅亨無分時改抓Yahoo 1分K，全部個股適用 */
       for(const suf of [".TW",".TWO"]){try{
-        const yr=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(code+suf)+"?range=5d&interval=1m",{cache:"no-store"});
+        const yr=(window.StockInfoApp||IS_PREVIEW)?await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(code+suf)+"?range=5d&interval=1m",{cache:"no-store"}):await fetch(REALTIME_WORKER_URL+"/hist?sym="+encodeURIComponent(code+suf),{cache:"no-store",headers:rtAuthHeaders()}); /* 預覽806 高-2 */
         const res=(await yr.json())?.chart?.result?.[0];if(!res?.timestamp)continue;
         const cl=res.indicators?.quote?.[0]?.close||[],vo=res.indicators?.quote?.[0]?.volume||[];
         const byDate={};
@@ -3731,7 +3733,7 @@ function rtRerenderIntradayBox(code){ /* 預覽682：分時/五檔補抓回來�
       const st=currentRadarStock(code); if(st)box.innerHTML=rtStockIntradayHTML(st);}}catch(e){}
 }
 const _rtBookOnceAt={};
-let RT_PV_EST={};try{RT_PV_EST=JSON.parse(localStorage.getItem("rt-pv-est")||"{}");}catch(e){}
+let RT_PV_EST={};try{RT_PV_EST=JSON.parse(localStorage.getItem("rt-pv-est")||"{}");const _td=taipeiClock().today;for(const k in RT_PV_EST)if(RT_PV_EST[k]?.date!==_td)delete RT_PV_EST[k];localStorage.setItem("rt-pv-est",JSON.stringify(RT_PV_EST));}catch(e){} /* 預覽806 低-4 */
 function rtPvEstAdd(code,date,price,vol,key){ /* 預覽696：MIS快照估算分價量，非逐筆 */
   if(!(price>0&&vol>0))return;const cur=RT_PV_EST[code];
   if(!cur||cur.date!==date)RT_PV_EST[code]={date,map:{},lastKey:""};
@@ -3746,7 +3748,7 @@ async function rtFetchBookOnce(code,today){ /* 預覽682：盤後開頁也補抓
   _rtBookOnceAt[code]=Date.now();
   try{const out=await rtCnyesDirect(["TWS:"+code+":STOCK"],today);let q=out[code];
     { /* 預覽694/696：MIS五檔備援＋快照估算分價量 */
-      try{const mr=await fetch("https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_"+code+".tw|otc_"+code+".tw&json=1&delay=0",{cache:"no-store"});
+      try{if(!window.StockInfoApp&&!IS_PREVIEW)throw new Error("skip"); /* 預覽806 高-2 */ const mr=await fetch("https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_"+code+".tw|otc_"+code+".tw&json=1&delay=0",{cache:"no-store"});
         const mj=await mr.json(),m=(mj.msgArray||[])[0];
         if(m){const lv=(ps,vs)=>String(ps||"").split("_").map((x,i)=>({price:Number(x)||null,volume:Number(String(vs||"").split("_")[i])||0})).filter(x=>x.price>0);
           const bd=String(m.d||""),md=bd.length===8?bd.slice(0,4)+"-"+bd.slice(4,6)+"-"+bd.slice(6):today;
@@ -3765,7 +3767,7 @@ async function rtFetchBookOnce(code,today){ /* 預覽682：盤後開頁也補抓
   }catch(e){}
   rtRerenderIntradayBox(code);
 }
-function rtIntraCross(e,svg){ /* 預覽685：即時走勢長按/拖曳十字線 */
+function rtIntraCross(e,svg){ _rtGestureActive=true; /* 預覽806 高-3 */
   try{
     const pts=JSON.parse(svg.dataset.pts||"[]");if(pts.length<2)return;
     const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*720;
@@ -3870,7 +3872,7 @@ function rtStockIntradayHTML(st){
     const _ptsJson=JSON.stringify(pts.map(p=>[+p.mins.toFixed(1),p.price,p.avg!=null?+p.avg.toFixed(3):null,Math.round(p.volInc||0)]));
     const _hiP=Math.max(...pts.map(p=>p.price)),_loP=Math.min(...pts.map(p=>p.price));
     const _pct=v=>prev>0?`${v>=prev?"+":""}${((v-prev)/prev*100).toFixed(2)}%`:"";
-    chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;touch-action:pan-y" data-pts='${_ptsJson}' onpointerdown="rtIntraCross(event,this)" onpointermove="if(event.buttons||event.pointerType==='touch')rtIntraCross(event,this)">${grid}
+    chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;touch-action:pan-y" data-pts='${_ptsJson}' onpointerdown="rtIntraCross(event,this)" onpointermove="if(event.buttons||event.pointerType==='touch')rtIntraCross(event,this)" onpointerup="this.querySelector('.rt-cross').innerHTML='';_rtGestureActive=false" onpointercancel="this.querySelector('.rt-cross').innerHTML='';_rtGestureActive=false">${grid}
       ${prev?`<line x1="${padL}" x2="${W-padR}" y1="${Y(prev)}" y2="${Y(prev)}" stroke="#8fa3c4" stroke-dasharray="6 5"/><text x="4" y="${Y(prev)+5}" fill="#cbbd97" font-size="16">${prev}</text>`:""}
       ${rtShowPV?pv.map(([p,v])=>{const bh=Math.max(6,Math.min(18,ph/Math.max(pv.length,1)*.72)),w=Math.max(3,v/pvMax*300);
         return `<rect x="${padL}" y="${Y(p)-bh/2}" width="${w}" height="${bh}" fill="${v===pvMax?"rgba(227,200,143,.92)":"rgba(160,128,72,.55)"}"/>${v===pvMax?`<text x="${padL+w+6}" y="${Y(p)+5}" fill="#e8d5a8" font-size="15">最大量 ${p}</text>`:""}`;}).join(""):""}
@@ -3956,7 +3958,7 @@ function currentRadarStock(code){ // 預覽657：openRadarPage/zoom/rtRefreshVis
 function openRadarPage(code, fromWatch, period){
   const st = currentRadarStock(code);
   if(!st) return;
-  if(radarPageCode!==code){ radarPeriod="day"; radarView=null; etfDivMode=false; etfHoldMode=false; profileOpen=false; }
+  if(radarPageCode!==code){ radarPeriod="day"; radarView=null; etfDivMode=false; etfHoldMode=false; profileOpen=false; crossIdx=null; rtShowPV=false; rtStockState=null; } /* 預覽806 中-2 */
   if(period){ radarPeriod=period; radarView=null; etfDivMode=false; etfHoldMode=false; }
   const wasOpen = $("#radarPage").classList.contains("open");
   radarPageCode = code;
@@ -5584,7 +5586,7 @@ function bindGlbCross(){
     let timer=0, mode="", downX=0, downY=0;
     const idxFromEvent=e=>{
       const inst=GLOBAL.instruments.find(x=>x.key===key); if(!inst) return null;
-      const agg=glbAggregate(inst.rows, glbPeriod), bars=agg.slice(-GLB_BARS[glbPeriod]);
+      const agg=glbAggregate(intlRows(inst), glbPeriod), bars=agg.slice(-GLB_BARS[glbPeriod]); /* 預覽806 高-4 */
       const r=box.getBoundingClientRect(), vx=(e.clientX-r.left)/r.width*680;
       const maxClose=Math.max(...bars.map(b=>Math.abs(b[4]||0)));
       const R=maxClose>=10000?64:maxClose>=1000?54:maxClose>=100?38:62;
@@ -5593,7 +5595,7 @@ function bindGlbCross(){
     };
     const redraw=()=>{
       const inst=GLOBAL.instruments.find(x=>x.key===key); if(!inst) return;
-      const agg=glbAggregate(inst.rows, glbPeriod);
+      const agg=glbAggregate(intlRows(inst), glbPeriod);
       const bars=agg.slice(-GLB_BARS[glbPeriod]);
       const closes=agg.map(b=>b[4]), offset=agg.length-bars.length;
       const mas=GLB_MA.map(([pp])=>mktMA(closes,pp).slice(offset));
