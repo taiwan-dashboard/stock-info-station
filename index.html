@@ -1055,7 +1055,7 @@ let glbPeriod = "day"; let glbCross = null; let leadCross = null; const LEAD_CHA
 const fmt = (v, d=2) => v === null || v === undefined ? "--" : Number(v).toFixed(d);
 const fmtPct = v => v === null || v === undefined ? "--" : (v > 0 ? "+" : "") + Number(v).toFixed(1) + "%";
 const cls = v => v === null || v === undefined || v === 0 ? "flat" : (v > 0 ? "up" : "down");
-const limitCls=(pct,market)=>market==="興櫃"||pct==null?"":pct>=9.7?" limit-up":pct<=-9.7?" limit-down":"";
+const limitCls=(pct,market)=>market==="興櫃"||pct==null?"":pct>=9.4?" limit-up":pct<=-9.4?" limit-down":"";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const loadErrorHTML = (key, label) => LOAD_ERRORS[key]
   ? `<div class="error">${label}資料載入失敗（${esc(LOAD_ERRORS[key])}）<br>請確認網路連線後重新整理頁面。</div>` : null;
