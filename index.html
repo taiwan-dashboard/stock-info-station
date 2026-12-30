@@ -2242,9 +2242,9 @@ function rtTabChartHTML(){
     return `<polygon points="${lp} ${X(sg[sg.length-1].mins).toFixed(1)},${Y(effPrev)} ${X(sg[0].mins).toFixed(1)},${Y(effPrev)}" fill="${up?"rgba(229,72,77,.16)":"rgba(30,160,90,.16)"}"/>`;}).join("");
   const segLine=_segs.map(sg=>{if(sg.length<2)return"";const up=sg[Math.floor(sg.length/2)].price>=effPrev; /* 預覽691 */
     return `<polyline points="${sg.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ")}" fill="none" stroke="${up?"#e5484d":"#1ea05a"}" stroke-width="2.4"/>`;}).join("");
-  const _bk={};pts.forEach((p,i)=>{const b=Math.floor(p.mins); /* 預覽714：量柱1分鐘一根，尾根10秒更新 */_bk[b]=Math.max(_bk[b]||0,Math.min(_deltas0[i]||0,_cap));}); /* 預覽795 AS：量柱異常累積量封頂，其他柱不被壓扁 */
+  const _bk={};pts.forEach((p,i)=>{const b=Math.floor(p.mins); /* 預覽714：量柱1分鐘一根，尾根10秒更新 */_bk[b]=Math.max(_bk[b]||0,Math.min(_deltas0[i]||0,_med>0?_med*10:Infinity));}); /* 預覽797：量柱封頂10倍，開盤大量不削平 */
   const mx=Math.max(...Object.values(_bk),1);
-  const bars=_noVol?"":Object.entries(_bk).map(([m,v])=>{if(!v)return"";const h=Math.min(volH,Math.max(1,v/mx*volH)),w=Math.max(1,X(+m+1)-X(+m)-0.3);
+  const bars=_noVol?"":Object.entries(_bk).map(([m,v])=>{if(!v)return"";const h=Math.max(1,v/mx*volH*0.85) /* 預覽797：藍柱上方留空 */,w=Math.max(1,X(+m+1)-X(+m)-0.3);
     return `<rect x="${X(+m).toFixed(1)}" y="${(volTop+volH-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#4da3ff" opacity=".8"/>`;}).join("");
   const hourTicks=[];for(let m=Math.ceil(x0/60)*60;m<=x1;m+=60)hourTicks.push(m);
   const grid=is30?[0,Math.floor((pts.length-1)/2),pts.length-1].map(i=>`<line x1="${X(pts[i].mins)}" x2="${X(pts[i].mins)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(pts[i].mins)-22}" y="${H-4}" fill="#9a8f74" font-size="15">${String(pts[i].date||"").slice(5).replace("-","/")}</text>`).join(""):hourTicks.map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${Math.min(W-padR-12,Math.max(padL,X(m)-7))}" y="${H-4}" fill="#9a8f74" font-size="15">${Math.floor(m/60)%24}</text>`).join("")
@@ -3848,11 +3848,11 @@ function rtStockIntradayHTML(st){
     const Y=v=>top+(hi-v)/((hi-lo)||1)*ph;
     const line=key=>pts.map((p,i)=>(i?"L":"M")+X(p.mins).toFixed(1)+" "+Y(p[key]).toFixed(1)).join(" ");
     /* 預覽682：量柱=每5分鐘成交量（volInc加總），不是累積量重複相加 */
-    const _bincs=pts.map(p=>Math.max(0,p.volInc??0)),_bp=_bincs.filter(v=>v>0).sort((a,b)=>a-b),_bmed=_bp.length?_bp[Math.floor(_bp.length/2)]:0,_bcap=_bmed>0?_bmed*5:Infinity;
+    const _bincs=pts.map(p=>Math.max(0,p.volInc??0)),_bp=_bincs.filter(v=>v>0).sort((a,b)=>a-b),_bmed=_bp.length?_bp[Math.floor(_bp.length/2)]:0,_bcap=_bmed>0?_bmed*10:Infinity;
     const buckets={};pts.forEach((p,i)=>{const inc=Math.min(_bincs[i],_bcap);if(inc>0){const b=Math.floor(p.mins-540);buckets[b]=Math.max(buckets[b]||0,inc);}}); /* 預覽795 AS：個股量柱封頂 */
     const bVals=Object.values(buckets),maxVol=Math.max(...bVals,1);
     const bw=Math.max(2,(W-padL-padR)/270*.8); /* 預覽717 */
-    const bars=Object.entries(buckets).map(([b,v])=>`<rect x="${(X(540+ +b)-bw/2).toFixed(1)}" y="${(volTop+volH-v/maxVol*volH).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,v/maxVol*volH).toFixed(1)}" fill="#2f7fd0" opacity=".9"/>`).join("");
+    const bars=Object.entries(buckets).map(([b,v])=>`<rect x="${(X(540+ +b)-bw/2).toFixed(1)}" y="${(volTop+volH-v/maxVol*volH*0.85).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,v/maxVol*volH*0.85).toFixed(1)}" fill="#2f7fd0" opacity=".9"/>`).join("");
     const grid=[540,600,660,720,780].map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(m)-8}" y="${H-6}" fill="#9a8f74" font-size="16">${m/60}</text>`).join("");
     const col=price>=prev?"#ff5a5f":"#2ecc71";
     /* 預覽692：即平盤上紅下綠，填色跟著分 */
