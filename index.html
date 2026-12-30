@@ -2207,7 +2207,7 @@ function rtTabChartHTML(){
   if(d.close==null&&pts.length<2&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無${esc(d.name)}資料<br><span class="meta">更新後顯示延遲報價，不補假資料。</span></div>`;
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">尚無今日盤中走勢<br><span class="meta">盤中打開此分頁後，每10秒同步畫線；不補假資料。</span></div>`;
   const _noVol=["nikkei","kospi","sse","szse","hsi"] /* 預覽735：刪成交量 */.includes(rtTabIndex); /* 預覽708：日經韓股不做盤中成交量，走勢放大 */
-  const W=680,H=345,padL=8,padR=62,top=20,ph=_noVol?295:245,volTop=282,volH=_noVol?0:40;
+  const W=680,H=385,padL=8,padR=62,top=20,ph=_noVol?320:270,volTop=310,volH=_noVol?0:55; /* 預覽800：欄位適度加大 */
   /* 預覽648：昨收置中對稱軸，修日經等指數走勢被壓到底部、填色佔滿上半（全部11指數共用） */
   const vals=pts.flatMap(p=>[p.price,p.avg]),rawHi=Math.max(...vals,effPrev),rawLo=Math.min(...vals,effPrev);
   let hi,lo;const pad=0;
@@ -3839,7 +3839,7 @@ function rtStockIntradayHTML(st){
   if(pts.length<2){
     chart=`<div class="empty" style="padding:38px 8px">${live?"即時走勢累積中":"尚無今日即時走勢"}<br><span class="meta">分時歷史載入中，每10秒更新。</span></div>`;
   }else{
-    const W=720,H=430,padL=72,padR=14,top=24,ph=270,volTop=318,volH=72;
+    const W=720,H=480,padL=72,padR=14,top=24,ph=295,volTop=345,volH=95; /* 預覽800：個股欄位適度加大 */
     const vals=pts.flatMap(p=>[p.price,p.avg]).concat(prev?[prev]:[]);
     let hi=Math.max(...vals),lo=Math.min(...vals);
     if(prev>0){const dev=Math.max(Math.abs(hi-prev),Math.abs(lo-prev),prev*.01)*1.12;hi=prev+dev;lo=prev-dev;} // 預覽655：昨收置中對稱軸
@@ -3848,11 +3848,11 @@ function rtStockIntradayHTML(st){
     const Y=v=>top+(hi-v)/((hi-lo)||1)*ph;
     const line=key=>pts.map((p,i)=>(i?"L":"M")+X(p.mins).toFixed(1)+" "+Y(p[key]).toFixed(1)).join(" ");
     /* 預覽682：量柱=每5分鐘成交量（volInc加總），不是累積量重複相加 */
-    const _bincs=pts.map(p=>Math.max(0,p.volInc??0)),_bp=_bincs.filter(v=>v>0).sort((a,b)=>a-b),_bmed=_bp.length?_bp[Math.floor(_bp.length/2)]:0,_bcap=_bmed>0?_bmed*10:Infinity;
+    const _bincs=pts.map(p=>Math.max(0,p.volInc??0)),_bp=_bincs.filter(v=>v>0).sort((a,b)=>a-b),_bmed=_bp.length?_bp[Math.floor(_bp.length/2)]:0,_bcap=Infinity /* 預覽800：個股藍柱取消封頂削平 */;
     const buckets={};pts.forEach((p,i)=>{const inc=Math.min(_bincs[i],_bcap);if(inc>0){const b=Math.floor(p.mins-540);buckets[b]=Math.max(buckets[b]||0,inc);}}); /* 預覽795 AS：個股量柱封頂 */
     const bVals=Object.values(buckets),maxVol=Math.max(...bVals,1);
     const bw=Math.max(2,(W-padL-padR)/270*.8); /* 預覽717 */
-    const bars=Object.entries(buckets).map(([b,v])=>`<rect x="${(X(540+ +b)-bw/2).toFixed(1)}" y="${(volTop+volH-v/maxVol*volH*0.85).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,v/maxVol*volH*0.85).toFixed(1)}" fill="#2f7fd0" opacity=".9"/>`).join("");
+    const bars=Object.entries(buckets).map(([b,v])=>`<rect x="${(X(540+ +b)-bw/2).toFixed(1)}" y="${(volTop+volH-Math.sqrt(v/maxVol)*volH*0.85).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,Math.sqrt(v/maxVol)*volH*0.85).toFixed(1)}" fill="#2f7fd0" opacity=".9"/>`).join("");
     const grid=[540,600,660,720,780].map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${top}" y2="${volTop+volH}" stroke="#2a2416"/><text x="${X(m)-8}" y="${H-6}" fill="#9a8f74" font-size="16">${m/60}</text>`).join("");
     const col=price>=prev?"#ff5a5f":"#2ecc71";
     /* 預覽692：即平盤上紅下綠，填色跟著分 */
