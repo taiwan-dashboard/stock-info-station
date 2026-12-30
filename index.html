@@ -2242,11 +2242,8 @@ function rtTabChartHTML(){
         const cross={mins:a.mins+(b.mins-a.mins)*t,price:effPrev};cur.push(cross);_segs.push(cur);cur=[cross,b];}
       else cur.push(b);}
     _segs.push(cur);}
-  const segFill=_segs.map(sg=>{if(sg.length<2)return"";const up=sg.reduce((s,q)=>s+q.price,0)/sg.length>effPrev; /* 預覽691 */
-    const lp=sg.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ");
-    return `<polygon points="${lp} ${X(sg[sg.length-1].mins).toFixed(1)},${Y(effPrev)} ${X(sg[0].mins).toFixed(1)},${Y(effPrev)}" fill="${up?"rgba(229,72,77,.16)":"rgba(30,160,90,.16)"}"/>`;}).join("");
-  const segLine=_segs.map(sg=>{if(sg.length<2)return"";const up=sg.reduce((s,q)=>s+q.price,0)/sg.length>effPrev; /* 預覽691 */
-    return `<polyline points="${sg.map(p=>`${X(p.mins).toFixed(1)},${Y(p.price).toFixed(1)}`).join(" ")}" fill="none" stroke="${up?"#e5484d":"#1ea05a"}" stroke-width="2.4"/>`;}).join("");
+  const segFill=_segs.map(sg=>{let out="";for(let i=1;i<sg.length;i++){const a=sg[i-1],b=sg[i],up=(a.price+b.price)/2>effPrev;out+=`<polygon points="${X(a.mins).toFixed(1)},${Y(a.price).toFixed(1)} ${X(b.mins).toFixed(1)},${Y(b.price).toFixed(1)} ${X(b.mins).toFixed(1)},${Y(effPrev)} ${X(a.mins).toFixed(1)},${Y(effPrev)}" fill="${up?"rgba(229,72,77,.16)":"rgba(30,160,90,.16)"}"/>`;}return out;}).join("");
+  const segLine=_segs.map(sg=>{let out="";for(let i=1;i<sg.length;i++){const a=sg[i-1],b=sg[i],up=(a.price+b.price)/2>effPrev;out+=`<polyline points="${X(a.mins).toFixed(1)},${Y(a.price).toFixed(1)} ${X(b.mins).toFixed(1)},${Y(b.price).toFixed(1)}" fill="none" stroke="${up?"#e5484d":"#1ea05a"}" stroke-width="2.4"/>`;}return out;}).join("");
   const _bk={};pts.forEach((p,i)=>{const b=Math.floor(p.mins); /* 預覽714：量柱1分鐘一根，尾根10秒更新 */_bk[b]=Math.max(_bk[b]||0,Math.min(_deltas0[i]||0,_med>0?_med*10:Infinity));}); /* 預覽797：量柱封頂10倍，開盤大量不削平 */
   const mx=Math.max(...Object.values(_bk),1);
   const bars=_noVol?"":Object.entries(_bk).map(([m,v])=>{if(!v)return"";const h=Math.max(1,v/mx*volH*0.85) /* 預覽797：藍柱上方留空 */,w=Math.max(1,X(+m+1)-X(+m)-0.3);
