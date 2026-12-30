@@ -1055,7 +1055,7 @@ let glbPeriod = "day"; let glbCross = null; let leadCross = null; const LEAD_CHA
 const fmt = (v, d=2) => v === null || v === undefined ? "--" : Number(v).toFixed(d);
 const fmtPct = v => v === null || v === undefined ? "--" : (v > 0 ? "+" : "") + Number(v).toFixed(1) + "%";
 const cls = v => v === null || v === undefined || v === 0 ? "flat" : (v > 0 ? "up" : "down");
-const limitCls=(pct,market)=>market==="興櫃"||pct==null?"":pct>=9.4?" limit-up":pct<=-9.4?" limit-down":"";
+const limitCls=(pct,market,price,prev)=>{if(market==="興櫃"||pct==null)return"";if(price>0&&prev>0){const tick=v=>v<10?.01:v<50?.05:v<100?.1:v<500?.5:v<1000?1:5;const up=Math.floor(prev*1.1/tick(prev*1.1)+1e-9)*tick(prev*1.1),dn=Math.ceil(prev*.9/tick(prev*.9)-1e-9)*tick(prev*.9);return price>=up-.001?" limit-up":price<=dn+.001?" limit-down":"";}return pct>=9.9?" limit-up":pct<=-9.9?" limit-down":"";};
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const loadErrorHTML = (key, label) => LOAD_ERRORS[key]
   ? `<div class="error">${label}資料載入失敗（${esc(LOAD_ERRORS[key])}）<br>請確認網路連線後重新整理頁面。</div>` : null;
@@ -1594,7 +1594,7 @@ function rtRefreshVisible(){
       const td=el.closest("td"); if(td&&pct!==null){ td.classList.remove("up","down","flat"); const tc=cls(pct); if(tc)td.classList.add(tc); }
       if(pct!==null){ el.classList.remove("limit-up","limit-down");
         const mkt=(SCREEN?.stocks||[]).find(x=>x.code===code)?.market;
-        const lc=limitCls(pct,mkt).trim(); if(lc)el.classList.add(lc); }
+        const lc=limitCls(pct,mkt,q.close,q.change!=null?q.close-q.change:null).trim(); if(lc)el.classList.add(lc); }
       const pctEl = document.querySelector(`[data-rt-pct="${CSS.escape(code)}"]`);
       if(pctEl && pct!==null){ pctEl.innerHTML = `${q.change==null?"":(q.change>0?"▲ +":q.change<0?"▼ ":"")+q.change}<br>${fmtPct(pct)}`;
         pctEl.classList.remove("up","down","flat"); const c = cls(pct); if(c) pctEl.classList.add(c); }
@@ -2390,7 +2390,7 @@ function rtHotHTML(){
   const cats=RT_TAB_CATS.map(([k,t])=>`<button type="button" class="${rtTabCat===k?"on":""}" data-rt-tab-cat="${k}">${t}</button>`).join("");
   const body=rows.map((r,i)=>{const c=cls(r.pct);return `<div class="rt-hot-row" data-rt-tab-stock="${r.code}">
     <div class="rt-hot-rank">${i+1}</div><div><div class="rt-hot-name">${esc(r.name)}</div><div class="rt-hot-sub">${r.code}・${esc(r.market)}</div><div class="rt-hot-ind">${esc(r.industry)}</div></div>
-    <div class="rt-hot-price ${c}"><span class="${limitCls(r.pct,r.market).trim()}">${fmt(r.price)}</span></div><div class="rt-hot-chg ${rtTabCat==="fiveMin"?cls(r.pct5):c}">${rtTabCat==="volRatio"?`${r.volRatio}倍<br><span style="font-size:12px">日 ${r.pct>0?"+":""}${r.pct}%</span>`:rtTabCat==="fiveMin"?`${r.hotScore}分<br><span style="font-size:12px">5分 ${r.pct5>0?"+":""}${r.pct5}%</span>`:`${r.chg>0?"▲ +":r.chg<0?"▼ ":""}${r.chg}<br>${r.pct>0?"+":""}${r.pct}%`}</div><div>${rtSparkHTML(r,i<15)}</div></div>`;}).join("");
+    <div class="rt-hot-price ${c}"><span class="${limitCls(r.pct,r.market,r.price,r.prev).trim()}">${fmt(r.price)}</span></div><div class="rt-hot-chg ${rtTabCat==="fiveMin"?cls(r.pct5):c}">${rtTabCat==="volRatio"?`${r.volRatio}倍<br><span style="font-size:12px">日 ${r.pct>0?"+":""}${r.pct}%</span>`:rtTabCat==="fiveMin"?`${r.hotScore}分<br><span style="font-size:12px">5分 ${r.pct5>0?"+":""}${r.pct5}%</span>`:`${r.chg>0?"▲ +":r.chg<0?"▼ ":""}${r.chg}<br>${r.pct>0?"+":""}${r.pct}%`}</div><div>${rtSparkHTML(r,i<15)}</div></div>`;}).join("");
   return `<div class="rt-tab-head"><b>熱股排行</b><span style="flex:1"></span><span class="meta">${live?"盤中 "+esc(rtTabAt||""):"盤後 "+esc(String(SCREEN?.meta?.date||"").slice(5).replace("-","/"))}</span></div>
     <div class="rt-tab-cats">${cats}</div><div class="rt-hot-row" style="padding:4px 2px;color:#9a8f74;font-size:13.5px;font-weight:600"><div></div><div>公司</div><div style="text-align:right">股價</div><div style="text-align:right">${rtTabCat==="fiveMin"?"分數":rtTabCat==="volRatio"?"量比":"%"}</div><div style="text-align:right">即時走勢</div></div>${body||`<div class="empty">${rtTabCat==="fiveMin"?"同步中，約10秒後顯示":"目前沒有符合的股票"}</div>`}${rtTabCat==="fiveMin"&&IS_PREVIEW&&!live?`<div class="meta">預覽示意：分數以當日漲跌推估，正式版盤中累積後為真實評分。</div>`:""}
     <div class="meta">上市櫃1,988家；盤中每10秒同步熱股、每2分鐘全掃、前100名顯示，離開此頁也繼續累積。右邊小線開頁自動補今日分時（全部100名），無成交股為平線。${rtTabCat==="newHigh"?"創新高以近260日高點計算、上市滿60日。":""}</div>`;
@@ -4078,7 +4078,7 @@ function renderRadar(){
       const info=DATA?.stocks.find(x=>x.code===st.code);
       return `<tr class="row" data-radar-code="${st.code}">
       <td>${companyCellHTML(st.name,"",`${esc(st.code)}・${esc(st.market)}${info?.industry?`<br><span style="color:#c9a86a">${esc(info.industry)}</span>`:""}`,st.code)}</td>
-      <td class="rt-hot-price ${cls(st.chgPct)}"><span class="${limitCls(st.chgPct,st.market).trim()}">${fmt(st.close)}</span></td>
+      <td class="rt-hot-price ${cls(st.chgPct)}"><span class="${limitCls(st.chgPct,st.market,st.close,st.close-st.chg).trim()}">${fmt(st.close)}</span></td>
       <td class="rt-hot-chg ${cls(st.chgPct)}">${st.chg==null?"":(st.chg>0?"▲ +":st.chg<0?"▼ ":"")+st.chg}<br>${fmtPct(st.chgPct)}</td>
       <td><span class="spark" data-spark="${esc(st.code)}" data-radar="1" data-market="${esc(st.market)}" style="display:block;width:100%;height:56px"></span></td></tr>`;
     }).join("") + `</tbody></table>`;
@@ -6323,7 +6323,7 @@ function watchListHTML(){
       const chg=sc?sc.chg:(em.length>1?+(em[em.length-1][4]-em[em.length-2][4]).toFixed(2):null);
       return `<tr class="row" data-code="${esc(s.code)}">
       <td>${companyCellHTML(s.name, "", `${esc(s.code)}・${esc(s.market)}${s.industry ? `<br><span style="color:#c9a86a">${esc(s.industry)}</span>` : ""}`, s.code)}</td>
-      <td class="rt-hot-price ${cls(pct)}"><span data-rt-price="${esc(s.code)}" class="${rtFlashClass(s.code).trim()}${limitCls(pct,s.market)}">${fmt(price)}</span></td>
+      <td class="rt-hot-price ${cls(pct)}"><span data-rt-price="${esc(s.code)}" class="${rtFlashClass(s.code).trim()}${limitCls(pct,s.market,price,chg!=null?price-chg:null)}">${fmt(price)}</span></td>
       <td data-rt-pct="${esc(s.code)}" class="rt-hot-chg ${cls(pct)}">${chg==null?"":(chg>0?"▲ +":chg<0?"▼ ":"")+chg}<br>${fmtPct(pct)}</td>
       <td><span class="spark" data-spark="${esc(s.code)}" data-market="${esc(s.market)}" style="display:block;width:100%;height:56px"></span></td></tr>`; };
   const table = list => `<table class="watch"><thead><tr><th>公司</th><th>股價</th><th>%</th><th>${realtimeWindow().mode==="intraday"?"即時走勢":"三十日K"}</th></tr></thead>
