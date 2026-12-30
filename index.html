@@ -2390,7 +2390,7 @@ function rtHotHTML(){
     <div class="rt-hot-price ${c}"><span class="${limitCls(r.pct,r.market).trim()}">${fmt(r.price)}</span></div><div class="rt-hot-chg ${rtTabCat==="fiveMin"?cls(r.pct5):c}">${rtTabCat==="volRatio"?`${r.volRatio}倍<br><span style="font-size:12px">日 ${r.pct>0?"+":""}${r.pct}%</span>`:rtTabCat==="fiveMin"?`${r.hotScore}分<br><span style="font-size:12px">5分 ${r.pct5>0?"+":""}${r.pct5}%</span>`:`${r.chg>0?"▲ +":r.chg<0?"▼ ":""}${r.chg}<br>${r.pct>0?"+":""}${r.pct}%`}</div><div>${rtSparkHTML(r,i<15)}</div></div>`;}).join("");
   return `<div class="rt-tab-head"><b>熱股排行</b><span style="flex:1"></span><span class="meta">${live?"盤中 "+esc(rtTabAt||""):"盤後 "+esc(String(SCREEN?.meta?.date||"").slice(5).replace("-","/"))}</span></div>
     <div class="rt-tab-cats">${cats}</div><div class="rt-hot-row" style="padding:4px 2px;color:#9a8f74;font-size:13.5px;font-weight:600"><div></div><div>公司</div><div style="text-align:right">股價</div><div style="text-align:right">${rtTabCat==="fiveMin"?"分數":rtTabCat==="volRatio"?"量比":"%"}</div><div style="text-align:right">即時走勢</div></div>${body||`<div class="empty">${rtTabCat==="fiveMin"?"同步中，約10秒後顯示":"目前沒有符合的股票"}</div>`}${rtTabCat==="fiveMin"&&IS_PREVIEW&&!live?`<div class="meta">預覽示意：分數以當日漲跌推估，正式版盤中累積後為真實評分。</div>`:""}
-    <div class="meta">上市櫃1,988家；盤中停留此頁每10秒同步熱股、每2分鐘全掃、前100名顯示，離開即停止。右邊小線開頁自動補今日分時（全部100名），無成交股為平線。${rtTabCat==="newHigh"?"創新高以近260日高點計算、上市滿60日。":""}</div>`;
+    <div class="meta">上市櫃1,988家；盤中每10秒同步熱股、每2分鐘全掃、前100名顯示，離開此頁也繼續累積。右邊小線開頁自動補今日分時（全部100名），無成交股為平線。${rtTabCat==="newHigh"?"創新高以近260日高點計算、上市滿60日。":""}</div>`;
 }
 
 let rtJkData=null,rtJkSeries={},rtJkTimer=null,rtJkAt="";
@@ -2668,7 +2668,7 @@ async function fetchIntradayTab(force){
       const stocks=(SCREEN?.stocks||[]).filter(x=>x.market==="上市"||x.market==="上櫃");
       const reqs=[];for(let i=0;i<stocks.length;i+=80)reqs.push(stocks.slice(i,i+80).map(x=>(x.market==="上櫃"?"otc_":"tse_")+x.code+".tw").join("|"));
       jobs.push((async()=>{let ok=0;
-        for(let i=0;i<reqs.length;i++){ if(currentTab!=="intraday")return; // 離開分頁即停掃描
+        for(let i=0;i<reqs.length;i++){ /* 預覽802：離開也繼續累積 */
           try{const part=await rtTwStocks(reqs[i].split("|"),true);
             Object.assign(rtTabQuotes,part);
             for(const code in part){const q=part[code];if(q?.date===win.today)rtPushStock(code,q.close,q.open);}
@@ -2695,7 +2695,7 @@ async function fetchIntradayTab(force){
 }
 function startIntradayTabPolling(){
   if(rtTabTimer)return;
-  const loop=()=>{rtTabTimer=null;if(currentTab!=="intraday")return;
+  const loop=()=>{rtTabTimer=null; /* 預覽802：離開盤中即時也繼續累積快照 */
     const win=realtimeWindow();
     if(!document.hidden&&autoRealtime&&win.mode!=="close")fetchIntradayTab(false);
     rtTabTimer=setTimeout(loop,win.mode==="close"?60000:10000);}; // 預覽663：盤中即時每10秒同步
