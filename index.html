@@ -2115,7 +2115,7 @@ async function rtFetchIndexHist(key){
       if(pts.length>=2){ptsDate=ds;break;}
     }
     const _em={nq:"NQ",ym:"YM",es:"ES"}[key];
-    if(_em&&pts.length<10){try{const er=await fetch(REALTIME_WORKER_URL+"/em?secid="+_em,{cache:"no-store",headers:rtAuthHeaders()});
+    if(_em){try{const er=await fetch(REALTIME_WORKER_URL+"/em?secid="+_em,{cache:"no-store",headers:rtAuthHeaders()});
       const txt=await er.text();const tr=JSON.parse(txt.slice(txt.indexOf("(")+1,txt.lastIndexOf(")")))?.minLine_1d||[];const rows=[];
       for(const a of tr){const _d=a.length>6?a[9]:a[5];if(!_d)continue;const mins=Number(_d.slice(11,13))*60+Number(_d.slice(14,16));let m=mins;if(sess[1]>1440&&mins<sess[1]-1440)m+=1440;
         const _pr=a.length>6?Number(a[5]):Number(a[1]);if(m<sess[0]||m>sess[1]||!(_pr>0))continue;rows.push({mins:m,price:_pr,avg:(a.length>6?Number(a[8]):Number(a[4]))||_pr,vol:0,volInc:0});}
