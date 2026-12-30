@@ -2222,7 +2222,7 @@ function rtTabChartHTML(){
   const _pos=_deltas0.filter(v=>v>0).sort((a,b)=>a-b),_med=_pos.length?_pos[Math.floor(_pos.length/2)]:0,_cap=_med>0?_med*1:Infinity /* 預覽734：白線尾端不往下 */;
   let _cv=0,_cpv=0,_as=0,_an=0,_lastA=null;
   const _avgPts=["nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?pts.filter(p=>!p.filled):pts;
-  const avg=_avgPts.map(p=>{const dv=Math.min(_deltas0[pts.indexOf(p)]||0,_cap);
+  const avg=_avgPts.map((p,_i)=>{const dv=_i===_avgPts.length-1?0:Math.min(_deltas0[pts.indexOf(p)]||0,_cap);
     if(p.filled&&_lastA!=null)return X(p.mins).toFixed(1)+","+Y(_lastA).toFixed(1);
     _cv+=dv;_cpv+=p.price*dv;_as+=p.price;_an++;
     const a=_cv>0?_cpv/_cv:_as/_an;_lastA=a;
