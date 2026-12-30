@@ -2677,7 +2677,9 @@ async function fetchIntradayTab(force){
         }
         if(ok)rtTabScanAt=Date.now();else throw new Error("全市場掃描失敗");})());
     }else if(win.mode==="intraday"||win.mode==="gap"){
-      const codes=rtHotRows().map(r=>(r.market==="上櫃"?"otc_":"tse_")+r.code+".tw");
+      let codes=rtHotRows().map(r=>(r.market==="上櫃"?"otc_":"tse_")+r.code+".tw");
+      if(!codes.length){const _mk={};(SCREEN?.stocks||[]).forEach(x=>_mk[x.code]=x.market);
+        codes=Object.entries(rtTabQuotes).filter(([,q])=>q?.date===win.today&&q.close>0).sort((a,b)=>(b[1].close*(b[1].volume||0))-(a[1].close*(a[1].volume||0))).slice(0,100).map(([code])=>(_mk[code]==="上櫃"?"otc_":"tse_")+code+".tw");} /* 預覽801：5分強勢空榜改更新金額前100，快照才有新價量 */
       if(codes.length)jobs.push(rtTwStocks(codes,true).then(st=>Object.assign(rtTabQuotes,st)));
     }
     const settled=await Promise.allSettled(jobs);
