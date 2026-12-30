@@ -2179,7 +2179,7 @@ function rtTabChartHTML(){
   const d=rtTabIndexData(rtTabIndex);if(!d)return `<div class="empty">指數資料載入中…</div>`;
   let pts=rtTabSeries[rtTabIndex]||[];const win=realtimeWindow();let pct=rtTabPct(d),effPrev=d.prev,chartLabel="",is30=false;
   const isIntl=RT_INTL_KEYS.includes(rtTabIndex); // 預覽665
-  if(pts.length<2&&(win.mode!=="intraday"||isIntl)){
+  if((pts.length<2||rtNowMinsF()<rtSession(rtTabIndex)[0])&&(win.mode!=="intraday"||isIntl)){
     const saved=rtSavedSeries(rtTabIndex);
     if(saved){pts=saved.pts;effPrev=saved.prev||pts[0].price;chartLabel=saved.date===win.today?(isIntl?"今日盤中":""):"盤後 "+String(saved.date||"").slice(5).replace("-","/");} /* 預覽689 */
     else if(!isIntl&&!["taiex","otc","tx"].includes(rtTabIndex) /* 預覽731：台指期今日走勢 */){const c30=rtClose30(rtTabIndex);if(c30){pts=c30.pts;effPrev=c30.prev;is30=true;chartLabel="近30日收盤";}} /* 預覽710：加權櫃買等盤後走勢不退30日 */
@@ -3931,7 +3931,7 @@ function rtIdxStock(key){
   const last=bars[bars.length-1],prev=bars[bars.length-2]||last,chg=+(last[4]-prev[4]).toFixed(2);
   const dates=bars.map(r=>r[0]),k=bars.map(r=>[r[1]||r[4],r[2]||r[4],r[3]||r[4],r[4],r[5]||0]);
   const _vs=k.map(x=>x[4]).filter(v=>v>0).sort((a,b)=>a-b),_med=_vs[Math.floor(_vs.length/2)]||0;
-  if(_med>0)k.forEach(x=>{while(x[4]>_med*2)x[4]=Math.round(x[4]/10);});
+  if(_med>0)k.forEach((x,i)=>{if(x[4]>_med*2||x[4]===0)x[4]=k[i-1]?.[4]||_med;});
   rtLiveBar(key,dates,k);
   const _lk=k[k.length-1];
   return {code:"TAIEX",displayCode:{nq:"NQ",ym:"YM",es:"ES",nikkei:"N225",kospi:"KS11",sse:"SSE",szse:"SZSE",hsi:"HSI"}[key]||key,name:names[key]||key,market:"指數",dates,k,
