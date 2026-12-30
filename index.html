@@ -2207,7 +2207,7 @@ function rtTabChartHTML(){
   if(d.close==null&&pts.length<2&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無${esc(d.name)}資料<br><span class="meta">更新後顯示延遲報價，不補假資料。</span></div>`;
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">尚無今日盤中走勢<br><span class="meta">盤中打開此分頁後，每10秒同步畫線；不補假資料。</span></div>`;
   const _noVol=["nikkei","kospi","sse","szse","hsi"] /* 預覽735：刪成交量 */.includes(rtTabIndex); /* 預覽708：日經韓股不做盤中成交量，走勢放大 */
-  const W=680,H=430,padL=8,padR=62,top=20,ph=_noVol?370:300,volTop=340,volH=_noVol?0:64; /* 預覽798：即走勢圖欄位加大 */
+  const W=680,H=345,padL=8,padR=62,top=20,ph=_noVol?295:245,volTop=282,volH=_noVol?0:40;
   /* 預覽648：昨收置中對稱軸，修日經等指數走勢被壓到底部、填色佔滿上半（全部11指數共用） */
   const vals=pts.flatMap(p=>[p.price,p.avg]),rawHi=Math.max(...vals,effPrev),rawLo=Math.min(...vals,effPrev);
   let hi,lo;const pad=0;
@@ -3839,7 +3839,7 @@ function rtStockIntradayHTML(st){
   if(pts.length<2){
     chart=`<div class="empty" style="padding:38px 8px">${live?"即時走勢累積中":"尚無今日即時走勢"}<br><span class="meta">分時歷史載入中，每10秒更新。</span></div>`;
   }else{
-    const W=720,H=540,padL=72,padR=14,top=24,ph=330,volTop=380,volH=110; /* 預覽798：個股即走勢圖欄位加大 */
+    const W=720,H=430,padL=72,padR=14,top=24,ph=270,volTop=318,volH=72;
     const vals=pts.flatMap(p=>[p.price,p.avg]).concat(prev?[prev]:[]);
     let hi=Math.max(...vals),lo=Math.min(...vals);
     if(prev>0){const dev=Math.max(Math.abs(hi-prev),Math.abs(lo-prev),prev*.01)*1.12;hi=prev+dev;lo=prev-dev;} // 預覽655：昨收置中對稱軸
