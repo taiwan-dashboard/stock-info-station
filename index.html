@@ -3931,7 +3931,7 @@ function rtIdxStock(key){
   const last=bars[bars.length-1],prev=bars[bars.length-2]||last,chg=+(last[4]-prev[4]).toFixed(2);
   const dates=bars.map(r=>r[0]),k=bars.map(r=>[r[1]||r[4],r[2]||r[4],r[3]||r[4],r[4],r[5]||0]);
   const _vs=k.map(x=>x[4]).filter(v=>v>0).sort((a,b)=>a-b),_med=_vs[Math.floor(_vs.length/2)]||0;
-  if(_med>0)k.forEach(x=>{while(x[4]>_med*3)x[4]=Math.round(x[4]/10);});
+  if(_med>0)k.forEach(x=>{while(x[4]>_med*2)x[4]=Math.round(x[4]/10);});
   rtLiveBar(key,dates,k);
   const _lk=k[k.length-1];
   return {code:"TAIEX",displayCode:{nq:"NQ",ym:"YM",es:"ES",nikkei:"N225",kospi:"KS11",sse:"SSE",szse:"SZSE",hsi:"HSI"}[key]||key,name:names[key]||key,market:"指數",dates,k,
