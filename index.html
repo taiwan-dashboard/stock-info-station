@@ -2287,18 +2287,19 @@ function rtHotScore5(r){
     return{score:Math.round((scoreVol*.35+scoreMom*.30+scoreAmt*.15)/.8),pct5:Math.round(mom*100)/100};
   }
   if(win.mins<545)return null;
-  const now=Date.now(),pts=rtTabSnapshots.map(sn=>({t:sn.t,p:sn.prices[r.code],v:sn.vols?.[r.code]})).filter(x=>x.p>0);
+  const now=Date.now();let pts=rtTabSnapshots.map(sn=>({t:sn.ts?.[r.code]||sn.t,p:sn.prices[r.code],v:sn.vols?.[r.code]})).filter(x=>x.p>0).sort((a,b)=>a.t-b.t);
+  pts=pts.filter((x,i)=>i===pts.length-1||x.t!==pts[i+1].t); /* 預覽809 中-3 時間對齊去重 */
   if(pts.length<2)return null; /* 預覽796：5分強勢不用等累積，有兩筆快照就評分 */
   let base=pts[0];for(const x of pts){if(x.t<=now-300000)base=x;else break;}
   const winPts=pts.filter(x=>x.t>=base.t);
   const open5=base.p,close5=r.price,hi5=Math.max(...winPts.map(x=>x.p),close5),lo5=Math.min(...winPts.map(x=>x.p),close5);
   const volInc=Math.max(0,(r.vol||0)-(base.v||0));
   const _span=Math.max(10000,now-base.t),amt5=close5*volInc*1000*(_span<300000?300000/_span:1); /* 預覽796：未滿5分以速率換算5分金額 */
-  if(amt5<5000000||close5<=open5)return null; /* 預覽725 AS版 */
-  const range=hi5-lo5;if(range>0&&(hi5-close5)/range>=.40)return null;
+  if(amt5<3000000||close5<open5)return null; /* 預覽809 放寬：300萬、平盤保留 */
+  const range=hi5-lo5; /* 預覽809 區間位置改評分不刷掉 */
   let cumAmt=0,cumVol=0;for(let i=1;i<pts.length;i++){const dv=Math.max(0,(pts[i].v||0)-(pts[i-1].v||0));cumAmt+=pts[i].p*dv;cumVol+=dv;}
   const vwap=cumVol>0?cumAmt/cumVol:close5;
-  if(close5<vwap)return null;
+  const _vwapPenalty=close5<vwap?0.85:1; /* 預覽809 均價改扣分不刷掉 */
   const mom=(close5/open5-1)*100;
   const scoreMom=Math.min(mom/3,1)*100;
   const scoreAmt=Math.min(Math.max((Math.log10(amt5)-7)/2,0),1)*100;
@@ -2318,7 +2319,7 @@ function rtHotScore5(r){
   const bScore=(r.bidVol||r.askVol)?20*(0.6*pos+0.4*Math.min(1,Math.max(0,(r.bidVol||0)/Math.max((r.bidVol||0)+(r.askVol||0),1)))):20*pos;
   let up=0;for(let i=1;i<winPts.length;i++)if(winPts[i].p>=winPts[i-1].p)up++;
   const cScore=(close5>=hi5*0.995?8:0)+7*(winPts.length>1?up/(winPts.length-1):0);
-  const score=(pScore+vScore+bScore+cScore)*(close5<r.prev?0.7:1);
+  const score=(pScore+vScore+bScore+cScore)*(close5<r.prev?0.7:1)*_vwapPenalty*(range>0&&((hi5-close5)/range)>=.40?0.85:1);
   return{score:Math.round(score),pct5:Math.round(mom*100)/100};
 }
 let _rtHotCache=null,_rtHotCacheAt=0,_rtHotCacheCat="";
@@ -2652,8 +2653,8 @@ function rtTabPushSeries(){
     arr.push({mins:mF,price:d.close,vol,avg,cumVol:(last?.cumVol||0)+dv,n:(last?.n||0)+1});}
   const lastSnap=rtTabSnapshots[rtTabSnapshots.length-1];
   if(Object.keys(rtTabQuotes).length&&(!lastSnap||Date.now()-lastSnap.t>=9000)){
-    const prices={},vols={};for(const code in rtTabQuotes){const q=rtTabQuotes[code];if(q?.date===win.today&&q.close>0){prices[code]=q.close;vols[code]=q.volume?Math.round(q.volume/1000):0;}}
-    if(Object.keys(prices).length){rtTabSnapshots.push({t:Date.now(),prices,vols});rtTabSnapshots=rtTabSnapshots.filter(sn=>Date.now()-sn.t<=130*60000);}
+    const prices={},vols={},ts={};for(const code in rtTabQuotes){const q=rtTabQuotes[code];if(q?.date===win.today&&q.close>0){prices[code]=q.close;vols[code]=q.volume?Math.round(q.volume/1000):0;ts[code]=q._at||Date.now();}} /* 預覽809 中-3 每檔自己的報價時間 */
+    if(Object.keys(prices).length){rtTabSnapshots.push({t:Date.now(),prices,vols,ts});rtTabSnapshots=rtTabSnapshots.filter(sn=>Date.now()-sn.t<=130*60000);}
   }
   for(const code in rtTabQuotes){const q=rtTabQuotes[code];if(q?.date===win.today)rtPushStock(code,q.close,q.open);}
   rtSaveSeries();
