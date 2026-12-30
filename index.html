@@ -2219,7 +2219,7 @@ function rtTabChartHTML(){
   /* 預覽686：白線全部重算，不用存下來的舊均價（舊均價=價格會蓋住白線）；
      量異常大（尾端即時點量跳）封頂，尾端不直下；補齊分鐘不重複計入簡單平均 */
   const _deltas0=pts.map((p,i)=>p.volInc>0?p.volInc:(i?Math.max(0,(p.cumVol??p.vol??0)-(pts[i-1].cumVol??pts[i-1].vol??0)):0)); /* 預覽713：美期量在累積量，volInc為0改讀量差 */
-  const _pos=_deltas0.filter(v=>v>0).sort((a,b)=>a-b),_med=_pos.length?_pos[Math.floor(_pos.length/2)]:0,_cap=_med>0?_med*5:Infinity /* 預覽734：白線尾端不往下 */;
+  const _pos=_deltas0.filter(v=>v>0).sort((a,b)=>a-b),_med=_pos.length?_pos[Math.floor(_pos.length/2)]:0,_cap=_med>0?_med*1:Infinity /* 預覽734：白線尾端不往下 */;
   let _cv=0,_cpv=0,_as=0,_an=0,_lastA=null;
   const _avgPts=["nikkei","kospi","sse","szse","hsi"].includes(rtTabIndex)?pts.filter(p=>!p.filled):pts;
   const avg=_avgPts.map(p=>{const dv=Math.min(_deltas0[pts.indexOf(p)]||0,_cap);
