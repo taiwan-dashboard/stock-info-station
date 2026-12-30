@@ -2114,6 +2114,13 @@ async function rtFetchIndexHist(key){
       pts=rtParseHist(_data,ds,sess,off?sess[1]:_nowAdj,10);
       if(pts.length>=2){ptsDate=ds;break;}
     }
+    const _em={nq:"103.NQ00Y",ym:"103.YM00Y",es:"103.ES00Y"}[key];
+    if(_em&&pts.length<10){try{const er=await fetch("https://push2his.eastmoney.com/api/qt/stock/trends2/get?fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58&ndays=1&iscr=0&iscca=0&secid="+_em,{cache:"no-store"});
+      const tr=(await er.json())?.data?.trends||[];const rows=[];
+      for(const s of tr){const a=s.split(",");const mins=Number(a[0].slice(11,13))*60+Number(a[0].slice(14,16));let m=mins;if(sess[1]>1440&&mins<sess[1]-1440)m+=1440;
+        if(m<sess[0]||m>sess[1]||!(Number(a[2])>0))continue;rows.push({mins:m,price:Number(a[2]),avg:Number(a[2]),vol:0,volInc:Number(a[5])||0});}
+      if(rows.length>=10){pts=rtForwardFill(rows,sess,_nowAdj);ptsDate=win.today;}
+    }catch(e){}}
     const _ySym={taiex:"^TWII",otc:"^TWOII",nikkei:"^N225",kospi:"^KS11",sse:"000001.SS",szse:"399001.SZ",hsi:"^HSI",nq:"NQ=F",ym:"YM=F",es:"ES=F"}[key];
     if(_ySym){try{ /* 預覽699：指數分時改抓Yahoo 1分K，高低跟參考圖一致 */
       let yr=await fetch(REALTIME_WORKER_URL+"/hist?sym="+encodeURIComponent(_ySym),{cache:"no-store",headers:rtAuthHeaders()});if(!yr.ok&&(window.StockInfoApp||IS_PREVIEW))yr=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(_ySym)+"?range=5d&interval=1m",{cache:"no-store"});
