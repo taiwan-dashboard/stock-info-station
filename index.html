@@ -3930,6 +3930,7 @@ function rtStockIntradayHTML(st){
 
 function rtLiveBar(key,dates,k){
   const d=rtTabIndexData(key);if(!d?.live||!(d.close>0))return;
+  if((key==="taiex"||key==="otc")&&d.vol>20000)d.vol=Math.round(d.vol/1000); // 預覽810：即時成交金額千元換算億，與歷史amountYi同單位
   const today=realtimeWindow().today;
   if(d.date&&d.date!==today)return; // 預覽658：假日不推假今日棒
   if(dates[dates.length-1]===today){const last=k[k.length-1];
