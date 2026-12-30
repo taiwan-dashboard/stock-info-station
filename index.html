@@ -2119,7 +2119,7 @@ async function rtFetchIndexHist(key){
       const txt=await er.text();const tr=JSON.parse(txt.slice(txt.indexOf("(")+1,txt.lastIndexOf(")")))?.minLine_1d||[];const rows=[];
       for(const a of tr){const _d=a.length>6?a[9]:a[5];if(!_d)continue;const mins=Number(_d.slice(11,13))*60+Number(_d.slice(14,16));let m=mins;if(sess[1]>1440&&mins<sess[1]-1440)m+=1440;
         const _pr=a.length>6?Number(a[5]):Number(a[1]);if(m<sess[0]||m>sess[1]||!(_pr>0))continue;rows.push({mins:m,price:_pr,avg:(a.length>6?Number(a[8]):Number(a[4]))||_pr,vol:0,volInc:0});}
-      if(rows.length>=10){pts=rtForwardFill(rows,sess,_nowAdj);ptsDate=win.today;}
+      const _todayRows=rows.filter(r=>r.mins<=_nowAdj);if(_todayRows.length>=2){pts=rtForwardFill(_todayRows,sess,_nowAdj);ptsDate=win.today;}
     }catch(e){}}
     const _ySym={taiex:"^TWII",otc:"^TWOII",nikkei:"^N225",kospi:"^KS11",sse:"000001.SS",szse:"399001.SZ",hsi:"^HSI",nq:"NQ=F",ym:"YM=F",es:"ES=F"}[key];
     if(_ySym){try{ /* 預覽699：指數分時改抓Yahoo 1分K，高低跟參考圖一致 */
