@@ -2123,7 +2123,7 @@ async function rtFetchIndexHist(key){
           let _m=tp.mins,_d=tp.date;if(sess[1]>1440&&_m<sess[1]-1440){_m+=1440;const _x=new Date(tp.date+"T12:00:00Z");_x.setUTCDate(_x.getUTCDate()-1);_d=_x.toISOString().slice(0,10);}
           if(_m<sess[0]||_m>sess[1])return;(byDate[_d]=byDate[_d]||[]).push({mins:_m,price:cl[i],avg:cl[i],vol:0,volInc:vo[i]||0});});
         for(const ds of Object.keys(byDate).sort().reverse()){
-          if(byDate[ds].length>=10&&(pts.length<10||byDate[ds].some(x=>x.volInc>0))){pts=rtForwardFill(byDate[ds],sess,ds===win.today?_nowAdj:sess[1]);ptsDate=ds;break;}}}
+          if(byDate[ds].length>=10&&pts.length<10){pts=rtForwardFill(byDate[ds],sess,ds===win.today?_nowAdj:sess[1]);ptsDate=ds;break;}}}
     }catch(e){}}
     if(pts.length<2)throw new Error("分時不足");
     if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};}
