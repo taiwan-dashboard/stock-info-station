@@ -2188,7 +2188,7 @@ function rtTabChartHTML(){
   rtFetchIndexHist(rtTabIndex); // 預覽658
   const d=rtTabIndexData(rtTabIndex);if(!d)return `<div class="empty">指數資料載入中…</div>`;
   let pts=rtTabSeries[rtTabIndex]||[];const win=realtimeWindow();let pct=rtTabPct(d),effPrev=d.prev,chartLabel="",is30=false;
-  const isIntl=RT_INTL_KEYS.includes(rtTabIndex); // 預覽665
+  const isIntl=RT_INTL_KEYS.includes(rtTabIndex);const _inSess=(()=>{const m=rtNowMinsF(),s=rtSession(rtTabIndex);return m>=s[0]&&m<=Math.min(s[1],1439);})();
   if((pts.length<2||rtNowMinsF()<rtSession(rtTabIndex)[0])&&(win.mode!=="intraday"||isIntl)){
     const saved=rtSavedSeries(rtTabIndex);
     if(saved&&saved.pts.length>=10){pts=saved.pts;effPrev=saved.prev||pts[0].price;chartLabel=saved.date===win.today?(isIntl?(_inSess?"今日盤中":"盤後"):""):"盤後 "+String(saved.date||"").slice(5).replace("-","/");} /* 預覽689 */
@@ -2197,7 +2197,7 @@ function rtTabChartHTML(){
     if(pts.length>=2&&effPrev>0)pct=Math.round((pts[pts.length-1].price/effPrev-1)*10000)/100;
   }
   if(pts.length>=2&&rtTabSeriesDate[rtTabIndex]&&rtTabSeriesDate[rtTabIndex]!==win.today){
-    const _m=rtNowMinsF(),_ss=rtSession(rtTabIndex),_inSess=_m>=_ss[0]&&_m<=Math.min(_ss[1],1439);
+    
     chartLabel=_inSess&&!["taiex","otc","tx"].includes(rtTabIndex)?"今日盤中（延遲）":"盤後 "+rtTabSeriesDate[rtTabIndex].slice(5).replace("-","/");}
   else if(isIntl&&pts.length>=2&&!chartLabel)chartLabel=_inSess?"今日盤中":"盤後";
   const sess=rtSession(rtTabIndex);
