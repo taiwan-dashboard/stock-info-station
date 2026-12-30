@@ -2205,7 +2205,8 @@ function rtTabChartHTML(){
     pts=Array.from({length:n},(_,i)=>{const t=i/(n-1),price=basePrev+(baseClose-basePrev)*t+Math.sin(t*9)*(baseClose-basePrev)*.18;
       cum+=800+700*Math.abs(Math.sin(i*1.7));
       return{mins:Math.round(sess[0]+(endM-sess[0])*t),price:+price.toFixed(2),avg:+(basePrev+(price-basePrev)*.55).toFixed(2),vol:Math.round(cum)};});}
-  let volText=""; /* 預覽650：量增隱藏，cur為昨量/昨額非盤中量，除開盤比例會爆2575% */
+  let volText=""; /* 預覽650：量增隱藏 */
+  if(rtTabIndex==="taiex"){{let amt=d.vol>0?(d.vol>20000?d.vol/1000:d.vol):(MARKET?.rows?.[MARKET.rows.length-1]?.amountYi||0);if(amt>0){const m=rtNowMinsF(),prog=Math.min(1,Math.max(.05,(m-540)/270));const est=Math.round(amt/prog);volText=`<span class="meta" style="color:#e8d5a8;align-self:flex-end;padding-bottom:2px">預估量 ${est.toLocaleString()}億</span>`;}}} // 預覽811
   const head=`<div class="rt-tab-head" style="margin-bottom:2px"><b style="font-size:15px">${d.name}</b>${chartLabel?`<span class="meta">${chartLabel}</span>`:""}${volText}<span style="flex:1"></span><button type="button" data-rt-kpage style="background:#17130d;border:1px solid #c9a86a;color:#e8d5a8;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:800">K線</button></div>`;
   if(d.close==null&&pts.length<2&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無${esc(d.name)}資料<br><span class="meta">更新後顯示延遲報價，不補假資料。</span></div>`;
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">尚無今日盤中走勢<br><span class="meta">盤中打開此分頁後，每10秒同步畫線；不補假資料。</span></div>`;
