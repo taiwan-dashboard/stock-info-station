@@ -2285,12 +2285,12 @@ function rtHotScore5(r){
   }
   if(win.mins<545)return null;
   const now=Date.now(),pts=rtTabSnapshots.map(sn=>({t:sn.t,p:sn.prices[r.code],v:sn.vols?.[r.code]})).filter(x=>x.p>0);
-  if(pts.length<2||now-pts[0].t<240000)return null; /* 預覽683：累積未滿4分鐘不評5分強勢 */
+  if(pts.length<2)return null; /* 預覽796：5分強勢不用等累積，有兩筆快照就評分 */
   let base=pts[0];for(const x of pts){if(x.t<=now-300000)base=x;else break;}
   const winPts=pts.filter(x=>x.t>=base.t);
   const open5=base.p,close5=r.price,hi5=Math.max(...winPts.map(x=>x.p),close5),lo5=Math.min(...winPts.map(x=>x.p),close5);
   const volInc=Math.max(0,(r.vol||0)-(base.v||0));
-  const amt5=close5*volInc*1000;
+  const _span=Math.max(10000,now-base.t),amt5=close5*volInc*1000*(_span<300000?300000/_span:1); /* 預覽796：未滿5分以速率換算5分金額 */
   if(amt5<5000000||close5<=open5)return null; /* 預覽725 AS版 */
   const range=hi5-lo5;if(range>0&&(hi5-close5)/range>=.40)return null;
   let cumAmt=0,cumVol=0;for(let i=1;i<pts.length;i++){const dv=Math.max(0,(pts[i].v||0)-(pts[i-1].v||0));cumAmt+=pts[i].p*dv;cumVol+=dv;}
@@ -2389,7 +2389,7 @@ function rtHotHTML(){
     <div class="rt-hot-rank">${i+1}</div><div><div class="rt-hot-name">${esc(r.name)}</div><div class="rt-hot-sub">${r.code}・${esc(r.market)}</div><div class="rt-hot-ind">${esc(r.industry)}</div></div>
     <div class="rt-hot-price ${c}"><span class="${limitCls(r.pct,r.market).trim()}">${fmt(r.price)}</span></div><div class="rt-hot-chg ${rtTabCat==="fiveMin"?cls(r.pct5):c}">${rtTabCat==="volRatio"?`${r.volRatio}倍<br><span style="font-size:12px">日 ${r.pct>0?"+":""}${r.pct}%</span>`:rtTabCat==="fiveMin"?`${r.hotScore}分<br><span style="font-size:12px">5分 ${r.pct5>0?"+":""}${r.pct5}%</span>`:`${r.chg>0?"▲ +":r.chg<0?"▼ ":""}${r.chg}<br>${r.pct>0?"+":""}${r.pct}%`}</div><div>${rtSparkHTML(r,i<15)}</div></div>`;}).join("");
   return `<div class="rt-tab-head"><b>熱股排行</b><span style="flex:1"></span><span class="meta">${live?"盤中 "+esc(rtTabAt||""):"盤後 "+esc(String(SCREEN?.meta?.date||"").slice(5).replace("-","/"))}</span></div>
-    <div class="rt-tab-cats">${cats}</div><div class="rt-hot-row" style="padding:4px 2px;color:#9a8f74;font-size:13.5px;font-weight:600"><div></div><div>公司</div><div style="text-align:right">股價</div><div style="text-align:right">${rtTabCat==="fiveMin"?"分數":rtTabCat==="volRatio"?"量比":"%"}</div><div style="text-align:right">即時走勢</div></div>${body||`<div class="empty">${rtTabCat==="fiveMin"?"累積中，盤中停留約5分鐘後顯示":"目前沒有符合的股票"}</div>`}${rtTabCat==="fiveMin"&&IS_PREVIEW&&!live?`<div class="meta">預覽示意：分數以當日漲跌推估，正式版盤中累積後為真實評分。</div>`:""}
+    <div class="rt-tab-cats">${cats}</div><div class="rt-hot-row" style="padding:4px 2px;color:#9a8f74;font-size:13.5px;font-weight:600"><div></div><div>公司</div><div style="text-align:right">股價</div><div style="text-align:right">${rtTabCat==="fiveMin"?"分數":rtTabCat==="volRatio"?"量比":"%"}</div><div style="text-align:right">即時走勢</div></div>${body||`<div class="empty">${rtTabCat==="fiveMin"?"同步中，約10秒後顯示":"目前沒有符合的股票"}</div>`}${rtTabCat==="fiveMin"&&IS_PREVIEW&&!live?`<div class="meta">預覽示意：分數以當日漲跌推估，正式版盤中累積後為真實評分。</div>`:""}
     <div class="meta">上市櫃1,988家；盤中停留此頁每10秒同步熱股、每2分鐘全掃、前100名顯示，離開即停止。右邊小線開頁自動補今日分時（全部100名），無成交股為平線。${rtTabCat==="newHigh"?"創新高以近260日高點計算、上市滿60日。":""}</div>`;
 }
 
@@ -2648,7 +2648,7 @@ function rtTabPushSeries(){
     const avg=last?(dv>0&&dv<=(last.cumVol||0)?(_la*(last.cumVol||0)+d.close*dv)/((last.cumVol||0)+dv):_la):d.close; /* 預覽686：量異常不拉均價到現價 */
     arr.push({mins:mF,price:d.close,vol,avg,cumVol:(last?.cumVol||0)+dv,n:(last?.n||0)+1});}
   const lastSnap=rtTabSnapshots[rtTabSnapshots.length-1];
-  if(Object.keys(rtTabQuotes).length&&(!lastSnap||Date.now()-lastSnap.t>=50000)){
+  if(Object.keys(rtTabQuotes).length&&(!lastSnap||Date.now()-lastSnap.t>=9000)){
     const prices={},vols={};for(const code in rtTabQuotes){const q=rtTabQuotes[code];if(q?.date===win.today&&q.close>0){prices[code]=q.close;vols[code]=q.volume?Math.round(q.volume/1000):0;}}
     if(Object.keys(prices).length){rtTabSnapshots.push({t:Date.now(),prices,vols});rtTabSnapshots=rtTabSnapshots.filter(sn=>Date.now()-sn.t<=130*60000);}
   }
