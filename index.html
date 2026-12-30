@@ -2186,8 +2186,9 @@ function rtTabChartHTML(){
     // 國際8檔不退近30日：等今日分時補齊（fetchRtJk/rtFetchIndexHist每10秒同步觸發）
     if(pts.length>=2&&effPrev>0)pct=Math.round((pts[pts.length-1].price/effPrev-1)*10000)/100;
   }
-  if(pts.length>=2&&rtTabSeriesDate[rtTabIndex]&&rtTabSeriesDate[rtTabIndex]!==win.today)
-    chartLabel="盤後 "+rtTabSeriesDate[rtTabIndex].slice(5).replace("-","/"); /* 預覽689 */
+  if(pts.length>=2&&rtTabSeriesDate[rtTabIndex]&&rtTabSeriesDate[rtTabIndex]!==win.today){
+    const _m=rtNowMinsF(),_ss=rtSession(rtTabIndex),_inSess=_m>=_ss[0]&&_m<=Math.min(_ss[1],1439);
+    chartLabel=_inSess?"今日盤中（延遲）":"盤後 "+rtTabSeriesDate[rtTabIndex].slice(5).replace("-","/");}
   else if(isIntl&&pts.length>=2&&!chartLabel)chartLabel="今日盤中";
   const sess=rtSession(rtTabIndex);
   if(!(effPrev>0)&&pts.length)effPrev=pts[0].price; // 預覽665：報價未到先有分時也不壞圖
