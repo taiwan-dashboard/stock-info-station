@@ -3929,10 +3929,13 @@ function rtIdxStock(key){
   const bars=LEADING?.idxBars?.[key]||[];if(!bars.length)return null;
   const names={nq:"小那斯達克",ym:"小道瓊",es:"小S&P500",nikkei:"日經指數",kospi:"韓股綜合",sse:"上海綜合",szse:"深圳綜合",hsi:"恆生指數"};
   const last=bars[bars.length-1],prev=bars[bars.length-2]||last,chg=+(last[4]-prev[4]).toFixed(2);
-  const dates=bars.map(r=>r[0]),k=bars.map(r=>[r[1],r[2],r[3],r[4],r[5]||0]);
+  const dates=bars.map(r=>r[0]),k=bars.map(r=>[r[1]||r[4],r[2]||r[4],r[3]||r[4],r[4],r[5]||0]);
+  const _vs=k.map(x=>x[4]).filter(v=>v>0).sort((a,b)=>a-b),_med=_vs[Math.floor(_vs.length/2)]||0;
+  if(_med>0)k.forEach(x=>{if(x[4]>_med*5)x[4]=Math.round(x[4]/1000);});
   rtLiveBar(key,dates,k);
-  return {code:"TAIEX",name:names[key]||key,market:"指數",dates,k,
-    open:last[1],high:last[2],low:last[3],close:last[4],prev:prev[4],vol:last[5],
+  const _lk=k[k.length-1];
+  return {code:"TAIEX",displayCode:{nq:"NQ",ym:"YM",es:"ES",nikkei:"N225",kospi:"KS11",sse:"SSE",szse:"SZSE",hsi:"HSI"}[key]||key,name:names[key]||key,market:"指數",dates,k,
+    open:_lk[0],high:_lk[1],low:_lk[2],close:_lk[3],prev:prev[4],vol:_lk[4],
     chg,chgPct:prev[4]?+(chg/prev[4]*100).toFixed(2):0,instHist:[],sbl:[],sig:[],isForeignIdx:true};
 }
 function currentRadarStock(code){ // 預覽657：openRadarPage/zoom/rtRefreshVisible共用，TAIEXM保留marketPage副圖
@@ -3960,7 +3963,7 @@ function openRadarPage(code, fromWatch, period){
     <div class="radar-card" style="padding:8px 10px;margin-bottom:4px">
       <div style="display:flex;align-items:center;gap:10px">
         <div style="flex:1"><b style="color:#fff;font-size:19px">${esc(st.name)}</b>
-          <span style="color:#9aa7bd;font-size:13px">${st.code}・${esc(st.market)}</span></div>
+          <span style="color:#9aa7bd;font-size:13px">${st.displayCode||st.code}・${esc(st.market)}</span></div>
         ${st.isEtf?`<button class="radar-btn" data-etf-page-star="${st.code}" style="min-height:30px;padding:0 10px;font-size:13px">${etfWatch.has(st.code)?"★ 已自選ETF":"☆ 加自選ETF"}</button>`
         :st.code==="TAIEX"?"":`<button class="radar-btn" data-company-profile="${st.code}" style="min-height:30px;padding:0 10px;font-size:13px">公司簡介</button>`}
       </div>
