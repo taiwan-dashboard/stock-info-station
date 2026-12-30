@@ -2207,7 +2207,7 @@ function rtTabChartHTML(){
       cum+=800+700*Math.abs(Math.sin(i*1.7));
       return{mins:Math.round(sess[0]+(endM-sess[0])*t),price:+price.toFixed(2),avg:+(basePrev+(price-basePrev)*.55).toFixed(2),vol:Math.round(cum)};});}
   let volText=""; /* 預覽650：量增隱藏 */
-  if(rtTabIndex==="taiex"){{let amt=d.vol>0?(d.vol>20000?d.vol/1000:d.vol):(MARKET?.rows?.[MARKET.rows.length-1]?.amountYi||0);if(amt>0){const m=rtNowMinsF(),prog=Math.min(1,Math.max(.05,(m-540)/270));const est=Math.round(amt/prog);volText=`<span class="meta" style="color:#e8d5a8;align-self:flex-end;line-height:1;transform:translateY(9px)">預估量 ${est.toLocaleString()}億</span>`;}}} // 預覽811
+  if(rtTabIndex==="taiex"){{let amt=d.vol>0?(d.vol>20000?d.vol/1000:d.vol):0;if(!amt&&pts.length){const _cv=Math.max(...pts.map(p=>p.cumVol||p.vol||0));if(_cv>20000)amt=_cv/1000;}if(amt>0){const m=rtNowMinsF(),prog=Math.min(1,Math.max(.05,(m-540)/270));const est=Math.round(amt/prog);volText=`<span class="meta" style="color:#e8d5a8;align-self:flex-end;line-height:1;transform:translateY(9px)">預估量 ${est.toLocaleString()}億</span>`;}}} // 預覽811
   const head=`<div class="rt-tab-head" style="margin-bottom:2px;align-items:flex-end"><b style="font-size:15px;line-height:1">${d.name}</b>${chartLabel?`<span class="meta">${chartLabel}</span>`:""}${volText}<span style="flex:1"></span><button type="button" data-rt-kpage style="background:#17130d;border:1px solid #c9a86a;color:#e8d5a8;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:800">K線</button></div>`;
   if(d.close==null&&pts.length<2&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無${esc(d.name)}資料<br><span class="meta">更新後顯示延遲報價，不補假資料。</span></div>`;
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">尚無今日盤中走勢<br><span class="meta">盤中打開此分頁後，每10秒同步畫線；不補假資料。</span></div>`;
@@ -2497,6 +2497,7 @@ function renderRtForeignDetail(){
   window.scrollTo(0,0);
 }
 function renderIntradayTab(){
+  if(!IS_PREVIEW&&!rtTabIndexData("taiex")?.live&&rtTabSeriesDate["taiex"]!==realtimeWindow().today){$("#main").innerHTML=`<div class="rt-tab-panel"><div class="empty" style="padding:60px 8px">同步中…</div></div>`;rtFetchAllIndexHist();startIntradayTabPolling();startRtJkPolling();return;} // 預覽815
   $("#main").innerHTML=`<div class="rt-tab-panel" id="rtTabChart">${rtTabChartHTML()}</div>
     <div id="rtTabCards" class="rt-tab-cards" onscroll="rtCardsTrack(this)">${rtTabCardsHTML()}</div>
     <div style="display:flex;align-items:center;gap:6px;margin:-6px 2px 12px"><span onclick="document.getElementById('rtTabCards')?.scrollBy({left:-240,behavior:'smooth'})" style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1;cursor:pointer;padding:4px 2px">‹</span><div style="flex:1;height:5px;background:#2a2416;border-radius:3px;position:relative"><div id="rtCardsThumb" style="position:absolute;top:0;left:0;height:5px;width:36%;background:linear-gradient(145deg,#e3c88f,#c9a86a);border-radius:3px"></div></div><span onclick="document.getElementById('rtTabCards')?.scrollBy({left:240,behavior:'smooth'})" style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1;cursor:pointer;padding:4px 2px">›</span></div>
