@@ -6260,7 +6260,7 @@ $("#radarPageBody").addEventListener("click", e => {
     return;
   }
   const w = e.target.closest("[data-radar-watch]");
-  if(w){ closeRadarPage(true); openWatchPage(w.dataset.radarWatch); }
+  if(w){ radarPageHistoryPushed=false; closeRadarPage(true); openWatchPage(w.dataset.radarWatch); } /* 預覽808 中-1 不疊無效紀錄 */
 });
 $("#pePageBody").addEventListener("click", e => {
   const ps = e.target.closest("[data-pe-star]");
@@ -6726,7 +6726,7 @@ function showExitDialog(){
   }
   d.style.display="flex";
 }
-for(let i=0;i<5;i++) navPush();
+navPush(); /* 預覽808 中-1 只留一層返回守衛，離開視窗仍可跳 */
 window.addEventListener("popstate", () => {
   if(suppressPopstate){ suppressPopstate=false; return; }
   if($("#radarPage").classList.contains("open")) closeRadarPage(true);
