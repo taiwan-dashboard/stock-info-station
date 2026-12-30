@@ -1249,7 +1249,7 @@ function safeRender(){
   const ae = document.activeElement;
   if(ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return; // 輸入中不重繪，避免失焦
   const y = window.scrollY;
-  try{ if(currentTab==="us"&&usDetail)renderUSDetail(y); else render(); }catch(e){} /* 預覽695：背景更新不踢美股詳情 */
+  try{ if(currentTab==="us"&&usDetail)renderUSDetail(y); else render(); }catch(e){console.error(e);$("#main").innerHTML=`<div class="error">畫面載入錯誤，3秒後重試<br>${esc(e.message||e)}</div>`;setTimeout(()=>{try{render();}catch(_){}},3000);} /* 預覽695：背景更新不踢美股詳情 */
   window.scrollTo(0, y);
 }
 function ensureTabData(tab){
