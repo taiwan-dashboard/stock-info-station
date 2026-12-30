@@ -840,7 +840,7 @@
     })();
   </script>
 </header>
-<main id="main"><div class="empty">資料載入中…</div></main>
+<main id="main"><div style="text-align:center;padding:90px 0"><img src="icons/icon-192.png" style="width:110px;height:110px;border-radius:24px"><div style="font-size:26px;font-weight:900;color:#e8d5a8;margin-top:14px">股市DNA</div><div style="color:#9a8f74;margin-top:6px">小勳助您發</div></div></main>
 
   <nav class="tabs" id="tabs">
     <button data-tab="intraday" class="active"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>盤中即時</span></button>
@@ -2497,7 +2497,7 @@ function renderRtForeignDetail(){
   window.scrollTo(0,0);
 }
 function renderIntradayTab(){
-  if(!IS_PREVIEW&&!rtTabIndexData("taiex")?.live&&rtTabSeriesDate["taiex"]!==realtimeWindow().today){$("#main").innerHTML=`<div class="rt-tab-panel"><div class="empty" style="padding:60px 8px">同步中…</div></div>`;rtFetchAllIndexHist();startIntradayTabPolling();startRtJkPolling();return;} // 預覽815
+  if(!IS_PREVIEW&&!rtTabIndexData("taiex")?.live&&rtTabSeriesDate["taiex"]!==realtimeWindow().today){$("#main").innerHTML=`<div class="rt-tab-panel"><div style="text-align:center;padding:70px 0"><img src="icons/icon-192.png" style="width:100px;height:100px;border-radius:22px"><div style="font-size:24px;font-weight:900;color:#e8d5a8;margin-top:12px">股市DNA</div><div style="color:#9a8f74;margin-top:5px">小勳助您發</div></div></div>`;rtFetchAllIndexHist();startIntradayTabPolling();startRtJkPolling();return;} // 預覽815
   $("#main").innerHTML=`<div class="rt-tab-panel" id="rtTabChart">${rtTabChartHTML()}</div>
     <div id="rtTabCards" class="rt-tab-cards" onscroll="rtCardsTrack(this)">${rtTabCardsHTML()}</div>
     <div style="display:flex;align-items:center;gap:6px;margin:-6px 2px 12px"><span onclick="document.getElementById('rtTabCards')?.scrollBy({left:-240,behavior:'smooth'})" style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1;cursor:pointer;padding:4px 2px">‹</span><div style="flex:1;height:5px;background:#2a2416;border-radius:3px;position:relative"><div id="rtCardsThumb" style="position:absolute;top:0;left:0;height:5px;width:36%;background:linear-gradient(145deg,#e3c88f,#c9a86a);border-radius:3px"></div></div><span onclick="document.getElementById('rtTabCards')?.scrollBy({left:240,behavior:'smooth'})" style="color:#c9a86a;font-size:16px;font-weight:900;line-height:1;cursor:pointer;padding:4px 2px">›</span></div>
