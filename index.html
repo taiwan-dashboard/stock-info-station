@@ -1839,7 +1839,7 @@ $("#main").addEventListener("click", e => {
   const calcPick = e.target.closest("[data-calc-pick]");
   if(calcPick){ if(etfKind==="庫存計算"){ const y = window.scrollY;
       const hl = calcPick.dataset.holdList === "1" ? etfHold2 : etfHold;
-      if(hl[+calcPick.dataset.calcPick]) hl[+calcPick.dataset.calcPick].code = calcPick.dataset.code;
+      if(hl[+calcPick.dataset.calcPick]){const _r=hl[+calcPick.dataset.calcPick];if(_r.code!==calcPick.dataset.code){_r.shares="";_r.avg="";}_r.code=calcPick.dataset.code;}
       saveHold(); renderETF(); window.scrollTo(0, y); }
     else { calcRows[+calcPick.dataset.calcPick].code = calcPick.dataset.code; renderETF(); } return; }
   const calcVsRg = e.target.closest("[data-calc-vs-range]");
@@ -2388,7 +2388,7 @@ function rtHotHTML(){
     <div class="rt-hot-price ${c}"><span class="${limitCls(r.pct,r.market).trim()}">${fmt(r.price)}</span></div><div class="rt-hot-chg ${rtTabCat==="fiveMin"?cls(r.pct5):c}">${rtTabCat==="volRatio"?`${r.volRatio}倍<br><span style="font-size:12px">日 ${r.pct>0?"+":""}${r.pct}%</span>`:rtTabCat==="fiveMin"?`${r.hotScore}分<br><span style="font-size:12px">5分 ${r.pct5>0?"+":""}${r.pct5}%</span>`:`${r.chg>0?"▲ +":r.chg<0?"▼ ":""}${r.chg}<br>${r.pct>0?"+":""}${r.pct}%`}</div><div>${rtSparkHTML(r,i<15)}</div></div>`;}).join("");
   return `<div class="rt-tab-head"><b>熱股排行</b><span style="flex:1"></span><span class="meta">${live?"盤中 "+esc(rtTabAt||""):"盤後 "+esc(String(SCREEN?.meta?.date||"").slice(5).replace("-","/"))}</span></div>
     <div class="rt-tab-cats">${cats}</div><div class="rt-hot-row" style="padding:4px 2px;color:#9a8f74;font-size:13.5px;font-weight:600"><div></div><div>公司</div><div style="text-align:right">股價</div><div style="text-align:right">${rtTabCat==="fiveMin"?"分數":rtTabCat==="volRatio"?"量比":"%"}</div><div style="text-align:right">即時走勢</div></div>${body||`<div class="empty">${rtTabCat==="fiveMin"?"累積中，盤中停留約5分鐘後顯示":"目前沒有符合的股票"}</div>`}${rtTabCat==="fiveMin"&&IS_PREVIEW&&!live?`<div class="meta">預覽示意：分數以當日漲跌推估，正式版盤中累積後為真實評分。</div>`:""}
-    <div class="meta">上市櫃1,988家；盤中停留此頁每10秒同步熱股、每2分鐘全掃、前100名顯示，離開即停止。右邊小線開頁自動補今日分時（全部100名），無成交股為平線。${rtTabCat==="newHigh"?"創新高以近60日高點計算。":""}</div>`;
+    <div class="meta">上市櫃1,988家；盤中停留此頁每10秒同步熱股、每2分鐘全掃、前100名顯示，離開即停止。右邊小線開頁自動補今日分時（全部100名），無成交股為平線。${rtTabCat==="newHigh"?"創新高以近260日高點計算、上市滿60日。":""}</div>`;
 }
 
 let rtJkData=null,rtJkSeries={},rtJkTimer=null,rtJkAt="";
@@ -2886,7 +2886,7 @@ function radarRows(st){
   const keyOf=d=>{
     if(radarPeriod==="month") return d.slice(0,7);
     if(radarPeriod==="quarter") return d.slice(0,4)+"-"+Math.floor((+d.slice(5,7)-1)/3);
-    const dt=new Date(d+"T00:00:00"); dt.setDate(dt.getDate()-((dt.getDay()+6)%7));
+    const dt=new Date(d+"T00:00:00Z"); dt.setDate(dt.getDate()-((dt.getDay()+6)%7));
     return dt.toISOString().slice(0,10);
   };
   const g=new Map();
@@ -3950,7 +3950,7 @@ function openRadarPage(code, fromWatch, period){
   const wasOpen = $("#radarPage").classList.contains("open");
   radarPageCode = code;
   if(!wasOpen) radarListScrollY = window.scrollY;
-  $("#radarPageTitle").innerHTML = `<span class="detail-brand"><span class="detail-brand-left"><span class="brand-icon-wrap"><img class="brand-icon" src="icons/icon-192.png?v=3" alt=""></span><span class="brand-text"><h1>股市DNA</h1><span class="brand-date"><b>${new Date().getMonth()+1}/${new Date().getDate()}</b><span>${["日","一","二","三","四","五","六"][new Date().getDay()]}</span></span></span></span><span class="detail-brand-right"><span class="data-status rt-status-box rt-compact-status"></span></span></span>`;
+  $("#radarPageTitle").innerHTML = `<span class="detail-brand"><span class="detail-brand-left"><span class="brand-icon-wrap"><img class="brand-icon" src="icons/icon-192.png?v=3" alt=""></span><span class="brand-text"><h1>股市DNA</h1><span class="brand-date"><b>${(()=>{const c=taipeiClock();return (+c.today.slice(5,7))+"/"+(+c.today.slice(8,10));})()}</b><span>${["日","一","二","三","四","五","六"][new Date().getDay()]}</span></span></span></span><span class="detail-brand-right"><span class="data-status rt-status-box rt-compact-status"></span></span></span>`;
   const watch = new Set(JSON.parse(localStorage.getItem("watchlist")||"[]"));
   const matches = (st.sig&&st.sig.length)?radarMatchDates(st):[];
   $("#radarPageBody").innerHTML = `
@@ -4162,7 +4162,7 @@ function marketPeRiverSVG(){
     const wk=new Map();
     mrows.forEach(r=>{
       if(!r.date||r.close==null) return;
-      const dt=new Date(r.date+"T00:00:00"); dt.setDate(dt.getDate()-((dt.getDay()+6)%7));
+      const dt=new Date(r.date+"T00:00:00Z"); dt.setDate(dt.getDate()-((dt.getDay()+6)%7));
       wk.set(dt.toISOString().slice(0,10),{d:r.date,close:r.close});
     });
     const t0=Date.parse(rows[0][0]+"-01T00:00:00Z"), t1=Date.parse(rows[rows.length-1][0]+"-28T00:00:00Z");
@@ -5921,7 +5921,7 @@ function peChartSVG(series, opts = {}){
     const wk=new Map();
     k.forEach((r,i)=>{
       const d=dates[dates.length-k.length+i]; if(!d) return;
-      const dt=new Date(d+"T00:00:00"); dt.setDate(dt.getDate()-((dt.getDay()+6)%7));
+      const dt=new Date(d+"T00:00:00Z"); dt.setDate(dt.getDate()-((dt.getDay()+6)%7));
       wk.set(dt.toISOString().slice(0,10),{d,close:r[3]});
     });
     const t0s=new Date(t0).toISOString().slice(0,10), t1s=new Date(t1).toISOString().slice(0,10);

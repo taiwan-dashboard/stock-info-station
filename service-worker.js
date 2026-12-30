@@ -1,6 +1,6 @@
 // 股市資訊站 Service Worker
 // 改版時把 VERSION 加一，舊快取會自動清掉。
-const VERSION = "v773";
+const VERSION = "v775";
 const CACHE = "stock-info-station-" + VERSION;
 const APP_SHELL = [
   "./",
@@ -58,7 +58,7 @@ self.addEventListener("fetch", (event) => {
         .catch(() => {
           const clean = new URL(event.request.url); clean.search = "";
           return caches.match(clean.toString())
-            .then((hit) => hit || (isPage ? caches.match("./index.html") : undefined));
+            .then((hit) => hit || (isPage ? caches.match("./index.html") : new Response("{}",{status:504,headers:{"Content-Type":"application/json"}})));
         })
     );
     return;
