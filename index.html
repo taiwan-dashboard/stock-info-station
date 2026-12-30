@@ -2062,7 +2062,7 @@ function rtParseHist(d,today,sess,nowMins,minPts){
     if(!tp||!(price>0))continue;
     let mins=tp.mins;
     if(sess[1]>1440){ /* 預覽688：跨午夜時段，凌晨屬前一日開盤那段，分鐘+1440 */
-      const _start=(nowMins!=null&&(nowMins<sess[0]||nowMins>1440))?_prevDate:today; /* 預覽698：收盤後凌晨段仍屬前一日開盤 */
+      const _start=_prevDate; /* 預覽698：收盤後凌晨段仍屬前一日開盤 */
       if(tp.date===_start&&mins>=sess[0]){}
       else if(_start===_prevDate&&tp.date===today&&mins<sess[1]-1440)mins+=1440;
       else continue;
