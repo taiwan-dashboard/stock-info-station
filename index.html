@@ -1367,8 +1367,9 @@ function taipeiClock(){
 }
 function realtimeWindow(){
   const {today, weekday, mins} = taipeiClock();
-  const baseDate = (SCREEN && SCREEN.meta && SCREEN.meta.date) || null; // GitHub JSON 交易日期
-  if(weekday>=1 && weekday<=5 && mins>=540 && mins<=815) return {mode:"intraday", today, baseDate, mins};
+  const baseDate = (SCREEN && SCREEN.meta && SCREEN.meta.date) || null;
+  const today2 = baseDate && baseDate>today ? baseDate : today; /* 預覽807 中-6 手機日期落後以伺服器資料日校正 */
+  if(weekday>=1 && weekday<=5 && mins>=540 && mins<=815) return {mode:"intraday", today:today2, baseDate, mins};
   if(weekday>=1 && weekday<=5 && mins>815 && mins<900)
     return {mode:(baseDate && baseDate>=today) ? "close" : "gap", today, baseDate, mins};
   return {mode:"close", today, baseDate, mins};
@@ -3993,7 +3994,7 @@ function openRadarPage(code, fromWatch, period){
       <button data-radar-zoom="out" style="${etfDivMode||etfHoldMode?"visibility:hidden":""}">－</button>
       <button data-radar-zoom="reset" style="${etfDivMode||etfHoldMode?"visibility:hidden":""}">重置</button>`}
     </div>
-    <div id="radarChartBox">${st.isEtf&&etfDivMode?etfHoldHTML(st).replace(/<\/div>\s*$/,"")+etfDivHTML(st).replace(/^<div[^>]*>/,""):radarPeriod==="intraday"?rtStockIntradayHTML(st):radarChartSVG(st)}</div>
+    <div id="radarChartBox">${st.isEtf&&etfDivMode?"<div class=\"etf-overview-box\">"+etfHoldHTML(st)+etfDivHTML(st)+"</div>":radarPeriod==="intraday"?rtStockIntradayHTML(st):radarChartSVG(st)}</div>
     ${st.isEtf||st.isForeignIdx||st.marketPage||radarPeriod==="intraday"?"":`<div class="meta">${radarPeriod==="week"?"大戶／散戶為集保結算所每週股權分散表（大戶400張以上、散戶50張以下），歷史每週累積。":radarPeriod==="month"?"月營收與內部人（董監）持股比率為公開資訊觀測站申報，歷史每月累積。":"主力買賣以三大法人買賣超呈現（券商分點主力需付費資料）；借券賣出餘額為證交所／櫃買中心官方日報。"}</div>
     <button class="radar-btn primary" data-radar-watch="${st.code}" style="width:100%;margin-top:12px;min-height:48px">
       看本益比河流圖＋合約負債</button>`}`;
@@ -4759,7 +4760,7 @@ function renderUSDetail(keepScroll,chartOnly){
     body=`<div class="ck-bar" style="padding:3px 0">${pd("day","日")}${pd("week","週")}${pd("month","月")}
       <span style="flex:1"></span>
       <button data-usdetail-zoom="in">＋</button><button data-usdetail-zoom="out">－</button><button data-usdetail-zoom="reset">重置</button></div>
-      <style>.ck-bar button{padding:4px 10px;font-size:13px;border-radius:7px}</style>
+      <style>#usChartWrap .ck-bar button{padding:4px 10px;font-size:13px;border-radius:7px}</style>
       <div id="usChartBox" style="background:#0d0b07;border:1px solid #c9a86a;border-radius:14px;padding:12px 8px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 4px 6px"><span style="border:1px solid #555;border-radius:10px;padding:6px 14px;font-weight:800">K線</span>
       <span style="font-size:16px"><span style="color:#4da3ff">MA5</span> <span style="color:#f5c518">MA10</span> <span style="color:#ff7ac8">MA20</span> <span style="color:#2ecc71">季線MA60</span></span>
@@ -4856,7 +4857,7 @@ function portfolioYield(picked){
 // reinvest=false：剝離殖利率得不含息成長率滾帳面市值，配息獨立累計不複利
 function calcSeries(rate, init, monthly, years, portYield, reinvest){
   init = init ?? calcInit; monthly = monthly ?? calcMonthly; years = years ?? calcYears;
-  const safeYield = Math.max(0, +portYield||0);
+  const safeYield = Math.min(Math.max(0, +portYield||0), Math.max(0, rate/100)); /* 預覽807 中-4 殖利率不超過含息年化，避免負成長 */
   const useReinvest = reinvest==null ? reinvestDividends : !!reinvest;
   const annualRate = rate/100; // 含息年化（小數）
   const growthAnnualRate = useReinvest ? annualRate
@@ -5357,7 +5358,7 @@ function comboCardsHTML(){
     const picked=c.items.map(([code,w])=>({code,w}));
     const hist=portfolioHist(picked);
     const rate=hist?hist.ann:null, vol=hist?hist.vol:null;
-    const fv=rate==null?null:calcSeries(rate,10000,1000,10,portfolioYield(picked),reinvestDividends).at(-1)[1];
+    const fv=rate==null?null:(()=>{const _s=calcSeries(rate,10000,1000,10,portfolioYield(picked),reinvestDividends);return _s[_s.length-1][1];})();
     const C=2*Math.PI*34, stockLen=C*c.stock/100;
     const donut=`<svg width="96" height="96" viewBox="0 0 96 96" style="flex:0 0 auto">
       <circle cx="48" cy="48" r="34" fill="none" stroke="#e63946" stroke-width="13"/>
@@ -6135,7 +6136,7 @@ function peRiverBodyHTML(code, rangeKey, rangeAttr){
   const last = series[series.length-1];
   const stW2 = SCREEN?.stocks.find(x=>x.code===code);
   const wkClose = stW2?.k?.length ? stW2.k[stW2.k.length-1][3] : null;
-  const wkDate = stW2?.k?.length ? (stW2.dates||SCREEN.meta.chartDays||[]).at(-1) : null;
+  const wkDate = stW2?.k?.length ? (()=>{const _d=stW2.dates||SCREEN.meta.chartDays||[];return _d[_d.length-1];})() : null;
   const peNow = last&&last.ttm>0 ? (wkClose ?? last.close) / last.ttm : null;
   return `
     <div class="pe-head">${peStarHTML(code)}<span class="name">${esc(name)}</span>
@@ -6365,12 +6366,14 @@ function bindWatchDrag(){
     e.preventDefault();
     let dy=e.clientY-startY;
     const tbody=dragRow.parentElement;
-    while(dy>rowH/2 && dragRow.nextElementSibling){
-      tbody.insertBefore(dragRow.nextElementSibling,dragRow); startY+=rowH; dy=e.clientY-startY;
+    while(dragRow.nextElementSibling && dy>(dragRow.nextElementSibling.offsetHeight||rowH)/2){
+      const h=dragRow.nextElementSibling.offsetHeight||rowH;
+      tbody.insertBefore(dragRow.nextElementSibling,dragRow); startY+=h; dy=e.clientY-startY;
     }
-    while(dy<-rowH/2 && dragRow.previousElementSibling){
-      tbody.insertBefore(dragRow,dragRow.previousElementSibling); startY-=rowH; dy=e.clientY-startY;
-    }
+    while(dragRow.previousElementSibling && dy<-(dragRow.previousElementSibling.offsetHeight||rowH)/2){
+      const h=dragRow.previousElementSibling.offsetHeight||rowH;
+      tbody.insertBefore(dragRow,dragRow.previousElementSibling); startY-=h; dy=e.clientY-startY;
+    } /* 預覽807 中-7 實際列高 */
     dragRow.style.transform=`translateY(${dy}px)`;
   },{passive:false});
   const end=()=>{
@@ -6388,6 +6391,7 @@ function bindWatchDrag(){
   };
   list.addEventListener("pointerup",end);
   list.addEventListener("pointercancel",end);
+  window.addEventListener("blur",end); document.addEventListener("visibilitychange",()=>{if(document.hidden)end();}); /* 預覽807 中-7 中斷保護 */
   list.addEventListener("contextmenu",e=>{ if(dragRow||timer) e.preventDefault(); });
   list.addEventListener("click",e=>{
     if(watchDragSuppressClick){ e.preventDefault(); e.stopPropagation(); }
