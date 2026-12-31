@@ -2061,8 +2061,8 @@ function rtParseHist(d,today,sess,nowMins,minPts){
     const tp=rtTaipeiParts(d.t[i]),price=Number(d.c?.[i]);
     if(!tp||!(price>0))continue;
     let mins=tp.mins;
-    if(sess[1]>1440){ /* 預覽688：跨午夜時段，凌晨屬前一日開盤那段，分鐘+1440 */
-      const _start=_prevDate; /* 預覽698：收盤後凌晨段仍屬前一日開盤 */
+    if(sess[1]>1440){ /* v847：跨午夜時段，開盤日在午夜前是今天、午夜後是昨天（nowMins>=1440），舊版一律當昨天把今晚整段濾掉 */
+      const _start=(nowMins??sess[1])>=1440?_prevDate:today;
       if(tp.date===_start&&mins>=sess[0]){}
       else if(_start===_prevDate&&tp.date===today&&mins<sess[1]-1440)mins+=1440;
       else continue;
@@ -2180,7 +2180,7 @@ async function rtFetchIndexHist(key){
     if(pts.length<2)throw new Error("分時不足");
     if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};}
     rtTabSeriesDate[key]=ptsDate;
-    if(pts.length>=(rtTabSeries[key]?.length||0))rtTabSeries[key]=(ptsDate===win.today||sess[1]>1440)?rtMergeSeries(pts,rtTabSeries[key],sess,_nowAdj):pts;
+    if(pts.length>=(rtTabSeries[key]?.length||0)||pts[0].mins<(rtTabSeries[key]?.[0]?.mins??Infinity))rtTabSeries[key]=(ptsDate===win.today||sess[1]>1440)?rtMergeSeries(pts,rtTabSeries[key],sess,_nowAdj):pts; /* v847：歷史補到更前面時也要換上，不被舊的缺段序列擋住 */
     _rtIdxHistAt[key]=Date.now();
     if(ptsDate===win.today)REALTIME_CONFIRMED_DATE=win.today; renderDataStatus(); updateIntradayTabDOM();
   }catch(e){ _rtIdxHistAt[key]=Date.now()-20000; /* 預覽710：分時失敗10秒重試，不退30日等5分鐘 */
