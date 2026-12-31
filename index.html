@@ -4461,24 +4461,48 @@ function glbChartSVG(inst, bars, mas){
 /* 預覽740 AS版：國際財經當天K。Worker /intl-quotes 回市場當地日期dateStr，
    前端1分鐘更新；日期較新新增K棒、同日原地更新、舊日期不覆蓋。 */
 let _intlRtData={},_intlTimer=null,_intlBusy=false;
-function intlSanitize(rows){ /* v848：資料列開高低為0或偏離收盤過大（原油/銅/黃金12/30開高低0）時以收盤代替，避免K線尾端掉到0；null保留（殖利率線） */
-  return rows.map(r=>{
+function intlJumpLimit(key){ /* v849：即時/尾端偏離前值合理範圍，超過視為來源異常不採用 */
+  if(key==="usVix"||key==="twVix") return 0.30;
+  if(key==="btc"||key==="us2y") return 0.15;
+  if(key==="oil") return 0.10;
+  if(["nikkei","kospi","sse","szse","hsi","dji","ixic","gspc","sox","rut"].includes(key)) return 0.08;
+  if(["nvda","aapl","msft","googl","amzn","meta","tsla","e0050","e0056","e00878","e00919","e00929","e006208","spy","qqq","voo","vti","soxx","smh"].includes(key)) return 0.15;
+  return 0.05; /* 銅/金/匯率等 */
+}
+function sanitizeJumpRows(rows,idx,limit){ /* v849：只查尾端10筆；偏離前值>limit先擱置，下一筆回到正常範圍就丟棄擱置筆（尾端異常），下一筆與擱置筆接近才視為真跳升一併接受 */
+  if(!rows||rows.length<3) return rows||[];
+  const cut=Math.max(0,rows.length-10), head=rows.slice(0,cut), tail=rows.slice(cut);
+  let lastVal=null;
+  for(let i=head.length-1;i>=0;i--){ if(head[i][idx]>0){ lastVal=head[i][idx]; break; } }
+  const out=head.slice(); let pending=null;
+  for(const r of tail){
+    const v=r[idx];
+    if(!(v>0)){ pending=null; out.push(r); continue; } /* null保留（殖利率線） */
+    if(lastVal==null||Math.abs(v/lastVal-1)<=limit){ pending=null; out.push(r); lastVal=v; }
+    else if(pending&&Math.abs(v/pending[idx]-1)<=limit){ out.push(pending,r); lastVal=v; pending=null; }
+    else pending=r;
+  }
+  return out; /* 尾端擱置筆=未確認異常，丟棄用最後正常值 */
+}
+function intlSanitize(rows,key){ /* v848：資料列開高低為0或偏離收盤過大（原油/銅/黃金12/30開高低0）時以收盤代替，避免K線尾端掉到0；null保留（殖利率線）。v849：尾端收盤異常跳動（銅12/31來源跳+11%）丟棄 */
+  const fixed=rows.map(r=>{
     if(!(r[4]>0)) return r;
     const fix=v=>(v==null||(v>0&&v>=r[4]*0.5&&v<=r[4]*2))?v:r[4];
     const o=fix(r[1]),h=fix(r[2]),l=fix(r[3]);
     return (o===r[1]&&h===r[2]&&l===r[3])?r:[r[0],o,h==null?h:Math.max(h,r[4]),l==null?l:Math.min(l,r[4]),r[4],r[5],...r.slice(6)];
   });
+  return sanitizeJumpRows(fixed,4,intlJumpLimit(key));
 }
 function intlRows(inst){
-  const rows=intlSanitize(inst.rows||[]); if(!rows.length) return rows;
+  const rows=intlSanitize(inst.rows||[],inst.key); if(!rows.length) return rows;
   let q=_intlRtData[inst.key];
   if(!q?.price){ const rt=rtTabIndexData(inst.key); if(rt?.close>0&&rt.date) q={price:rt.close,open:rt.open,high:rt.high,low:rt.low,vol:rt.vol,dateStr:rt.date}; }
   if(!q?.price||!q.dateStr) return rows;
   const last=rows[rows.length-1];
   if(q.dateStr<last[0]) return rows;
-  /* v848：即時價0或偏離前收盤過大（<0.5倍或>2倍）不補當天點 */
+  /* v849：即時價0或偏離前收盤超過合理範圍（銅/金5%、指數8%、油10%、BTC/個股15%、VIX30%）不補當天點，用最後正常值 */
   const prevClose=(q.dateStr>last[0]?last[4]:(rows[rows.length-2]?.[4]||last[4]));
-  if(!(q.price>0)||(prevClose>0&&(q.price<prevClose*0.5||q.price>prevClose*2))) return rows;
+  if(!(q.price>0)||(prevClose>0&&Math.abs(q.price/prevClose-1)>intlJumpLimit(inst.key))) return rows;
   const okOHL=v=>(v>0&&v>=q.price*0.5&&v<=q.price*2)?v:q.price;
   const bar=[q.dateStr,okOHL(q.open),Math.max(okOHL(q.high),q.price),Math.min(okOHL(q.low),q.price),q.price,q.vol||0];
   if(q.dateStr>last[0]) return [...rows,bar];
@@ -4633,21 +4657,32 @@ function mergeLeadRow(rows,row){ /* 預覽741：領先指標當天點 */
 }
 function leadTodayRows(key,rows){
   const q=_intlRtData||{};
-  if(key==="copperGold"&&q.copper?.price>0&&q.gold?.price>0&&q.copper.dateStr===q.gold.dateStr){
-    const v=Math.round(q.copper.price*1000/q.gold.price*1000)/1000, lv=rows?.[rows.length-1]?.[1];
-    if(!(lv>0)||(v>=lv*0.5&&v<=lv*2)) return mergeLeadRow(rows,[q.copper.dateStr,v,q.copper.price,q.gold.price]); /* v848 異常不補 */
-    return rows||[];
+  if(key==="copperGold"){
+    rows=sanitizeJumpRows(rows||[],1,0.05); /* v849：後端已寫入的尾端異常點（12/31銅6.1245、比值+11%）也丟棄 */
+    if(q.copper?.price>0&&q.gold?.price>0&&q.copper.dateStr===q.gold.dateStr){
+      const v=Math.round(q.copper.price*1000/q.gold.price*1000)/1000, lv=rows[rows.length-1]?.[1];
+      if(!(lv>0)||Math.abs(v/lv-1)<=0.05) return mergeLeadRow(rows,[q.copper.dateStr,v,q.copper.price,q.gold.price]); /* 偏離>5%不補 */
+    }
+    return rows;
   }
   if(key==="ewtDiv"&&q.ewt?.price&&q.ewt?.prevClose&&q.tsmAdr?.price&&q.tsmAdr?.prevClose&&q.ewt.dateStr===q.tsmAdr.dateStr){
     const ep=(q.ewt.price/q.ewt.prevClose-1)*100, tp=(q.tsmAdr.price/q.tsmAdr.prevClose-1)*100;
+    if(Math.abs(ep)>10||Math.abs(tp)>10) return rows||[]; /* v849：單邊漲跌>10%視為來源異常不補 */
     return mergeLeadRow(rows,[q.ewt.dateStr,Math.round((ep-tp)*100)/100,Math.round(ep*100)/100,Math.round(tp*100)/100]);
   }
-  if(key==="hygLqd"&&q.hyg?.price&&q.lqd?.price&&q.hyg.dateStr===q.lqd.dateStr)
-    return mergeLeadRow(rows,[q.hyg.dateStr,Math.round(q.hyg.price/q.lqd.price*10000)/10000,q.hyg.price,q.lqd.price]);
+  if(key==="hygLqd"){
+    rows=sanitizeJumpRows(rows||[],1,0.05); /* v849 同銅金比 */
+    if(q.hyg?.price&&q.lqd?.price&&q.hyg.dateStr===q.lqd.dateStr){
+      const v=Math.round(q.hyg.price/q.lqd.price*10000)/10000, lv=rows[rows.length-1]?.[1];
+      if(!(lv>0)||Math.abs(v/lv-1)<=0.05) return mergeLeadRow(rows,[q.hyg.dateStr,v,q.hyg.price,q.lqd.price]);
+    }
+    return rows;
+  }
   if(key==="yieldLines"&&rows?.length&&(q.y3m?.price||q.y10?.price||q.y30?.price)){
     const last=rows[rows.length-1];
     const date=[q.y3m?.dateStr,q.y10?.dateStr,q.y30?.dateStr].filter(Boolean).sort().pop();
-    if(date) return mergeLeadRow(rows,[date,last[1],q.y3m?.price??last[2],last[3],q.y10?.price??last[4],q.y30?.price??last[5]]);
+    const okY=(p,lv)=>(p>0&&(!(lv>0)||Math.abs(p/lv-1)<=0.15||Math.abs(p-lv)<=0.5))?p:lv; /* v849：殖利率異常用最後正常值 */
+    if(date) return mergeLeadRow(rows,[date,last[1],okY(q.y3m?.price,last[2]),last[3],okY(q.y10?.price,last[4]),okY(q.y30?.price,last[5])]);
   }
   return rows||[];
 }
