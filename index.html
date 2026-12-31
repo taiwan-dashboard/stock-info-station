@@ -2243,7 +2243,7 @@ function rtTabChartHTML(){
   }
   if(pts.length>=2&&rtTabSeriesDate[rtTabIndex]&&rtTabSeriesDate[rtTabIndex]!==win.today){
     
-    chartLabel=_inSess&&!["taiex","otc","tx"].includes(rtTabIndex)?"今日盤中（延遲）":"盤後 "+rtTabSeriesDate[rtTabIndex].slice(5).replace("-","/");}
+    chartLabel=_inSess&&rtTabSeriesDate[rtTabIndex]===win.today&&!["taiex","otc","tx"].includes(rtTabIndex)?"今日盤中（延遲）":"盤後 "+rtTabSeriesDate[rtTabIndex].slice(5).replace("-","/");} /* v839 休市顯示盤後日期 */
   else if(isIntl&&pts.length>=2&&!chartLabel)chartLabel=_inSess?"今日盤中":"盤後";
   const sess=rtSession(rtTabIndex);
   if(!(effPrev>0)&&pts.length)effPrev=pts[0].price; // 預覽665：報價未到先有分時也不壞圖
