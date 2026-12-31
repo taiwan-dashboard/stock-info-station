@@ -11,8 +11,11 @@
   台積電 60 個月僅 2024-03 差 3 元）。最新月收盤每天以官方批量行情覆蓋校正
   （--price-daily：上市 STOCK_DAY_ALL、上櫃 daily_close、興櫃 esb_latest_statistics）。
   興櫃官方無歷史月成交介面，Yahoo 為其月收盤來源，資料內標明來源。
-- 日K線（開高低收）：同上兩個介面的每日成交資訊，近 60 個月（5 年區間用；
-  前端月／季／年區間畫日K，5 年區間由日K聚合週K）。興櫃無公開介面不造假。
+- 日K線（daily）：只有早期 3 家（1101/2330/6488，停 2026-12-18）有，
+  之後新補公司刻意不抓（fetch_company daily=[]）。前端 index.html
+  本益比河流實際用 monthly 月收盤（peSeries/peForwardSeries），白線用
+  SCREEN 日K聚合週收盤、無則退回月收盤，全程不讀 company.daily，
+  故 daily 空/停舊不影響顯示；--daily-codes/--daily-refresh 僅保留備用。
 - 預估 EPS（機構共識平均）：Yahoo Finance quoteSummary earningsTrend
   （0y 今年／+1y 明年平均、低、高、機構家數），上市 .TW、上櫃／興櫃 .TWO。
   無覆蓋不寫入（前端白色「無預估」）；只有 1 家時前端標「單一機構」。
@@ -416,8 +419,8 @@ def save(data):
     data["meta"]["updated_at"] = datetime.now(TAIPEI).isoformat(timespec="seconds")
     data["meta"]["source"] = ("EPS：公開資訊觀測站綜合損益表基本每股盈餘；"
                               "月收盤與日K（開高低收）：上市證交所 STOCK_DAY／上櫃櫃買中心 tradingStock 每日成交資訊")
-    data["meta"]["daily_note"] = ("日K為近60個月每日開高低收 [[日期,開,高,低,收],...]；"
-                                  "前端月／季／年區間畫日K，5年區間由日K聚合週K並標明；無日K不顯示假K")
+    data["meta"]["daily_note"] = ("daily 僅早期3家有（停2026-12-18）、新補公司不抓；"
+                                  "前端河流用 monthly 月收盤＋SCREEN 週收盤，不讀 daily，空值不影響顯示")
     data["meta"]["daily_coverage"] = sorted(
         c for c, v in data["companies"].items() if v.get("daily"))
     cons = data.get("consensus") or {}
@@ -480,7 +483,7 @@ def fetch_company(code, info, years, interval, now):
     eps, eps_missing = fetch_eps(code, y - years - 1, end_year, end_season, interval, start_season=4)
     months = month_range(y, m, years * 12)
     daily, daily_missing = [], []
-    daily_error = "前端股價為月收盤曲線，新補公司不抓日K"
+    daily_error = "前端不使用 pe.json daily（河流用 monthly 月收盤＋SCREEN 週收盤），不抓日K（非錯誤）"
     monthly, mon_missing = fetch_yahoo_monthly(code, market, years * 12)
     monthly_source = "Yahoo Finance chart 月收盤（最新月每天以官方批量行情校正）"
     if len(eps) < 4 or not monthly:
@@ -570,28 +573,55 @@ def bulk_latest_prices():
     return out
 
 
+def _last_day_iso(v):
+    """monthly last_day 格式混雜（2026/12/30、民國 115/11/30、None）統一成 ISO。"""
+    if not v:
+        return None
+    parts = str(v).replace("-", "/").split("/")
+    if len(parts) != 3:
+        return None
+    y, m, d = (int(x) for x in parts)
+    if y < 1911:
+        y += 1911
+    return f"{y:04d}-{m:02d}-{d:02d}"
+
+
 def update_prices_daily(data, now):
-    """每天：批量最新收盤更新已覆蓋公司當月月收盤（同月覆蓋、跨月新增）。"""
+    """每天：批量最新收盤更新已覆蓋公司該月月收盤。
+
+    以來源日期的月份找對應 monthly 列（不限最後一列）：月底最後交易日
+    證交所 STOCK_DAY_ALL 晚間可能仍回前一交易日（實測 2026-12-31 22:30
+    上市仍 12/30、櫃買已 12/31，隔晨 06:10 才 12/31），隔晨補跑時來源
+    日期仍是上月最後交易日，須能回頭校正上月列；且來源日期比既有
+    last_day 舊時不覆蓋，避免月收盤倒退。"""
     prices = bulk_latest_prices()
-    updated = 0
+    updated = skipped_stale = 0
     for code, company in data["companies"].items():
         if code not in prices:
             continue
         iso, close = prices[code]
         label = iso[:7]
         monthly = company.setdefault("monthly", [])
-        if monthly and monthly[-1]["month"] == label:
-            monthly[-1] = {"month": label, "close": close,
-                           "last_day": iso.replace("-", "/")}
+        entry = next((x for x in monthly if x.get("month") == label), None)
+        if entry is not None:
+            prev = _last_day_iso(entry.get("last_day"))
+            if prev and iso < prev:
+                skipped_stale += 1
+                continue
+            entry.update({"month": label, "close": close,
+                          "last_day": iso.replace("-", "/")})
         elif not monthly or monthly[-1]["month"] < label:
             monthly.append({"month": label, "close": close,
                             "last_day": iso.replace("-", "/")})
             company["monthly"] = monthly[-60:]
         else:
+            # 來源月份比既有最後一列舊、且該月列不存在（已被 -60 截掉等），不補
+            skipped_stale += 1
             continue
         updated += 1
     save(data)
-    print(f"批量股價完成：更新 {updated}／已覆蓋 {len(data['companies'])} 家")
+    print(f"批量股價完成：更新 {updated}／已覆蓋 {len(data['companies'])} 家"
+          f"（來源較舊跳過 {skipped_stale}）")
     return updated
 
 

@@ -384,21 +384,29 @@ def _prices_on(day):
 
 
 def _nav_on(day):
-    """SITCA 境內基金每日淨值匯出，回傳 {證券代號: 淨值}（僅 ETF 類型 AH/AL）。"""
-    try:
-        rows = sitca_export("IN2106.aspx", "IN2221_01", {
-            "ctl00$ContentPlaceHolder1$txtQ_Date": f"{day:%Y%m%d}",
-            "ctl00$ContentPlaceHolder1$ddlQ_Comid": ""})
-    except Exception:
-        return {}
+    """SITCA 境內基金每日淨值匯出，回傳 {證券代號: 淨值}（僅 ETF 類型 AH/AL）。
+    匯出偶發 IncompleteRead/截斷：解析出 ETF 不足200檔視為失敗，
+    重試3次再放棄，避免部分列被當完整、缺的檔永遠補不回。"""
     out = {}
-    for r in rows:
-        if len(r) > 7 and (r[0] or "").startswith(("AH", "AL")) \
-                and re.fullmatch(r"[0-9A-Z]{4,6}", r[3] or ""):
-            v = _num(r[7])
-            if v:
-                out[r[3]] = v
-    return out
+    for i in range(3):
+        try:
+            rows = sitca_export("IN2106.aspx", "IN2221_01", {
+                "ctl00$ContentPlaceHolder1$txtQ_Date": f"{day:%Y%m%d}",
+                "ctl00$ContentPlaceHolder1$ddlQ_Comid": ""})
+        except Exception:
+            rows = []
+        out = {}
+        for r in rows:
+            if len(r) > 7 and (r[0] or "").startswith(("AH", "AL")) \
+                    and re.fullmatch(r"[0-9A-Z]{4,6}", r[3] or ""):
+                v = _num(r[7])
+                if v:
+                    out[r[3]] = v
+        if len(out) >= 200:
+            return out
+        if i < 2:
+            time.sleep(2 * (i + 1))
+    return out if len(out) >= 200 else {}
 
 
 def enrich_nav(rows, old):
@@ -411,8 +419,22 @@ def enrich_nav(rows, old):
     weekdays = [today - dt.timedelta(days=i) for i in range(100)
                 if (today - dt.timedelta(days=i)).weekday() < 5]
     # 日期只要有少數 ETF 有資料不算補齊；涵蓋率未達九成就要重抓，避免部分失敗後永遠卡舊日期
-    want = [d for d in weekdays
-            if sum(d.isoformat() in v for v in have.values()) < len(rows) * 0.9]
+    want = {d for d in weekdays
+            if sum(d.isoformat() in v for v in have.values()) < len(rows) * 0.9}
+    # 涵蓋率已達九成但個別 ETF 缺該日（冷門ETF無成交、收盤欄「---」被丟，
+    # 如00870B停在12/21）也要重抓，否則缺口永遠補不回；每批最多補最近25個缺口日，
+    # 補不回的日期（淨值未公布）只佔少數名額，其餘逐批往舊補。
+    gap_days = []
+    for d in weekdays:  # 新到舊
+        iso = d.isoformat()
+        if d in want:
+            continue
+        if any(have[r["code"]] and min(have[r["code"]]) <= iso
+               and iso not in have[r["code"]]
+               and (r.get("bars") or [[]])[-1][0] >= iso
+               for r in rows):
+            gap_days.append(d)
+    want = sorted(want | set(gap_days[:25]))
     # 先抓官方收盤確認交易日（無行情=假日，不抓淨值避免拿到前一日值）
     prices = {}
     if want:
@@ -423,14 +445,26 @@ def enrich_nav(rows, old):
     trading = sorted(prices)
     navs = {}
     if trading:
-        with ThreadPoolExecutor(max_workers=6) as ex:
+        # SITCA 匯出併發太高易截斷，淨值抓取降為3路（價格抓取維持6路）
+        with ThreadPoolExecutor(max_workers=3) as ex:
             for d, nv in zip(trading, ex.map(_nav_on, trading)):
                 if nv:
                     navs[d] = nv
     codes = {r["code"] for r in rows}
+    # 無成交日官方收盤欄為「---」（櫃買）/「--」（上市），_prices_on 撈不到，
+    # 有淨值也會被交集丟掉（00870B 多日零成交、navHist 因此停在最後成交日）。
+    # 這種日子股價退回該檔 bars 當日收盤（Yahoo 無成交日沿用前收盤，與K線一致），
+    # bars 也沒有該日才退回 navHist 最近一筆股價；有官方收盤時仍以官方為準。
+    bar_close = {r["code"]: {b[0]: b[4] for b in r.get("bars") or []} for r in rows}
     for d in trading:
-        for code in codes & set(prices[d]) & set(navs.get(d, {})):
-            have[code][d.isoformat()] = [d.isoformat(), prices[d][code], navs[d][code]]
+        iso = d.isoformat()
+        for code in codes & set(navs.get(d, {})):
+            px = prices[d].get(code) or bar_close[code].get(iso)
+            if px is None and have[code]:
+                past = [k for k in have[code] if k < iso]
+                px = have[code][max(past)][1] if past else None
+            if px:
+                have[code][iso] = [iso, px, navs[d][code]]
     for r in rows:
         hist = [have[r["code"]][k] for k in sorted(have[r["code"]])][-70:]
         if hist:
