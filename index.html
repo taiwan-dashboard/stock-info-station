@@ -2195,7 +2195,7 @@ function rtSaveSeries(){
   if(Date.now()-rtSaveAt<10000)return;rtSaveAt=Date.now();
   try{
     const series={},prevs={},dates={};let any=false;
-    for(const k in rtTabSeries){const a=rtTabSeries[k]||[];if(a.length>=2){series[k]=a.slice(-400);any=true;prevs[k]=rtTabIndexData(k)?.prev??null;dates[k]=rtTabSeriesDate[k]||realtimeWindow().today;}}
+    for(const k in rtTabSeries){const a=rtTabSeries[k]||[];if(a.length>=2){series[k]=a.slice(-1500);any=true;prevs[k]=rtTabIndexData(k)?.prev??null;dates[k]=rtTabSeriesDate[k]||realtimeWindow().today;}} /* v852：台指夜盤841分、美期1381分，快取只存400點會截掉15:00-22:30 */
     if(!any)return;
     localStorage.setItem("stockDnaRtSeries",JSON.stringify({date:realtimeWindow().today,series,prevs,dates}));
     rtSavedCache=undefined;
@@ -2237,7 +2237,8 @@ function rtTabChartHTML(){
   const isIntl=RT_INTL_KEYS.includes(rtTabIndex);const _inSess=(()=>{const m=rtNowMinsF(),s=rtSession(rtTabIndex);return m>=s[0]&&m<=Math.min(s[1],1439);})();
   if((pts.length<2||rtNowMinsF()<rtSession(rtTabIndex)[0])&&(win.mode!=="intraday"||isIntl)){
     const saved=rtSavedSeries(rtTabIndex);
-    if(saved&&saved.pts.length>=10){pts=saved.pts;effPrev=saved.prev||pts[0].price;chartLabel=saved.date===win.today?(isIntl?(_inSess?"今日盤中":"盤後"):""):"盤後 "+String(saved.date||"").slice(5).replace("-","/");} /* 預覽689 */
+    const _savedBetter=saved&&saved.pts.length>=10&&(pts.length<2||saved.pts[0].mins<pts[0].mins-1||(saved.pts[saved.pts.length-1].mins-saved.pts[0].mins)>(pts[pts.length-1].mins-pts[0].mins)+1); /* v852：清晨盤後舊快取（只剩22:30後）不得覆蓋新抓整段15:00-05:00 */
+    if(_savedBetter){pts=saved.pts;effPrev=saved.prev||pts[0].price;chartLabel=saved.date===win.today?(isIntl?(_inSess?"今日盤中":"盤後"):""):"盤後 "+String(saved.date||"").slice(5).replace("-","/");} /* 預覽689 */
     else if(!isIntl&&!["taiex","otc","tx"].includes(rtTabIndex) /* 預覽731：台指期今日走勢 */){const c30=rtClose30(rtTabIndex);if(c30){pts=c30.pts;effPrev=c30.prev;is30=true;chartLabel="近30日收盤";}} /* 預覽710：加權櫃買等盤後走勢不退30日 */
     // 國際8檔不退近30日：等今日分時補齊（fetchRtJk/rtFetchIndexHist每10秒同步觸發）
     if(pts.length>=2&&effPrev>0)pct=Math.round((pts[pts.length-1].price/effPrev-1)*10000)/100;
