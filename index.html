@@ -2258,7 +2258,7 @@ function rtTabChartHTML(){
       cum+=800+700*Math.abs(Math.sin(i*1.7));
       return{mins:Math.round(sess[0]+(endM-sess[0])*t),price:+price.toFixed(2),avg:+(basePrev+(price-basePrev)*.55).toFixed(2),vol:Math.round(cum)};});}
   let volText=""; /* 預覽650：量增隱藏 */
-  if(rtTabIndex==="taiex"){{let amt=d.vol>0?(d.vol>20000?d.vol/1000:d.vol):0;if(!amt&&pts.length){const _cv=Math.max(...pts.map(p=>p.cumVol||p.vol||0));if(_cv>20000)amt=_cv/1000;}if(amt>0){const m=rtNowMinsF(),prog=Math.min(1,Math.max(.05,(m-540)/270));const est=Math.round(amt/prog);const _mr=(MARKET?.rows||[]).filter(x=>x.amountYi>0),_ml=_mr[_mr.length-1],_mp=_mr[_mr.length-2],_yAmt=_ml?(_ml.date===win.today?_mp?.amountYi:_ml.amountYi):0;if(_yAmt>0){const _vp=Math.round((est/_yAmt-1)*1000)/10;volText=`<span class="meta" style="color:${_vp>=0?"#ff5a5f":"#2ecc71"};align-self:flex-end;line-height:1;transform:translateY(9px)">預估量${_vp>=0?"增":"縮"} ${_vp>=0?"+":""}${_vp}%</span>`;}}}} // 預覽811
+  if(rtTabIndex==="taiex"){{let amt=d.vol>0?d.vol:0;while(amt>20000)amt/=1000;if(!amt&&pts.length){const _cv=Math.max(...pts.map(p=>p.cumVol||p.vol||0));if(_cv>20000)amt=_cv/1000;}if(amt>0){const m=rtNowMinsF(),prog=Math.min(1,Math.max(.05,(m-540)/270));const est=Math.round(amt/prog);const _mr=(MARKET?.rows||[]).filter(x=>x.amountYi>0),_ml=_mr[_mr.length-1],_mp=_mr[_mr.length-2],_yAmt=_ml?(_ml.date===win.today?_mp?.amountYi:_ml.amountYi):0;if(_yAmt>0){const _vp=Math.round((est/_yAmt-1)*1000)/10;volText=`<span class="meta" style="color:${_vp>=0?"#ff5a5f":"#2ecc71"};align-self:flex-end;line-height:1;transform:translateY(9px)">預估量${_vp>=0?"增":"縮"} ${_vp>=0?"+":""}${_vp}%</span>`;}}}} // 預覽811
   const head=`<div class="rt-tab-head" style="margin-bottom:2px;align-items:flex-end"><b style="font-size:15px;line-height:1">${d.name}</b>${chartLabel?`<span class="meta">${chartLabel}</span>`:""}${volText}<span style="flex:1"></span><button type="button" data-rt-kpage style="background:#17130d;border:1px solid #c9a86a;color:#e8d5a8;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:800">K線</button></div>`;
   if(d.close==null&&pts.length<2&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無${esc(d.name)}資料<br><span class="meta">更新後顯示延遲報價，不補假資料。</span></div>`;
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">尚無今日盤中走勢<br><span class="meta">盤中打開此分頁後，每10秒同步畫線；不補假資料。</span></div>`;
@@ -3805,12 +3805,12 @@ async function rtSjPoll(){
     const today=clk.today;let touched=false;
     for(const code in data){const q=data[code];if(!q||!(q.price>0))continue;
       if(code.startsWith("IDX_")){const k={IDX_TAIEX:"taiex",IDX_OTC:"otc",IDX_TX:"tx"}[code];if(!k)continue;
-        const old=rtTabIndexQuotes[k]||{};rtTabIndexQuotes={...rtTabIndexQuotes,[k]:{...old,close:q.price,prev_close:q.prev_close||old.prev_close,open:q.open||old.open,high:q.high||old.high,low:q.low||old.low,volume:old.volume,date:today,time:q.time||old.time,source:"sinopac"}};touched=true;continue;}
+        const old=rtTabIndexQuotes[k]||{};rtTabIndexQuotes={...rtTabIndexQuotes,[k]:{...old,close:q.price,prev_close:q.prev_close||old.prev_close,open:q.open||old.open,high:q.high||old.high,low:q.low||old.low,volume:(old.volume>1e7?null:old.volume),date:today,time:q.time||old.time,source:"sinopac"}};touched=true;continue;}
       const old=REALTIME[code]||{},prev=q.prev_close||old.prev_close;
       REALTIME[code]={...old,close:q.price,prev_close:prev,change:prev?Number((q.price-prev).toFixed(2)):old.change,
         open:q.open||old.open,high:Math.max(q.high||0,old.high||0,q.price)||null,low:Math.min(q.low||1e18,old.low||1e18,q.price),
         volume:q.total_volume?Math.round(q.total_volume*1000):old.volume,last_volume:q.last_volume??old.last_volume,date:today,time:q.time||old.time,source:"sinopac"};
-      if(rtTabQuotes[code])rtTabQuotes[code]={...rtTabQuotes[code],...REALTIME[code]};
+      if(rtTabQuotes[code])rtTabQuotes[code]={...rtTabQuotes[code],...REALTIME[code],_at:Date.now()};
       if(q.bids?.length||q.asks?.length)RT_BOOK[code]={bids:q.bids||[],asks:q.asks||[],last_volume:q.last_volume??null,date:today,at:Date.now(),time:q.time||null};
       if(typeof radarPageCode!=="undefined"&&radarPageCode===code&&q.last_volume>0)rtPvEstAdd(code,today,q.price,q.last_volume,"sj_"+q.time+"_"+q.total_volume);
       touched=true;}
