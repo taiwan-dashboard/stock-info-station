@@ -2091,6 +2091,49 @@ function rtMergeSeries(hist,cur,sess,nowMins){
   const tail=c.filter(x=>x.mins>lastHist).map(x=>({...x,vol:Math.max(x.vol||0,lastVol),cumVol:Math.max(x.cumVol||0,lastVol)})); // 即時只接歷史之後，不覆寫整段
   return rtForwardFill([...h,...tail],sess,nowMins);
 }
+
+/* v838 免費來源：上海/深圳/恆生改騰訊即時分時（CORS放行實測），日經/韓股改東方財富JSONP分時，
+   失敗才退回鉅亨/Yahoo延遲來源；美期維持新浪。Naver實測403不用。 */
+const RT_TENCENT={sse:"sh000001",szse:"sz399001",hsi:"hkHSI"};
+const RT_EASTMONEY={nikkei:"100.N225",kospi:"100.KS11"};
+async function rtTencentHist(key,sess,nowAdj){
+  const code=RT_TENCENT[key]; if(!code)return null;
+  const r=await fetch("https://proxy.finance.qq.com/ifzqgtimg/appstock/app/minute/query?code="+code,{cache:"no-store"});
+  if(!r.ok)return null;
+  const j=await r.json(),node=j?.data?.[code],rows=node?.data?.data||[],ds0=String(node?.data?.date||"");
+  if(rows.length<2||ds0.length!==8)return null;
+  const ds=ds0.slice(0,4)+"-"+ds0.slice(4,6)+"-"+ds0.slice(6,8),today=realtimeWindow().today;
+  const pts=[];let prevCum=0;
+  for(const row of rows){const a=String(row).split(/\s+/),mins=Number(a[0].slice(0,2))*60+Number(a[0].slice(2,4)),price=Number(a[1]),cum=Number(a[2])||0;
+    if(!(price>0)||mins<sess[0]||mins>sess[1])continue;
+    pts.push({mins,price,avg:price,vol:cum,cumVol:cum,volInc:Math.max(0,cum-prevCum)});prevCum=Math.max(prevCum,cum);}
+  if(pts.length<2)return null;
+  const qt=node?.qt?.[code]||[],close=Number(qt[3]),prev=Number(qt[4]);
+  if(close>0&&ds===today){rtJkData=rtJkData||{};rtJkData[key]={...rtJkData[key],close,prev_close:prev>0?prev:rtJkData[key]?.prev_close,date:ds,time:String(qt[30]||"").slice(-8,-3)||String(qt[30]||"").slice(8,12),source:"tencent"};}
+  return{pts:rtForwardFill(pts,sess,ds===today?nowAdj:sess[1]),ptsDate:ds};
+}
+function rtEastmoneyHist(key,sess,nowAdj){
+  const secid=RT_EASTMONEY[key]; if(!secid)return Promise.resolve(null);
+  return new Promise(resolve=>{
+    const cb="__em838_"+key+"_"+Date.now(),sc=document.createElement("script");
+    const done=v=>{try{delete window[cb];}catch(e){window[cb]=undefined;}sc.remove();resolve(v);};
+    const to=setTimeout(()=>done(null),8000);
+    window[cb]=j=>{clearTimeout(to);try{
+      const d=j?.data,trends=d?.trends||[];if(trends.length<2)return done(null);
+      const ds=String(trends[0]).slice(0,10),today=realtimeWindow().today,pts=[];let prevCum=0;
+      for(const row of trends){const a=String(row).split(","),mins=Number(a[0].slice(11,13))*60+Number(a[0].slice(14,16)),price=Number(a[2]),cum=Number(a[5])||0;
+        if(!(price>0)||mins<sess[0]||mins>sess[1])continue;
+        pts.push({mins,price,avg:Number(a[7])>0?Number(a[7]):price,vol:cum,cumVol:cum,volInc:Math.max(0,cum-prevCum)});prevCum=Math.max(prevCum,cum);}
+      if(pts.length<2)return done(null);
+      const last=pts[pts.length-1],prev=Number(d.preClose);
+      if(ds===today){rtJkData=rtJkData||{};rtJkData[key]={...rtJkData[key],close:last.price,prev_close:prev>0?prev:rtJkData[key]?.prev_close,date:ds,time:String(Math.floor(last.mins/60)).padStart(2,"0")+":"+String(last.mins%60).padStart(2,"0"),source:"eastmoney"};}
+      done({pts:rtForwardFill(pts,sess,ds===today?nowAdj:sess[1]),ptsDate:ds});
+    }catch(e){done(null);}};
+    sc.onerror=()=>{clearTimeout(to);done(null);};
+    sc.src="https://push2his.eastmoney.com/api/qt/stock/trends2/get?cb="+cb+"&secid="+encodeURIComponent(secid)+"&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58&ndays=1&iscr=0&iscca=0&_="+Date.now();
+    document.head.appendChild(sc);
+  });
+}
 const RT_IDX_HIST={taiex:"TWS:TSE01:INDEX",otc:"TWS:OTC01:INDEX",tx:"TWF:TXF:FUTURES",nikkei:"GI:NKY:INDEX",kospi:"GI:KOSPI:INDEX",sse:"GI:SSEC:INDEX",szse:"GI:SZI:INDEX",hsi:"GI:HSI:INDEX"}; // 預覽664：上海/深圳鉅亨分時實測通
 const _rtIdxHistAt={},_rtIdxHistLoading={},rtTabSeriesDate={}; /* 預覽689：各指數走勢是哪一天的 */
 async function rtFetchIndexHist(key){
@@ -2108,7 +2151,9 @@ async function rtFetchIndexHist(key){
     /* 預覽689：盤後到下次開盤前顯示最後一盤當日走勢（加權/櫃買/日經/韓股/上海/深圳/恆生），往前找7天 */
     const _fallback=["taiex","otc","nikkei","kospi","sse","szse","hsi"].includes(key);
     let pts=[],ptsDate=win.today;
-    for(let off=0;off<=(_fallback?6:0);off++){
+    const _free=RT_TENCENT[key]?await rtTencentHist(key,sess,_nowAdj).catch(()=>null):RT_EASTMONEY[key]?await rtEastmoneyHist(key,sess,_nowAdj):null; /* v838 */
+    if(_free?.pts?.length>=2){pts=_free.pts;ptsDate=_free.ptsDate;}
+    for(let off=0;pts.length<2&&off<=(_fallback?6:0);off++){
       const d0=new Date(win.today+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-off);
       const ds=d0.toISOString().slice(0,10);
       pts=rtParseHist(_data,ds,sess,off?sess[1]:_nowAdj,10);
@@ -2447,7 +2492,7 @@ async function fetchRtJk(){
   const workerP=(async()=>{try{const j=await rtWorkerJSON("jk=1");if(j?.jk&&Object.keys(j.jk).length){
     rtJkData=rtJkData||{};
     for(const k in j.jk){ // 預覽665：鉅亨直連較新，不被Worker Yahoo舊報價覆蓋；series照樣補歷史
-      if(!(rtJkData[k]?.source==="cnyes-direct"&&rtJkData[k]?.date===today))rtJkData[k]=j.jk[k];
+      if(!(["cnyes-direct","tencent","eastmoney"].includes(rtJkData[k]?.source)&&rtJkData[k]?.date===today))rtJkData[k]=j.jk[k]; /* v838 */
       rtMergeYahooSeries(k,j.jk[k]?.series);}
     rtJkAt=j.jk.kospi?.time?.slice(0,5)||rtJkAt;
     rtTabPushSeries();
