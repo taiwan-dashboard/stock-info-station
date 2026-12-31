@@ -4461,14 +4461,26 @@ function glbChartSVG(inst, bars, mas){
 /* 預覽740 AS版：國際財經當天K。Worker /intl-quotes 回市場當地日期dateStr，
    前端1分鐘更新；日期較新新增K棒、同日原地更新、舊日期不覆蓋。 */
 let _intlRtData={},_intlTimer=null,_intlBusy=false;
+function intlSanitize(rows){ /* v848：資料列開高低為0或偏離收盤過大（原油/銅/黃金12/30開高低0）時以收盤代替，避免K線尾端掉到0；null保留（殖利率線） */
+  return rows.map(r=>{
+    if(!(r[4]>0)) return r;
+    const fix=v=>(v==null||(v>0&&v>=r[4]*0.5&&v<=r[4]*2))?v:r[4];
+    const o=fix(r[1]),h=fix(r[2]),l=fix(r[3]);
+    return (o===r[1]&&h===r[2]&&l===r[3])?r:[r[0],o,h==null?h:Math.max(h,r[4]),l==null?l:Math.min(l,r[4]),r[4],r[5],...r.slice(6)];
+  });
+}
 function intlRows(inst){
-  const rows=inst.rows||[]; if(!rows.length) return rows;
+  const rows=intlSanitize(inst.rows||[]); if(!rows.length) return rows;
   let q=_intlRtData[inst.key];
   if(!q?.price){ const rt=rtTabIndexData(inst.key); if(rt?.close>0&&rt.date) q={price:rt.close,open:rt.open,high:rt.high,low:rt.low,vol:rt.vol,dateStr:rt.date}; }
   if(!q?.price||!q.dateStr) return rows;
   const last=rows[rows.length-1];
   if(q.dateStr<last[0]) return rows;
-  const bar=[q.dateStr,q.open||q.price,Math.max(q.high||q.price,q.price),Math.min(q.low||q.price,q.price),q.price,q.vol||0];
+  /* v848：即時價0或偏離前收盤過大（<0.5倍或>2倍）不補當天點 */
+  const prevClose=(q.dateStr>last[0]?last[4]:(rows[rows.length-2]?.[4]||last[4]));
+  if(!(q.price>0)||(prevClose>0&&(q.price<prevClose*0.5||q.price>prevClose*2))) return rows;
+  const okOHL=v=>(v>0&&v>=q.price*0.5&&v<=q.price*2)?v:q.price;
+  const bar=[q.dateStr,okOHL(q.open),Math.max(okOHL(q.high),q.price),Math.min(okOHL(q.low),q.price),q.price,q.vol||0];
   if(q.dateStr>last[0]) return [...rows,bar];
   return [...rows.slice(0,-1),[last[0],last[1]||bar[1],Math.max(last[2]||bar[2],bar[2]),Math.min(last[3]||bar[3],bar[3]),q.price,q.vol||last[5]||0]];
 }
@@ -4621,8 +4633,11 @@ function mergeLeadRow(rows,row){ /* 預覽741：領先指標當天點 */
 }
 function leadTodayRows(key,rows){
   const q=_intlRtData||{};
-  if(key==="copperGold"&&q.copper?.price&&q.gold?.price&&q.copper.dateStr===q.gold.dateStr)
-    return mergeLeadRow(rows,[q.copper.dateStr,Math.round(q.copper.price*1000/q.gold.price*1000)/1000,q.copper.price,q.gold.price]);
+  if(key==="copperGold"&&q.copper?.price>0&&q.gold?.price>0&&q.copper.dateStr===q.gold.dateStr){
+    const v=Math.round(q.copper.price*1000/q.gold.price*1000)/1000, lv=rows?.[rows.length-1]?.[1];
+    if(!(lv>0)||(v>=lv*0.5&&v<=lv*2)) return mergeLeadRow(rows,[q.copper.dateStr,v,q.copper.price,q.gold.price]); /* v848 異常不補 */
+    return rows||[];
+  }
   if(key==="ewtDiv"&&q.ewt?.price&&q.ewt?.prevClose&&q.tsmAdr?.price&&q.tsmAdr?.prevClose&&q.ewt.dateStr===q.tsmAdr.dateStr){
     const ep=(q.ewt.price/q.ewt.prevClose-1)*100, tp=(q.tsmAdr.price/q.tsmAdr.prevClose-1)*100;
     return mergeLeadRow(rows,[q.ewt.dateStr,Math.round((ep-tp)*100)/100,Math.round(ep*100)/100,Math.round(tp*100)/100]);
