@@ -2061,10 +2061,11 @@ function rtParseHist(d,today,sess,nowMins,minPts){
     const tp=rtTaipeiParts(d.t[i]),price=Number(d.c?.[i]);
     if(!tp||!(price>0))continue;
     let mins=tp.mins;
-    if(sess[1]>1440){ /* v847：跨午夜時段，開盤日在午夜前是今天、午夜後是昨天（nowMins>=1440），舊版一律當昨天把今晚整段濾掉 */
-      const _start=(nowMins??sess[1])>=1440?_prevDate:today;
+    if(sess[1]>1440){ /* v847：跨午夜時段，開盤日在午夜前是今天、午夜後是昨天；v851：清晨收盤後（nowMins<開盤，如台指5:07）仍屬昨晚那盤，先+1440再判斷，否則整段被濾掉 */
+      const _effNow=(nowMins??sess[1])<sess[0]?(nowMins??sess[1])+1440:(nowMins??sess[1]);
+      const _start=_effNow>=1440?_prevDate:today;
       if(tp.date===_start&&mins>=sess[0]){}
-      else if(_start===_prevDate&&tp.date===today&&mins<sess[1]-1440)mins+=1440;
+      else if(_start===_prevDate&&tp.date===today&&mins<=sess[1]-1440)mins+=1440;
       else continue;
     }else if(tp.date!==today)continue;
     if(mins<sess[0]||mins>sess[1])continue;
@@ -2141,7 +2142,7 @@ async function rtFetchIndexHist(key){
   const win=realtimeWindow(); /* 預覽669：盤後也補今日分時 */
   if(Date.now()-(_rtIdxHistAt[key]||0)<30000)return; // 預覽662：歷史30秒校正，即時點10秒接續
   _rtIdxHistLoading[key]=true;
-  const sess=rtSession(key),_nowAdj=(()=>{const m=rtNowMinsF();return sess[1]>1440&&m<sess[1]-1440?m+1440:m;})();
+  const sess=rtSession(key),_nowAdj=(()=>{const m=rtNowMinsF();return sess[1]>1440&&m<sess[0]?m+1440:m;})(); /* v851：跨午夜盤清晨收盤後（如台指5:00-8:45）仍接昨晚時段，不只收到收盤時刻為止 */
   try{
     const now=Math.floor(Date.now()/1000),ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
     let _data=null;
@@ -2162,7 +2163,7 @@ async function rtFetchIndexHist(key){
     const _em={nq:"NQ",ym:"YM",es:"ES"}[key];
     if(_em){try{const er=await fetch(REALTIME_WORKER_URL+"/em?secid="+_em,{cache:"no-store",headers:rtAuthHeaders()});
       const txt=await er.text();const tr=JSON.parse(txt.slice(txt.indexOf("(")+1,txt.lastIndexOf(")")))?.minLine_1d||[];const rows=[];
-      for(const a of tr){const _d=a.length>6?a[9]:a[5];if(!_d)continue;const mins=Number(_d.slice(11,13))*60+Number(_d.slice(14,16));let m=mins;if(sess[1]>1440&&mins<sess[1]-1440)m+=1440;
+      for(const a of tr){const _d=a.length>6?a[9]:a[5];if(!_d)continue;const mins=Number(_d.slice(11,13))*60+Number(_d.slice(14,16));let m=mins;if(sess[1]>1440&&mins<=sess[1]-1440)m+=1440;
         const _pr=a.length>6?Number(a[5]):Number(a[1]);if(m<sess[0]||m>sess[1]||!(_pr>0))continue;rows.push({mins:m,price:_pr,avg:(a.length>6?Number(a[8]):Number(a[4]))||_pr,vol:0,volInc:0});}
       const _todayRows=rows.filter(r=>r.mins<=_nowAdj);if(_todayRows.length>=2){pts=rtForwardFill(_todayRows,sess,_nowAdj);ptsDate=win.today;}
     }catch(e){}}
@@ -2172,7 +2173,7 @@ async function rtFetchIndexHist(key){
       const res=(await yr.json())?.chart?.result?.[0];
       if(res?.timestamp){const cl=res.indicators?.quote?.[0]?.close||[],vo=res.indicators?.quote?.[0]?.volume||[],byDate={};
         res.timestamp.forEach((t,i)=>{if(!(cl[i]>0))return;const tp=rtTaipeiParts(t*1000);
-          let _m=tp.mins,_d=tp.date;if(sess[1]>1440&&_m<sess[1]-1440){_m+=1440;const _x=new Date(tp.date+"T12:00:00Z");_x.setUTCDate(_x.getUTCDate()-1);_d=_x.toISOString().slice(0,10);}
+          let _m=tp.mins,_d=tp.date;if(sess[1]>1440&&_m<=sess[1]-1440){_m+=1440;const _x=new Date(tp.date+"T12:00:00Z");_x.setUTCDate(_x.getUTCDate()-1);_d=_x.toISOString().slice(0,10);}
           if(_m<sess[0]||_m>sess[1])return;(byDate[_d]=byDate[_d]||[]).push({mins:_m,price:cl[i],avg:cl[i],vol:0,volInc:vo[i]||0});});
         for(const ds of Object.keys(byDate).sort().reverse()){
           if(byDate[ds].length>=10&&pts.length<10){pts=rtForwardFill(byDate[ds],sess,ds===win.today?_nowAdj:sess[1]);ptsDate=ds;break;}}}
@@ -2455,13 +2456,13 @@ function rtMergeYahooSeries(key,series){
   if(!Array.isArray(series)||series.length<2)return;
   const win=realtimeWindow(),sess=rtSession(key),rows=[];
   const _prevDate=(()=>{const d0=new Date(win.today+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-1);return d0.toISOString().slice(0,10);})();
-  const _nowM=rtNowMinsF(),_start=sess[1]>1440&&_nowM<sess[1]-1440?_prevDate:win.today; /* 預覽688 */
+  const _nowM=rtNowMinsF(),_start=sess[1]>1440&&_nowM<sess[0]?_prevDate:win.today; /* 預覽688；v851清晨收盤後仍屬昨晚那盤 */
   for(const x of series){const tp=rtTaipeiParts(x?.[0]),price=Number(x?.[1]);
     if(!tp||!(price>0))continue;
     let mins=tp.mins;
     if(sess[1]>1440){
       if(tp.date===_start&&mins>=sess[0]){}
-      else if(_start===_prevDate&&tp.date===win.today&&mins<sess[1]-1440)mins+=1440;
+      else if(_start===_prevDate&&tp.date===win.today&&mins<=sess[1]-1440)mins+=1440;
       else continue;
     }else if(tp.date!==win.today)continue;
     if(mins<sess[0]||mins>sess[1])continue;
