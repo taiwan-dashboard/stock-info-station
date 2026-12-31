@@ -104,7 +104,7 @@ async function handleSj(request,env,path){
     const code=(new URL(request.url).searchParams.get("code")||"").toUpperCase();
     const row=await env.SJ_DB.prepare("SELECT payload,updated_at FROM sj_store WHERE id=1").first();
     const data=row?JSON.parse(row.payload):{};
-    return json({quote:data[code]||null,age:row?Date.now()-row.updated_at:null},200,CORS);
+    return json(code?{quote:data[code]||null,age:row?Date.now()-row.updated_at:null}:{quotes:data,age:row?Date.now()-row.updated_at:null},200,CORS); /* v841 */
   }
   return json({error:"method not allowed"},405,CORS);
 }
