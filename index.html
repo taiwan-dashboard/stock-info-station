@@ -3815,6 +3815,7 @@ async function rtSjPoll(){
       if(typeof radarPageCode!=="undefined"&&radarPageCode===code&&q.last_volume>0)rtPvEstAdd(code,today,q.price,q.last_volume,"sj_"+q.time+"_"+q.total_volume);
       touched=true;}
     if(!touched)return;
+    REALTIME_AT=taipeiClock().now.toLocaleTimeString("zh-TW",{hour12:false});try{renderDataStatus();}catch(e){} /* v842 上方時間跟永豐同步 */
     rtRefreshVisible();
     if(currentTab==="intraday"&&Date.now()-_sjDomAt>2000){_sjDomAt=Date.now();try{rtTabPushSeries();updateIntradayTabDOM();}catch(e){}}
   }catch(e){}finally{_sjBusy=false;}
