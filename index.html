@@ -3780,6 +3780,28 @@ function rtQueueSparkHist(code,prio){ /* 預覽684：看得到的先抓 */
     Promise.resolve(rtFetchIntraday(c,today)).finally(()=>{_rtSparkActive--;pump();});} };
   pump();
 }
+
+/* v840 永豐逐筆/五檔：個股即頁開著時每2秒向Worker要電腦推送的最新五檔，電腦沒開自動退回原來源 */
+let _sjBusy=false;
+async function rtSjPoll(){
+  if(_sjBusy||IS_PREVIEW)return;
+  const code=(typeof radarPageCode!=="undefined")?radarPageCode:null;
+  if(!code||(typeof radarPeriod!=="undefined"&&radarPeriod!=="intraday"))return;
+  const clk=taipeiClock();if(clk.mins<535||clk.mins>815)return;
+  _sjBusy=true;
+  try{
+    await fetch(REALTIME_WORKER_URL+"/sj-want",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",...rtAuthHeaders()},body:JSON.stringify({codes:[code]})});
+    const r=await fetch(REALTIME_WORKER_URL+"/sj?code="+encodeURIComponent(code),{cache:"no-store",headers:rtAuthHeaders()});
+    if(!r.ok)return;const j=await r.json(),q=j.quote;
+    if(!q||j.age==null||j.age>15000)return;
+    const today=clk.today;
+    if(q.bids?.length||q.asks?.length)RT_BOOK[code]={bids:q.bids||[],asks:q.asks||[],last_volume:q.last_volume??null,date:today,at:Date.now(),time:q.time||null};
+    if(q.price>0){REALTIME[code]={...REALTIME[code],close:q.price,last_volume:q.last_volume??REALTIME[code]?.last_volume,date:today,time:q.time||REALTIME[code]?.time};
+      if(q.last_volume>0)rtPvEstAdd(code,today,q.price,q.last_volume,"sj_"+q.time+"_"+q.total_volume);}
+    rtRerenderIntradayBox(code);
+  }catch(e){}finally{_sjBusy=false;}
+}
+setInterval(rtSjPoll,2000);
 function rtRerenderIntradayBox(code){ /* 預覽682：分時/五檔補抓回來就重畫個股即時頁，盤後也一樣 */
   try{const box=document.getElementById("radarChartBox");
     if(box&&typeof radarPageCode!=="undefined"&&radarPageCode===code&&radarPeriod==="intraday"){
