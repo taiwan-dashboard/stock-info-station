@@ -1,0 +1,57 @@
+name: 籌碼歷史分批回補
+
+# 把個股副圖歷史（法人總/外資/投信、融資、借券、當沖）補到跟 K 線
+# chartDays 一樣長（現況 K 線 741 天、外資/投信/融資僅約 38 天、
+# 當沖約 94 天、法人總/借券約 268 天）。
+# 官方來源（TWSE/TPEX）實測可回溯到 chartDays 起點以前，逐日全市場
+# 一次抓齊；fetch_screen.py --backfill-chip 由新到舊分批補、只填空值
+# 不覆蓋既有值、進度存 data/chip_backfill_state.json 可中斷續跑。
+# 待抓約 734 天 ÷ 90 天/批 ÷ 3 批/天 ≈ 3 天補完；補齊後每批只處理
+# 新交易日（當天融資/借券/當沖晚公布的缺口也會在這裡補上），
+# 全部完成時只印「已補齊」、無變更不 commit，可長期保留排程。
+
+on:
+  workflow_dispatch:        # 手動觸發：Actions 分頁選本 workflow 按 Run workflow
+  schedule:
+    - cron: "10 17,20,23 * * *"   # 台北01:10/04:10/07:10每日三次（避開盤後13:42/16:30更新）
+
+permissions:
+  contents: write           # 允許把補齊後的 data/screen.json.gz commit 回 repo
+
+# 與飆股雷達每天更新（screen.yml）共用同一組：兩邊都寫 screen.json.gz，
+# 序列化避免同時改同一檔互相覆蓋（screen.yml 的 group 為
+# update-${{ github.workflow }}，其 workflow 名稱即「飆股雷達每天更新」）
+concurrency:
+  group: update-飆股雷達每天更新
+  cancel-in-progress: false
+
+jobs:
+  chip-backfill:
+    runs-on: ubuntu-latest
+    # 90 天 × 每日最多 8 個請求、間隔 0.8 秒，估計約 15~25 分鐘；給 75 分鐘緩衝
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      # 部分日期失敗時腳本回傳非零，但已補入的進度仍要提交，下一批續補
+      - run: python3 fetch_screen.py --backfill-chip 90
+        continue-on-error: true
+      - name: gzip screen
+        if: always()
+        run: '[ -f data/screen.json ] && gzip -9 -f data/screen.json || true'
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/screen.json.gz
+          [ -f data/chip_backfill_state.json ] && git add data/chip_backfill_state.json
+          if git diff --cached --quiet; then
+            echo "資料無變更（可能已全部補完），不 commit"
+          else
+            git commit -m "籌碼歷史分批回補 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
+            for i in 1 2 3; do git rebase --abort 2>/dev/null || true; git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep $((i*5 + RANDOM % 7)); done
+          fi

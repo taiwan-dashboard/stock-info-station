@@ -1,0 +1,68 @@
+name: ETF籌碼副圖回補
+
+# fetch_etf_chip.py 把三大法人/借券/融資/當沖（官方每日表，含ETF代號）
+# 填進 data/etf.json 每檔 chip（只填空、不覆蓋）。窗為最近750個交易日
+# （使用者2027-01-01選定，對齊bars全部750日，etf.json約增13.8MB）。
+# 每日8個請求、實測約11秒/日：夜間一批75日約14分鐘，750日約10批（約10天）補完，
+# 平日17:45另補5日可再快一點；
+# 補齊後17:45班只補當日新交易日，夜間班無待補即直接結束。
+# state（data/etf_chip_state.json）記已完成日期，中斷/失敗下一批續補。
+
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: "本批補幾個交易日"
+        default: "75"
+  schedule:
+    - cron: "45 9 * * 1-5"    # 台北17:45盤後補當日（法人表公布後）
+    - cron: "10 18 * * *"     # 台北02:10夜間分批回補歷史
+
+permissions:
+  contents: write
+
+# 與 etf.yml 共用同一組（其 group 為 update-${{ github.workflow }}，
+# workflow 名稱即「ETF精選每天更新」），避免兩邊同時寫 data/etf.json 互相覆蓋。
+# 若 etf.yml 改名，這裡要跟著改。
+concurrency:
+  group: update-ETF精選每天更新
+  cancel-in-progress: false
+
+jobs:
+  etf-chip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 取出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安裝 requests
+        run: pip install requests
+
+      - name: 分批回補 ETF chip（17:45補5日、夜間/手動補75日）
+        env:
+          INPUT_BATCH: ${{ inputs.batch }}
+        run: |
+          if [ "${{ github.event.schedule }}" = "45 9 * * 1-5" ]; then BATCH=5;
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then BATCH="$INPUT_BATCH";
+          else BATCH=75; fi
+          python3 fetch_etf_chip.py --batch "$BATCH"
+
+      - name: 有變更才 commit data/etf.json 與回補進度
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/etf.json
+          [ -f data/etf_chip_state.json ] && git add data/etf_chip_state.json
+          if git diff --cached --quiet; then
+            echo "資料無變更（可能已全部補完），不 commit"
+          else
+            git commit -m "ETF籌碼副圖回補 ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
+            for i in 1 2 3; do git rebase --abort 2>/dev/null || true; git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep $((i*5 + RANDOM % 7)); done
+          fi
