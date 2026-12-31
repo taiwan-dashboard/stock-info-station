@@ -56,9 +56,10 @@ def parse_retail(text):
             except ValueError:
                 pass
     total = lvl.get(17) or lvl.get(16)
-    if not total:
+    if not total or total <= 0:
         return None
-    return round(sum(v for k, v in lvl.items() if k <= 8) / total * 100, 2)
+    pct = round(sum(v for k, v in lvl.items() if k <= 8) / total * 100, 2)
+    return pct if 0 <= pct <= 100 else None  # 異常值不寫入
 
 
 def fetch_one(task):

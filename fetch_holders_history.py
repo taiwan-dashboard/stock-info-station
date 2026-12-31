@@ -20,6 +20,19 @@ extras 既有大戶% 完全一致，2022-12-30 查無，官方約保留 3 年）
 既有只有 1 期的列會以 TDCC 值覆寫校正（實測該列大戶% 為分級 13-15
 口徑，與上市櫃 12-15 不一致，如 1260 2026-12-18 原 73.44、校正 76.93）。
 
+異常值修復（2027-01-01 新增）：extras 既有 h 有 491 列散戶%為負的
+天文數字（323 家、2025-12-26~2026-02，舊解析誤抓合計列所致），
+列存在且非空故原本永遠不會重抓；本腳本把 0~100 外的值視為待修，
+繞過 done checkpoint 逐列向 TDCC 重查覆寫，parse 也加範圍守衛防再犯。
+
+漏週回補（2027-01-01 新增）：fetch_extras 每週只 append 集保開放資料的
+最新一週，某週漏跑/晚公布時，h 已有 155 期的上市櫃不在本腳本原本
+h < 52 期的目標內，該週會永久缺（實例 2026-12-24：上市櫃停 12/18、
+興櫃已到 12/24）。故目標公司另含「近 5 個目標週中、已有 >=100 家
+具備該週（代表該週已公布且多數已入庫）但自己缺列/缺值」者，且只補
+那些漏週、不掃舊週散戶空值。最新一週若還沒人入庫（count < 100，
+等 fetch_extras append）不觸發，避免每週逐檔重抓全市場。
+
 分批/續跑：checkpoint 存 data/holders_history_state.json（done 為
 "code:date"，含查無資料者如未上市期間），可中斷續跑。
 任務排序新週優先：先讓每家都有近幾週可畫，再往舊補。
@@ -71,10 +84,12 @@ def parse_holders(text):
             except ValueError:
                 pass
     total = lvl.get(17) or lvl.get(16)  # 17=合計（16=差異數調整）；無差異數時 16=合計
-    if not total:
+    if not total or total <= 0:
         return None
     big = round(sum(v for k, v in lvl.items() if 12 <= k <= 15) / total * 100, 2)
     retail = round(sum(v for k, v in lvl.items() if k <= 8) / total * 100, 2)
+    if not (0 <= big <= 100 and 0 <= retail <= 100):
+        return None  # 合計列誤抓差異數調整等異常值不寫入
     return big, retail
 
 
@@ -152,27 +167,65 @@ def main():
     target_dates.sort()
     print(f"目標週 {len(target_dates)} 週：{target_dates[0]}..{target_dates[-1]}", flush=True)
 
+    # 漏週：近 5 個目標週中已有 >=100 家具備、但個別公司缺列/缺值者。
+    # 最新週 count<100 代表 fetch_extras 尚未 append，不算漏週。
+    gap_dates = [d for d in target_dates[-5:] if date_counts.get(d, 0) >= 100]
+    def missing_gap(code):
+        rows = {row[0]: row for row in extras.get(code, {}).get("h", [])}
+        return [d for d in gap_dates
+                if d not in rows or len(rows[d]) < 3
+                or rows[d][1] is None or rows[d][2] is None]
+    gap_codes = {c for c in extras if missing_gap(c)}
+    print(f"漏週檢查 {gap_dates}：缺漏公司 {len(gap_codes)} 家", flush=True)
+    def bad_dates(code):
+        rows = {row[0]: row for row in extras.get(code, {}).get("h", [])}
+        out = []
+        for d in target_dates:
+            row = rows.get(d)
+            if row and any(len(row) > i and row[i] is not None
+                           and not (0 <= row[i] <= 100) for i in (1, 2)):
+                out.append(d)
+        return out
+    bad_map = {c: bad_dates(c) for c in extras}
+    bad_map = {c: v for c, v in bad_map.items() if v}
+    print(f"異常值修復：{len(bad_map)} 家共 "
+          f"{sum(len(v) for v in bad_map.values())} 列", flush=True)
+
     if args.codes:
         codes = args.codes.split(",")
     else:
         stocks = json.loads((ROOT / "data/stocks.json").read_text())["stocks"]
         codes = [s["code"] for s in stocks
-                 if len(extras.get(s["code"], {}).get("h", [])) < args.min_weeks]
-    print(f"目標公司 {len(codes)} 家（h < {args.min_weeks} 期）", flush=True)
+                 if len(extras.get(s["code"], {}).get("h", [])) < args.min_weeks
+                 or s["code"] in gap_codes or s["code"] in bad_map]
+        # extras 有但 stocks.json 沒有者（ETF 等）漏週/異常也要補
+        codes += sorted(c for c in set(gap_codes) | set(bad_map)
+                        if c not in set(codes))
+    print(f"目標公司 {len(codes)} 家（h < {args.min_weeks} 期或漏週）", flush=True)
 
     tasks = []
     for code in codes:
         h = extras.get(code, {}).get("h", [])
         rows = {row[0]: row for row in h}
-        for date in target_dates:
-            if f"{code}:{date}" in done:
+        # h 已足夠者只補漏週，不掃全部舊週（舊週散戶空值由
+        # fetch_retail_history 負責，避免任務量爆炸排擠漏週）
+        dates_for = target_dates if (args.codes or len(h) < args.min_weeks) \
+            else sorted(set(missing_gap(code)) | set(bad_map.get(code, [])))
+        for date in dates_for:
+            is_bad = date in bad_map.get(code, [])
+            # 漏週/異常列繞過 done：曾在公布前查無而被標 done 者也要重查
+            # （漏週只看近5週，重查量有界）
+            if f"{code}:{date}" in done and not is_bad and date not in gap_dates:
                 continue
             row = rows.get(date)
-            # 缺列、或大戶/散戶任一為空、或原本只有1期（口徑校正）才抓
+            # 缺列、或大戶/散戶任一為空/異常、或原本只有1期（口徑校正）才抓
             if row is None or len(h) <= 1 or len(row) < 3 \
-                    or row[1] is None or row[2] is None:
+                    or row[1] is None or row[2] is None or is_bad:
                 tasks.append((code, date))
-    tasks.sort(key=lambda t: (t[1], t[0]), reverse=True)  # 新週優先
+    # 漏週優先（已被新週取代、fetch_extras 補不回），其次新週優先：
+    # 否則 h<52 的舊回補佇列（逾10萬任務）會把漏週排到數週後。
+    tasks.sort(key=lambda t: (t[1] in gap_dates or t[1] in bad_map.get(t[0], []),
+                              t[1], t[0]), reverse=True)
     if args.limit:
         tasks = tasks[:args.limit]
     print(f"待抓 {len(tasks)} 個任務（公司x週）", flush=True)

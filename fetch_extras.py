@@ -2,6 +2,12 @@
 """飆股雷達附加資料：集保大戶/散戶持股（週）、月營收、內部人持股比率（月）。
 來源：集保結算所開放資料、證交所/櫃買中心 OpenAPI（公開資訊觀測站申報）。
 歷史以累積方式保存於 data/extras.json（每次執行 append 新一期，不覆蓋舊期）。
+注意：集保開放資料只給最新一週，錯過該週就 append 不到（2026-12-24 那週
+上市櫃即因此缺一週、興櫃靠 fetch_holders_history 逐週補上）。故 extras
+workflow 除週五晚間外另加週六、週一補跑；已錯過的舊週由
+fetch_holders_history.py 的漏週回補（gap）逐檔向 TDCC 查詢補回。
+三個來源互相解耦：任一來源失敗只跳過該來源、其餘照常寫入，
+最後以 exit 1 讓 workflow 顯示失敗（commit 步驟 if: always() 仍會提交）。
 大戶=持股400張以上（分級12-15，12級為400,001-600,000股）佔集保庫存比例；散戶=50張以下（分級1-8）。"""
 import csv, io, json, pathlib, re
 import requests
@@ -81,7 +87,22 @@ def main():
     data = json.loads(path.read_text()) if path.exists() else {}
     issued_path = ROOT / "data/issued_shares.json"
     issued = json.loads(issued_path.read_text()) if issued_path.exists() else {}
-    h, r, ins = holders(), revenue(), insider(capital, issued)
+    # 三來源解耦：舊版任一來源拋錯就整批不寫（大戶週資料會跟著月營收/
+    # 內部人一起消失且該週再也補不回），改為各自 try、成功者照常合併。
+    failed = []
+    def _try(name, fn):
+        try:
+            return fn()
+        except Exception as e:  # noqa: BLE001 單一來源失敗不擋其他來源
+            failed.append(name)
+            print(f"{name} 抓取失敗，跳過該來源（其餘照常寫入）：{e}", flush=True)
+            return {}
+    h = _try("holders", holders)
+    r = _try("revenue", revenue)
+    ins = _try("insider", lambda: insider(capital, issued))
+    if h:
+        dates = sorted({e["date"] for e in h.values()})
+        print("holders 資料日期", dates, flush=True)
     for code, e in h.items():
         arr = data.setdefault(code, {}).setdefault("h", [])
         arr[:] = [x for x in arr if x[0] != e["date"]]  # 同期去重（新值覆蓋）
@@ -100,6 +121,8 @@ def main():
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     print("holders", len(h), "revenue", len(r), "insider", len(ins), "bytes", path.stat().st_size)
     print("2330", data.get("2330"), "6108", data.get("6108"))
+    if failed:
+        raise SystemExit(f"部分來源失敗：{failed}（成功來源已寫入）")
 
 if __name__ == "__main__":
     main()
