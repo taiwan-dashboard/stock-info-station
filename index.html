@@ -2703,9 +2703,9 @@ function rtTabPushSeries(){
     const avg=last?(dv>0&&dv<=(last.cumVol||0)?(_la*(last.cumVol||0)+d.close*dv)/((last.cumVol||0)+dv):_la):d.close; /* 預覽686：量異常不拉均價到現價 */
     arr.push({mins:mF,price:d.close,vol,avg,cumVol:(last?.cumVol||0)+dv,n:(last?.n||0)+1});}
   const lastSnap=rtTabSnapshots[rtTabSnapshots.length-1];
-  if(Object.keys(rtTabQuotes).length&&(!lastSnap||Date.now()-lastSnap.t>=9000)){
+  if(Object.keys(rtTabQuotes).length&&(!lastSnap||Date.now()-lastSnap.t>=2000)){
     const prices={},vols={},ts={};for(const code in rtTabQuotes){const q=rtTabQuotes[code];if(q?.date===win.today&&q.close>0){prices[code]=q.close;vols[code]=q.volume?Math.round(q.volume/1000):0;ts[code]=q._at||Date.now();}} /* 預覽809 中-3 每檔自己的報價時間 */
-    if(Object.keys(prices).length){rtTabSnapshots.push({t:Date.now(),prices,vols,ts});rtTabSnapshots=rtTabSnapshots.filter(sn=>Date.now()-sn.t<=130*60000);}
+    if(Object.keys(prices).length){rtTabSnapshots.push({t:Date.now(),prices,vols,ts});rtTabSnapshots=rtTabSnapshots.filter(sn=>{const _a=Date.now()-sn.t;return _a<=130*60000&&(_a<15*60000||sn.t%10000<2000);});}
   }
   for(const code in rtTabQuotes){const q=rtTabQuotes[code];if(q?.date===win.today)rtPushStock(code,q.close,q.open);}
   rtSaveSeries();
