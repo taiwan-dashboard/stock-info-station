@@ -1583,7 +1583,7 @@ function rtRefreshVisible(){
       return;
     }
   }
-  if(currentTab==="watch"){
+  if(currentTab==="watch"||currentTab==="radar"){
     let touched = false;
     document.querySelectorAll("[data-rt-price]").forEach(el=>{
       const code = el.dataset.rtPrice, q = REALTIME[code]; if(!q) return;
@@ -3781,27 +3781,45 @@ function rtQueueSparkHist(code,prio){ /* 預覽684：看得到的先抓 */
   pump();
 }
 
-/* v840 永豐逐筆/五檔：個股即頁開著時每2秒向Worker要電腦推送的最新五檔，電腦沒開自動退回原來源 */
-let _sjBusy=false;
+/* v841 永豐全換：看得到的台股(自選/雷達/熱股/個股頁)+加權/櫃買/台指期每1秒讀電腦推送，電腦沒開退回原來源 */
+let _sjBusy=false,_sjWantKey="",_sjWantAt=0,_sjDomAt=0;
+function rtSjCodes(){
+  const set=new Set();
+  try{JSON.parse(localStorage.getItem("watchlist")||"[]").forEach(c=>set.add(String(c).toUpperCase()));}catch(e){}
+  document.querySelectorAll("[data-rt-price],[data-radar-code],[data-rt-tab-stock]").forEach(el=>{const c=el.dataset.rtPrice||el.dataset.radarCode||el.dataset.rtTabStock;if(c)set.add(String(c).toUpperCase());});
+  if(typeof radarPageCode!=="undefined"&&radarPageCode&&/^[A-Z0-9]{4,6}$/.test(radarPageCode))set.add(radarPageCode);
+  return [...set].filter(c=>/^[A-Z0-9]{4,6}$/.test(c)).slice(0,180);
+}
 async function rtSjPoll(){
-  if(_sjBusy||IS_PREVIEW)return;
-  const code=(typeof radarPageCode!=="undefined")?radarPageCode:null;
-  if(!code||(typeof radarPeriod!=="undefined"&&radarPeriod!=="intraday"))return;
+  if(_sjBusy||IS_PREVIEW||document.hidden)return;
   const clk=taipeiClock();if(clk.mins<535||clk.mins>815)return;
+  const codes=rtSjCodes();if(!codes.length)return;
   _sjBusy=true;
   try{
-    await fetch(REALTIME_WORKER_URL+"/sj-want",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",...rtAuthHeaders()},body:JSON.stringify({codes:[code]})});
-    const r=await fetch(REALTIME_WORKER_URL+"/sj?code="+encodeURIComponent(code),{cache:"no-store",headers:rtAuthHeaders()});
-    if(!r.ok)return;const j=await r.json(),q=j.quote;
-    if(!q||j.age==null||j.age>15000)return;
-    const today=clk.today;
-    if(q.bids?.length||q.asks?.length)RT_BOOK[code]={bids:q.bids||[],asks:q.asks||[],last_volume:q.last_volume??null,date:today,at:Date.now(),time:q.time||null};
-    if(q.price>0){REALTIME[code]={...REALTIME[code],close:q.price,last_volume:q.last_volume??REALTIME[code]?.last_volume,date:today,time:q.time||REALTIME[code]?.time};
-      if(q.last_volume>0)rtPvEstAdd(code,today,q.price,q.last_volume,"sj_"+q.time+"_"+q.total_volume);}
-    rtRerenderIntradayBox(code);
+    const key=codes.join(",");
+    if(key!==_sjWantKey||Date.now()-_sjWantAt>30000){_sjWantKey=key;_sjWantAt=Date.now();
+      await fetch(REALTIME_WORKER_URL+"/sj-want",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",...rtAuthHeaders()},body:JSON.stringify({codes})});}
+    const r=await fetch(REALTIME_WORKER_URL+"/sj",{cache:"no-store",headers:rtAuthHeaders()});
+    if(!r.ok)return;const j=await r.json(),data=j.quotes||(j.quote?{[codes[0]]:j.quote}:null);
+    if(!data||j.age==null||j.age>15000)return;
+    const today=clk.today;let touched=false;
+    for(const code in data){const q=data[code];if(!q||!(q.price>0))continue;
+      if(code.startsWith("IDX_")){const k={IDX_TAIEX:"taiex",IDX_OTC:"otc",IDX_TX:"tx"}[code];if(!k)continue;
+        const old=rtTabIndexQuotes[k]||{};rtTabIndexQuotes={...rtTabIndexQuotes,[k]:{...old,close:q.price,prev_close:q.prev_close||old.prev_close,open:q.open||old.open,high:q.high||old.high,low:q.low||old.low,volume:q.total_volume||old.volume,date:today,time:q.time||old.time,source:"sinopac"}};touched=true;continue;}
+      const old=REALTIME[code]||{},prev=q.prev_close||old.prev_close;
+      REALTIME[code]={...old,close:q.price,prev_close:prev,change:prev?Number((q.price-prev).toFixed(2)):old.change,
+        open:q.open||old.open,high:Math.max(q.high||0,old.high||0,q.price)||null,low:Math.min(q.low||1e18,old.low||1e18,q.price),
+        volume:q.total_volume?Math.round(q.total_volume*1000):old.volume,last_volume:q.last_volume??old.last_volume,date:today,time:q.time||old.time,source:"sinopac"};
+      if(rtTabQuotes[code])rtTabQuotes[code]={...rtTabQuotes[code],...REALTIME[code]};
+      if(q.bids?.length||q.asks?.length)RT_BOOK[code]={bids:q.bids||[],asks:q.asks||[],last_volume:q.last_volume??null,date:today,at:Date.now(),time:q.time||null};
+      if(typeof radarPageCode!=="undefined"&&radarPageCode===code&&q.last_volume>0)rtPvEstAdd(code,today,q.price,q.last_volume,"sj_"+q.time+"_"+q.total_volume);
+      touched=true;}
+    if(!touched)return;
+    rtRefreshVisible();
+    if(currentTab==="intraday"&&Date.now()-_sjDomAt>2000){_sjDomAt=Date.now();try{rtTabPushSeries();updateIntradayTabDOM();}catch(e){}}
   }catch(e){}finally{_sjBusy=false;}
 }
-setInterval(rtSjPoll,2000);
+setInterval(rtSjPoll,1000);
 function rtRerenderIntradayBox(code){ /* 預覽682：分時/五檔補抓回來就重畫個股即時頁，盤後也一樣 */
   try{const box=document.getElementById("radarChartBox");
     if(box&&typeof radarPageCode!=="undefined"&&radarPageCode===code&&radarPeriod==="intraday"){
@@ -4150,7 +4168,7 @@ function renderRadar(){
       const info=DATA?.stocks.find(x=>x.code===st.code);
       return `<tr class="row" data-radar-code="${st.code}">
       <td>${companyCellHTML(st.name,"",`${esc(st.code)}・${esc(st.market)}${info?.industry?`<br><span style="color:#c9a86a">${esc(info.industry)}</span>`:""}`,st.code)}</td>
-      <td class="rt-hot-price ${cls(st.chgPct)}"><span class="${limitCls(st.chgPct,st.market,st.close,st.close-st.chg).trim()}">${fmt(st.close)}</span></td>
+      <td class="rt-hot-price ${cls(st.chgPct)}"><span data-rt-price="${esc(st.code)}" class="${limitCls(st.chgPct,st.market,st.close,st.close-st.chg).trim()}">${fmt(st.close)}</span></td>
       <td class="rt-hot-chg ${cls(st.chgPct)}">${st.chg==null?"":(st.chg>0?"▲ +":st.chg<0?"▼ ":"")+st.chg}<br>${fmtPct(st.chgPct)}</td>
       <td><span class="spark" data-spark="${esc(st.code)}" data-radar="1" data-market="${esc(st.market)}" style="display:block;width:100%;height:56px"></span></td></tr>`;
     }).join("") + `</tbody></table>`;
