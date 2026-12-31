@@ -3134,7 +3134,7 @@ function radarChartSVG(st){
           return {h:230,label:"選擇權最大未平倉",optOI:op||null,
             val:()=>op?`<span style="color:#ff5a5f">壓力 買權 ${op.callStrike.toLocaleString()}（${op.callOI.toLocaleString()}口）</span>　<span style="color:#2ecc71">支撐 賣權 ${op.putStrike.toLocaleString()}（${op.putOI.toLocaleString()}口）</span>　${op.month}（${op.date.slice(5).replace("-","/")}）`:"尚無資料"}; })()]; }
   }
-  if(st.marketPage&&(watchIndex==="otc"||watchIndex==="tx"))
+  if(st.marketPage&&watchIndex==="otc") /* v850：濾除只套櫃買，台指期恢復全部副圖（597誤刪） */
     panels=panels.filter(pn=>["K線","成交量","成交金額","KD","MACD"].includes(pn.label));
   if(st.market==="興櫃"){
     panels=panels.filter(pn=>!["主力買賣","借券賣出餘額"].includes(pn.label)
