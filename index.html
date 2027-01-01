@@ -2742,16 +2742,22 @@ async function rtIndexQuotes(){
   try{const d=await rtWorkerJSON("index=1");indices=d.indices||{};}catch(e){}
   try{const direct=await rtCnyesDirect(["TWF:TXF:FUTURES"],today); /* 預覽742：台指期日夜盤卡片直連鉅亨，不停前一日 */
     if(direct.TXF?.date===today)indices.tx=direct.TXF;}catch(e){}
-  /* v860 金額三層：永豐(sj poll覆蓋,amountSource=sinopac) → MIS(無金額欄位跳過) → 鉅亨800001最後備案。
-     鉅亨每輪都抓金額備案；價格仍以Worker今日價優先，只補amountYi不覆蓋價格 */
-  try{const direct=await rtCnyesDirect(["TWS:TSE01:INDEX","TWS:OTC01:INDEX"],today);
-    for(const [k,code] of [["taiex","TSE01"],["otc","OTC01"]]){const c=direct[code];if(c?.date!==today)continue;
-      if(indices[k]?.date===today){if(!(indices[k].amountYi>0)&&c.amountYi>0){indices[k].amountYi=c.amountYi;indices[k].amountSource="cnyes";}}
-      else indices[k]=c;}}catch(e){}
+  /* v861 金額三層：永豐(sj poll覆蓋,amountSource=sinopac) → MIS(無金額欄位跳過) → 鉅亨金額經Worker(/cnyes-amount,快取10秒)最後備案。
+     手機不再直連鉅亨抓金額；Worker失敗/無金額就不補，預估量增不顯示，不退回直連、不湊假數字。只補amountYi不覆蓋價格 */
+  let _amts={};
+  try{const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
+    try{const r=await fetch(REALTIME_WORKER_URL+"/cnyes-amount?t="+Date.now(),{cache:"no-store",signal:ctrl.signal,headers:rtAuthHeaders()});
+      if(r.status===403)rtRelock();
+      if(r.ok)_amts=(await r.json())?.amounts||{};}finally{clearTimeout(to);}}catch(e){}
+  const _applyAmt=()=>{for(const k of["taiex","otc"]){const a=_amts[k];
+    if(a?.date===today&&a.amountYi>0&&indices[k]?.date===today&&!(indices[k].amountYi>0)){
+      indices[k].amountYi=a.amountYi;indices[k].amountSource="cnyes-worker";}}};
+  _applyAmt();
   if(!["taiex","otc"].every(k=>indices[k]?.date===today)){
     const direct=await rtMisDirect(["tse_t00.tw","otc_o00.tw"]); /* MIS只有張數，補價格不補金額 */
     if(direct.T00?.date===today&&indices.taiex?.date!==today)indices.taiex=direct.T00;
     if(direct.O00?.date===today&&indices.otc?.date!==today)indices.otc=direct.O00;
+    _applyAmt(); /* MIS補到今日價格後，再補Worker鉅亨金額 */
   }
   return indices;
 }
@@ -4571,7 +4577,7 @@ function intlJumpLimit(key){ /* v849：即時/尾端偏離前值合理範圍，�
   if(["nvda","aapl","msft","googl","amzn","meta","tsla","e0050","e0056","e00878","e00919","e00929","e006208","spy","qqq","voo","vti","soxx","smh"].includes(key)) return 0.15;
   return 0.05; /* 銅/金/匯率等 */
 }
-function sanitizeJumpRows(rows,idx,limit,key){ /* v849：只查尾端10筆；偏離前值>limit先擱置，下一筆回到正常範圍就丟棄擱置筆（尾端異常），下一筆與擱置筆接近才視為真跳升一併接受；v855：key有給時記錄異常供畫面標示 */
+function sanitizeJumpRows(rows,idx,limit,key,confirmFn){ /* v849：只查尾端10筆；偏離前值>limit先擱置，下一筆回到正常範圍就丟棄擱置筆（尾端異常），下一筆與擱置筆接近才視為真跳升一併接受；v855：key有給時記錄異常供畫面標示；v861：confirmFn互證通過的已收盤擱置筆直接放行（假日無下一筆也不停舊值） */
   if(!rows||rows.length<3) return rows||[];
   const cut=Math.max(0,rows.length-10), head=rows.slice(0,cut), tail=rows.slice(cut);
   let lastVal=null;
@@ -4584,7 +4590,9 @@ function sanitizeJumpRows(rows,idx,limit,key){ /* v849：只查尾端10筆；偏
     else if(pending&&Math.abs(v/pending[idx]-1)<=limit){ out.push(pending,r); lastVal=v; pending=null; }
     else pending=r;
   }
+  if(pending&&confirmFn&&confirmFn(pending)){ out.push(pending); if(key) delete _intlAnomaly[key]; pending=null; } /* v861：已收盤舊日期兩份日資料互證放行 */
   if(key&&pending) _intlAnomaly[key]={stop:out.length?out[out.length-1][0]:pending[0],dropped:pending[0]}; /* v855 */
+  else if(key&&!pending&&_intlAnomaly[key]?.dropped&&out.length&&out[out.length-1][0]>=_intlAnomaly[key].dropped) delete _intlAnomaly[key]; /* v861：擱置筆已放行/被下一筆確認，清異常標示 */
   return out; /* 尾端擱置筆=未確認異常，丟棄用最後正常值 */
 }
 function jumpPollConfirmed(key,date,value,limit){ /* v853：真跳動連續確認——即時價偏離門檻先擋，同一水準（±limit內）連續3次輪詢（間隔>=45秒、跨>=90秒）仍維持才放行；單筆尖峰/轉倉瞬跳下一筆回到正常即重置，不放行 */
@@ -4595,6 +4603,25 @@ function jumpPollConfirmed(key,date,value,limit){ /* v853：真跳動連續確�
     else if(now-c.last>=45000){ c.count++; c.last=now; c.value=value; }
     store[key]=c; localStorage.setItem("jumpConfirm",JSON.stringify(store));
     return c.count>=3&&now-c.first>=90000;
+  }catch(e){ return false; }
+}
+function closedJumpDate(date){ /* v861：擱置筆日期<美東今日=該盤已收盤（假日/隔日），可用日資料互證；=美東今日盤中即時維持嚴格，不走此路 */
+  const t=usMarketTodayStr(); return !!(date&&t&&date<t); }
+function copperGoldCrossConfirm(kind,pending){ /* v861：銅/金/銅金比已收盤跳動互證——leading銅金比列[日期,比,銅,金]與global銅/金K收盤同日數值一致（1%內）才放行，任一缺/不一致維持擋下標來源異常 */
+  try{
+    if(!pending||!closedJumpDate(pending[0])) return false;
+    const lead=(LEADING?.copperGold||[]).find(r=>r[0]===pending[0]);
+    if(!lead||!(lead[1]>0&&lead[2]>0&&lead[3]>0)) return false;
+    if(Math.abs(lead[2]*1000/lead[3]/lead[1]-1)>0.01) return false; /* leading列自身銅/金/比不一致不互證 */
+    const gClose=k=>{ const inst=GLOBAL?.instruments?.find(i=>i.key===k);
+      const r=(inst?.rows||[]).find(x=>x[0]===pending[0]); return r&&r[4]>0?r[4]:null; };
+    const cu=gClose("copper"), au=gClose("gold");
+    if(kind==="copper") return cu!=null&&pending[4]>0&&Math.abs(pending[4]/lead[2]-1)<=0.01&&Math.abs(cu/lead[2]-1)<=0.01;
+    if(kind==="gold") return au!=null&&pending[4]>0&&Math.abs(pending[4]/lead[3]-1)<=0.01&&Math.abs(au/lead[3]-1)<=0.01;
+    if(kind==="copperGold") return cu!=null&&au!=null&&pending[1]>0
+      &&Math.abs(cu/lead[2]-1)<=0.01&&Math.abs(au/lead[3]-1)<=0.01
+      &&Math.abs((cu*1000/au)/pending[1]-1)<=0.01;
+    return false;
   }catch(e){ return false; }
 }
 function intlSanitize(rows,key){ /* v855 不做假資料：開高低為0/null/偏離收盤過大一律留null（顯示--、只畫收盤點），不用收盤代替；
@@ -4609,7 +4636,8 @@ function intlSanitize(rows,key){ /* v855 不做假資料：開高低為0/null/�
     const fix=v=>(v>0&&v>=r[4]*0.5&&v<=r[4]*2)?v:null;
     return [r[0],fix(r[1]),fix(r[2]),fix(r[3]),r[4],vol,...r.slice(6)];
   });
-  return sanitizeJumpRows(fixed,4,intlJumpLimit(key),key);
+  return sanitizeJumpRows(fixed,4,intlJumpLimit(key),key,
+    (key==="copper"||key==="gold")?(r=>copperGoldCrossConfirm(key,r)):null); /* v861：銅/金已收盤跳動leading/global互證 */
 }
 function intlRows(inst){
   let rows=intlSanitize(inst.rows||[],inst.key); if(!rows.length) return rows;
@@ -4814,7 +4842,7 @@ function leadTodayRows(key,rows){
   const q=_intlRtData||{};
   if(key==="copperGold"){
     const raw=rows||[];
-    rows=sanitizeJumpRows(raw,1,0.05); /* v849：後端尾端異常點先擱置 */
+    rows=sanitizeJumpRows(raw,1,0.05,"copperGold",r=>copperGoldCrossConfirm("copperGold",r)); /* v849擱置；v861已收盤leading/global互證放行，盤中即時仍走下方嚴格確認 */
     /* v854 不做假資料：銅金比只用leading口徑。即時日期<=已接受日資料最後日期（含休市停在最後交易日）
        不補、不覆蓋日資料；即時只補比日資料更新的日期（v853擱置筆交叉確認不受影響，因擱置筆日期>已接受最後日期） */
     if(q.copper?.price>0&&q.gold?.price>0&&q.copper.dateStr===q.gold.dateStr
