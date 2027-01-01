@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""期交所 403 時的免費備援：FinMind 公開 API（免金鑰，2027-01-01 實測）。
+"""期交所 403 時的免費備援：FinMind 公開 API（2027-01-01 實測）。
+金鑰由環境變數 FINMIND_TOKEN 讀取（GitHub Secrets 注入，免費註冊額度
+600次/小時；無金鑰退回免金鑰300次/小時）。金鑰不寫入程式碼、不印出。
 
 實測對照（與既有官方資料逐值一致）：
   TaiwanFuturesDaily TX 2026-12-24 一般/盤後近月開高低收量 = indices/leading 既有值
@@ -13,11 +15,12 @@
     （2026-12-24 自營商等欄位不同，疑週選涵蓋範圍不同），僅作備援並在
     呼叫端錯誤/來源註記揭露；官方 OpenAPI 有值時以官方為準。
   - 大額交易人 TaiwanFuturesOpenInterestLargeTraders 為 FinMind Backer
-    付費資料集，免金鑰回 400，無免費備援（fetch_large_trader 保留舊值重試）。
+    付費資料集，免費金鑰回 400，無免費備援（fetch_large_trader 保留舊值重試）。
   - 抓不到就 raise，呼叫端保留最後真實日期，不補假點（使用者定版：不做假資料）。
   - 開高低為 0/缺值寫 None，不用收盤冒充；量為 0/缺值寫 None。
 """
 import json
+import os
 import time
 import urllib.parse
 import urllib.request
@@ -25,6 +28,14 @@ from datetime import timedelta
 
 API = "https://api.finmindtrade.com/api/v4/data"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) stock-info-station/1.0"}
+
+
+def _headers():
+    h = dict(UA)
+    token = os.environ.get("FINMIND_TOKEN", "").strip()
+    if token:
+        h["Authorization"] = f"Bearer {token}"
+    return h
 IDENT = {"外資": "foreign", "投信": "trust", "自營商": "dealer"}
 
 
@@ -35,7 +46,7 @@ def _get(dataset, data_id, start, end):
     last = None
     for i in range(3):
         try:
-            req = urllib.request.Request(f"{API}?{q}", headers=UA)
+            req = urllib.request.Request(f"{API}?{q}", headers=_headers())
             with urllib.request.urlopen(req, timeout=90) as r:
                 d = json.loads(r.read().decode("utf-8", errors="replace"))
             if d.get("status") != 200:
