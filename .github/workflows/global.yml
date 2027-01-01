@@ -5,11 +5,15 @@ name: 全球市場技術分析每天更新
 #   台灣VIX：期交所臺指選擇權波動率指數（自 2026-09-01 起累積）
 #   二年期美債：美國財政部每日殖利率曲線 BC_2YEAR
 # 台北週二至週六05:40跑一次（美股收盤後最終值）。
+# 另加台北週一至週五17:40/21:10亞洲補抓（--asia-only）：05:40時Yahoo亞洲
+# 當日K常未定版，上海/深圳/恆生/台股ETF會停前一日，亞洲收盤後補齊。
 
 on:
   workflow_dispatch:
   schedule:
     - cron: "40 21 * * 1-5"  # 台北週二至週六05:40，美股收盤後跑一次
+    - cron: "40 9 * * 1-5"   # 台北週一至週五17:40，亞洲收盤後補抓
+    - cron: "10 13 * * 1-5"  # 台北週一至週五21:10，亞洲補抓（Yahoo晚定版時）
 
 permissions:
   contents: write
@@ -32,7 +36,13 @@ jobs:
           python-version: "3.12"
 
       - name: 抓取全球市場最新資料合併更新圖表數據
-        run: pip install requests && python3 fetch_global.py
+        run: |
+          pip install requests
+          if [ "${{ github.event.schedule }}" = "40 9 * * 1-5" ] || [ "${{ github.event.schedule }}" = "10 13 * * 1-5" ]; then
+            python3 fetch_global.py --asia-only
+          else
+            python3 fetch_global.py
+          fi
 
       - name: 有變更才 commit data/global.json
         if: always()

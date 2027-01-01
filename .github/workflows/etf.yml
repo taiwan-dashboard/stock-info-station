@@ -3,6 +3,8 @@ name: ETF精選每天更新
 # 每天重抓證交所＋櫃買中心ETF清單（fetch_etf.py -> data/etf.json）：
 # 新上市ETF自動加入、下市自動移除，殖利率/年化報酬/歷史月收盤一起更新。
 # 台北13:42盤後快跑（當日價）＋16:30補跑（淨值/基本資料/成分股）。
+# SITCA 淨值投信陸續公布、當晚常未齊（2026-12-31 隔日僅121檔），
+# 另加隔晨06:40補跑（週五淨值由週六08:00班補），未齊自動重抓到齊。
 
 on:
   workflow_dispatch:
@@ -11,7 +13,8 @@ on:
     - cron: "30 8 * * 1-5"   # 台北16:30籌碼補跑（法人/融資券/官股齊全後）
     - cron: "30 9 * * 1-5"   # 台北17:30補抓淨值
     - cron: "0 13 * * 1-5"   # 台北21:00補抓淨值
-    - cron: "0 0 * * 6"      # 台北週六08:00每週補追蹤指數（fetch_etf_index）
+    - cron: "40 22 * * 0-4"  # 台北隔晨06:40補抓淨值（週一至週五晨，補前一交易日）
+    - cron: "0 0 * * 6"      # 台北週六08:00每週補追蹤指數（fetch_etf_index）＋補週五淨值
 
 permissions:
   contents: write
@@ -57,15 +60,25 @@ jobs:
             for i in 1 2 3; do git rebase --abort 2>/dev/null || true; git pull --rebase && git push && break; [ $i = 3 ] && exit 1; sleep $((i*5 + RANDOM % 7)); done
           fi
 
-      - name: 完整性檢查（淨值涵蓋率九成）
-        if: ${{ github.event.schedule != '42 5 * * 1-5' && github.event.schedule != '0 0 * * 6' }}
+      - name: 完整性檢查（淨值涵蓋率九成；隔晨/週六班嚴格對最新交易日）
+        if: ${{ github.event.schedule != '42 5 * * 1-5' }}
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
           python3 - <<'PYEOF'
-          import json,sys,collections
+          import json,os,sys,collections
+          from datetime import date,timedelta
           rows=json.load(open('data/etf.json'))['rows']
           dates=[max((x[0] for x in r.get('navHist') or []),default='') for r in rows]
-          latest=max(dates);from datetime import date,timedelta
-          cov=sum(1 for d in dates if d and date.fromisoformat(d)>=date.fromisoformat(latest)-timedelta(days=1))/len(rows)
-          print(latest,collections.Counter(dates).most_common(3),round(cov,3))
+          latest=max(dates)
+          # 預期最新交易日＝bars 最新日（淨值應跟上；期貨型14檔無淨值，
+          # 九成門檻已容納）。晚間班 SITCA 未公布齊屬正常，容許晚一天；
+          # 隔晨06:40/週六班仍未跟上最新交易日九成＝真的沒補齊，亮紅燈。
+          expected=max((r['bars'][-1][0] for r in rows if r.get('bars')),default=latest)
+          strict=os.environ.get('SCHEDULE') in ('40 22 * * 0-4','0 0 * * 6')
+          floor=expected if strict else (date.fromisoformat(expected)-timedelta(days=1)).isoformat()
+          cov=sum(1 for d in dates if d and d>=floor)/len(rows)
+          print('預期',expected,'淨值最新',latest,collections.Counter(dates).most_common(3),
+                '嚴格' if strict else '晚間容許晚一天',round(cov,3))
           sys.exit(0 if cov>=0.9 else 1)
           PYEOF

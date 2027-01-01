@@ -5,7 +5,8 @@ name: 公司清單每天同步
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 13 * * 1-5"   # 台北21:00每日一次（低頻）
+    - cron: "0 13 * * 1-5"   # 台北21:00每日一次（低頻，公司清單+合約負債+股價）
+    - cron: "10 23 * * 1-5"  # 台北週二至週六07:10股價補抓（OpenAPI晚間常慢一天，早上補齊前一交易日收盤）
 permissions:
   contents: write
 concurrency:
@@ -20,7 +21,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python3 fetch_mops.py
+      - run: |
+          if [ "${{ github.event.schedule }}" = "10 23 * * 1-5" ]; then
+            python3 fetch_mops.py --prices-only
+          else
+            python3 fetch_mops.py
+          fi
       - name: commit
         if: always()
         run: |

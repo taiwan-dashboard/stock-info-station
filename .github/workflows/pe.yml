@@ -20,9 +20,11 @@ on:
   schedule:
     - cron: "30 14 * * *"    # 台北22:30每日一次（低頻）
     # 隔晨補跑（只跑批量股價）：月底最後交易日晚間證交所 STOCK_DAY_ALL
-    # 可能仍回前一交易日（2026-12-31 22:30 上市仍12/30、隔晨才12/31），
-    # 隔晨以來源日期回頭校正上月月收盤，避免月底收盤永久停前一日。
-    - cron: "30 21 * * *"    # 台北隔日05:30，只跑 --price-daily
+    # 可能仍回前一交易日（2026-12-31 22:30 上市仍12/30、隔晨約06:10
+    # 才翻12/31，1101家上市月收盤因此停12/30），隔晨以來源日期回頭
+    # 校正上月月收盤。原05:30班太早（來源未翻），改06:40＋07:40兩班。
+    - cron: "40 22 * * *"    # 台北隔日06:40，只跑 --price-daily
+    - cron: "40 23 * * *"    # 台北隔日07:40，只跑 --price-daily（來源晚翻再補）
 
 permissions:
   contents: write
@@ -50,12 +52,12 @@ jobs:
         run: python3 fetch_pe.py --price-daily
 
       - name: 每天補最新一季 EPS（只抓缺的公司）
-        if: ${{ !inputs.codes && github.event.schedule != '30 21 * * *' }}
+        if: ${{ !inputs.codes && !contains(fromJSON('["40 22 * * *", "40 23 * * *"]'), github.event.schedule) }}
         continue-on-error: true
         run: python3 fetch_pe.py --eps-refresh 600 --interval 0.1
 
       - name: 逐家補抓全部公司河流資料（邊抓邊寫入）
-        if: ${{ github.event.schedule != '30 21 * * *' }}
+        if: ${{ !contains(fromJSON('["40 22 * * *", "40 23 * * *"]'), github.event.schedule) }}
         continue-on-error: true
         env:
           CODES: ${{ inputs.codes }}
@@ -67,7 +69,7 @@ jobs:
           fi
 
       - name: 每天更新機構共識預估 EPS（補查＋重查＋刷新）
-        if: ${{ !inputs.codes && github.event.schedule != '30 21 * * *' }}
+        if: ${{ !inputs.codes && !contains(fromJSON('["40 22 * * *", "40 23 * * *"]'), github.event.schedule) }}
         continue-on-error: true
         run: python3 fetch_pe.py --consensus-daily --consensus-backfill 500 --interval 0.2
 
