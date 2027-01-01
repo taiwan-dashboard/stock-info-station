@@ -47,6 +47,7 @@ jobs:
       - name: 分批回補 ETF chip（17:45補5日、夜間/手動補75日）
         env:
           INPUT_BATCH: ${{ inputs.batch }}
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
         run: |
           if [ "${{ github.event.schedule }}" = "45 9 * * 1-5" ]; then BATCH=5;
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then BATCH="$INPUT_BATCH";
