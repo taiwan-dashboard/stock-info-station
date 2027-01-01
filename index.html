@@ -2014,6 +2014,8 @@ function rtTabIndexData(key){
   if(!res){const q=rtTabIndexQuotes[key];
   if(q&&q.close>0&&!(q.date&&b.date&&q.date<b.date)){const _pv=(q.date&&b.date&&q.date<=b.date)?b.prev:(q.prev_close||b.close);res={...b,...q,name:b.name,prev:_pv>0?_pv:null,chg:_pv>0?+(q.close-_pv).toFixed(2):null,vol:q.volume?Math.round(q.volume/1000):b.vol,live:q.date===win.today,date:q.date};}}
   if(!res)res={...b,live:false};
+  /* v860：即時金額只認今日且有來源標記者，底值(上一盤全日金額)不得冒充盤中累積 */
+  if(key==="taiex"||key==="otc"){if(!(res.live&&res.date===win.today&&res.amountYi>0&&res.amountSource)){res.amountYi=null;res.amountSource=null;}}
   /* v857：台指期盤後顯示夜盤走勢時卡片對齊夜盤收盤（較日盤漲跌、標夜盤日期），不與日盤收盤對不上；
      夜盤進行中即時報價優先，不覆蓋 */
   if(key==="tx"&&typeof rtTabSeriesSess!=="undefined"){
@@ -2315,7 +2317,7 @@ function rtTabChartHTML(){
   if(rtTabIndex==="taiex"||rtTabIndex==="otc"){ /* v859：量增分子只用成交金額(億)不用張數，移除猜單位除法；櫃買同加權 */
     const _rows=rtTabIndex==="taiex"?(MARKET?.rows||[]).filter(x=>x.amountYi>0).map(x=>[x.date,x.amountYi]):(INDICES?.otc?.rows||[]).filter(r=>r[5]>0).map(r=>[r[0],r[5]]);
     const _sessDate=ptsDate||d.date,_i=_rows.findIndex(r=>r[0]===_sessDate),_cur=_i>=0?_rows[_i][1]:null,_prevAmt=_i>0?_rows[_i-1][1]:null;
-    const _liveAmt=(d.live&&d.date===win.today&&d.amountYi>0&&_sessDate===win.today)?d.amountYi:null; /* 即時金額來源未給時為null，不拿張數湊 */
+    const _liveAmt=(d.live&&d.date===win.today&&d.amountYi>0&&d.amountSource&&_sessDate===win.today&&(!(_prevAmt>0)||d.amountYi<=_prevAmt*3))?d.amountYi:null; /* v860：金額異常(>昨3倍)不顯示 */ /* 即時金額來源未給時為null，不拿張數湊 */
     let _vp=null,_label="";
     if(win.mode==="intraday"&&_sessDate===win.today){ if(_liveAmt>0&&_prevAmt>0){const prog=Math.min(1,Math.max(.05,(rtNowMinsF()-540)/270));_vp=Math.round((_liveAmt/prog/_prevAmt-1)*1000)/10;_label="預估量";} }
     else if(_cur>0&&_prevAmt>0){_vp=Math.round((_cur/_prevAmt-1)*1000)/10;_label="量";}
@@ -2657,7 +2659,7 @@ function rtMisParse(item,today){
   return[code,{name:(item.n||"").trim(),market:item.ex==="otc"?"TPEx":"TWSE",close:price,prev_close:prev,
     change:prev!==null?Number((price-prev).toFixed(2)):null,open:pos(item.o),high:pos(item.h),low:pos(item.l),
     volume:Number.isFinite(lots)?Math.round(lots*1000):0,date,time:item.t||"",is_today:date===today,source:"twse-mis-direct",
-    bids:levels(item.b,item.g),asks:levels(item.a,item.f),last_volume:Number.isFinite(tv)&&tv>0?tv:null}];
+    bids:levels(item.b,item.g),asks:levels(item.a,item.f),last_volume:Number.isFinite(tv)&&tv>0?tv:null,amountYi:null,amountSource:null}]; /* v860：MIS指數m=累積張數(實測12/31 m=7921614)無金額欄位，跳過不湊 */
 }
 async function rtMisDirect(exChArr){
   if(!window.StockInfoApp&&!IS_PREVIEW)return {}; // 預覽658：一般瀏覽器MIS CORS一律失敗不浪費請求，鉅亨/Worker已覆蓋；App內保留
@@ -2689,7 +2691,7 @@ function rtCnyesParse(q,today){
     bids:_lv(436,200014),asks:_lv(441,200019),book_time:time,
     change:Number.isFinite(Number(q["11"]))?Number(q["11"]):(prev>0?Number((price-prev).toFixed(2)):null),
     open:Number(q["19"])>0?Number(q["19"]):null,high:Number(q["12"])>0?Number(q["12"]):null,low:Number(q["13"])>0?Number(q["13"]):null,
-    volume:Math.round((Number(q["200013"])||0)*1000),date,time,is_today:date===today,source:"cnyes-direct"}];
+    volume:Math.round((Number(q["200013"])||0)*1000),amountYi:Number(q["800001"])>0?Number(q["800001"])/1e8:null,amountSource:Number(q["800001"])>0?"cnyes":null,date,time,is_today:date===today,source:"cnyes-direct"}]; /* v860：鉅亨800001=累積成交金額(元，實測12/31加權5.50059e11)，200013=量(張) */
 }
 async function rtCnyesDirect(symbols,today){
   const out={};
@@ -2740,15 +2742,16 @@ async function rtIndexQuotes(){
   try{const d=await rtWorkerJSON("index=1");indices=d.indices||{};}catch(e){}
   try{const direct=await rtCnyesDirect(["TWF:TXF:FUTURES"],today); /* 預覽742：台指期日夜盤卡片直連鉅亨，不停前一日 */
     if(direct.TXF?.date===today)indices.tx=direct.TXF;}catch(e){}
+  /* v860 金額三層：永豐(sj poll覆蓋,amountSource=sinopac) → MIS(無金額欄位跳過) → 鉅亨800001最後備案。
+     鉅亨每輪都抓金額備案；價格仍以Worker今日價優先，只補amountYi不覆蓋價格 */
+  try{const direct=await rtCnyesDirect(["TWS:TSE01:INDEX","TWS:OTC01:INDEX"],today);
+    for(const [k,code] of [["taiex","TSE01"],["otc","OTC01"]]){const c=direct[code];if(c?.date!==today)continue;
+      if(indices[k]?.date===today){if(!(indices[k].amountYi>0)&&c.amountYi>0){indices[k].amountYi=c.amountYi;indices[k].amountSource="cnyes";}}
+      else indices[k]=c;}}catch(e){}
   if(!["taiex","otc"].every(k=>indices[k]?.date===today)){
-    const direct=await rtCnyesDirect(["TWS:TSE01:INDEX","TWS:OTC01:INDEX"],today);
-    if(direct.TSE01?.date===today)indices.taiex=direct.TSE01;
-    if(direct.OTC01?.date===today)indices.otc=direct.OTC01;
-  }
-  if(!["taiex","otc"].every(k=>indices[k]?.date===today)){
-    const direct=await rtMisDirect(["tse_t00.tw","otc_o00.tw"]);
-    if(direct.T00?.date===today)indices.taiex=direct.T00;
-    if(direct.O00?.date===today)indices.otc=direct.O00;
+    const direct=await rtMisDirect(["tse_t00.tw","otc_o00.tw"]); /* MIS只有張數，補價格不補金額 */
+    if(direct.T00?.date===today&&indices.taiex?.date!==today)indices.taiex=direct.T00;
+    if(direct.O00?.date===today&&indices.otc?.date!==today)indices.otc=direct.O00;
   }
   return indices;
 }
@@ -3905,7 +3908,7 @@ async function rtSjPoll(){
     const today=clk.today;let touched=false;
     for(const code in data){const q=data[code];if(!q||!(q.price>0))continue;
       if(code.startsWith("IDX_")){const k={IDX_TAIEX:"taiex",IDX_OTC:"otc",IDX_TX:"tx"}[code];if(!k)continue;
-        const old=rtTabIndexQuotes[k]||{};rtTabIndexQuotes={...rtTabIndexQuotes,[k]:{...old,close:q.price,prev_close:q.prev_close||old.prev_close,open:q.open||old.open,high:q.high||old.high,low:q.low||old.low,volume:(old.volume>1e7?null:old.volume),date:today,time:q.time||old.time,source:"sinopac"}};touched=true;continue;}
+        const old=rtTabIndexQuotes[k]||{};rtTabIndexQuotes={...rtTabIndexQuotes,[k]:{...old,close:q.price,prev_close:q.prev_close||old.prev_close,open:q.open||old.open,high:q.high||old.high,low:q.low||old.low,volume:(old.volume>1e7?null:old.volume),amountYi:(()=>{const a=Number(q.total_amount)>0?Number(q.total_amount):(Number(q.total_volume)>1e9?Number(q.total_volume):0);return a>0?a/1e8:(old.amountSource==="sinopac"?old.amountYi:null);})(),amountSource:(Number(q.total_amount)>0||Number(q.total_volume)>1e9)?"sinopac":(old.amountSource==="sinopac"?"sinopac":null),date:today,time:q.time||old.time,source:"sinopac"}};touched=true;continue;} /* v860：永豐total_amount=累積成交金額(元)第一層；舊bridge把金額塞total_volume，>1e9才認 */
       const old=REALTIME[code]||{},prev=q.prev_close||old.prev_close;
       REALTIME[code]={...old,close:q.price,prev_close:prev,change:prev?Number((q.price-prev).toFixed(2)):old.change,
         open:q.open>0?q.open:(old.open>0?old.open:null),
