@@ -450,7 +450,7 @@
       linear-gradient(180deg,#332b1c 0%,#1d1912 58%,#17130d 100%)}
   .card,.panel{background:rgba(42,36,24,.9); border-color:rgba(201,168,106,.26)}
   nav.tabs{background:rgba(30,25,16,.96);box-shadow:0 -10px 28px rgba(0,0,0,.38)}
-  .rt-tab-cards{display:flex;gap:5px;margin:0 0 12px;overflow-x:auto;touch-action:pan-x;padding-bottom:2px}.rt-tab-card{flex:0 0 23.5%}.rt-tab-card{background:#17130d;border:1px solid #3a3222;border-radius:8px;color:#fff;padding:9px 2px;text-align:center}.rt-tab-card.on{border-color:#c9a86a;background:#2a2113}.rt-tab-card b{display:block;font-size:14.5px;white-space:nowrap}.rt-tab-card .v{display:block;font-size:16.5px;font-weight:900;margin:3px 0;white-space:nowrap}.rt-tab-card .c{font-size:11px;font-weight:800;white-space:nowrap}.rt-tab-panel{background:#0d0b07;border:1px solid #3a3222;border-radius:10px;padding:10px;margin-bottom:12px}.rt-tab-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}.rt-tab-head b{font-size:18px}.rt-tab-cats{display:flex;gap:4px;overflow-x:auto;padding:4px 0 8px;touch-action:pan-x}.rt-tab-cats button{flex:0 0 auto;background:#17130d;border:1px solid #3a3222;color:#cbbd97;border-radius:8px;padding:7px 10px;font-size:15px}.rt-tab-cats button.on{background:linear-gradient(145deg,#e3c88f,#c9a86a);color:#1c160c;font-weight:900}.rt-hot-row{display:grid;grid-template-columns:28px 1.35fr .75fr .85fr 1.1fr;gap:6px;align-items:center;padding:9px 2px;border-bottom:1px solid #2a2416}.rt-hot-rank{color:#ffd400;font-size:20px;font-weight:900}.rt-hot-name{font-size:18px;font-weight:800;color:#fff}.rt-hot-sub{font-size:12.5px;color:#9a8f74}.rt-hot-ind{font-size:12.5px;color:#c9a86a}.rt-hot-price{font-size:18px;font-weight:900;text-align:right}.limit-up{background:#e5484d!important;color:#fff!important;border-radius:6px;padding:2px 4px}.limit-down{background:#1ea05a!important;color:#fff!important;border-radius:6px;padding:2px 4px}.rt-hot-chg{font-size:14px;font-weight:800;text-align:right;line-height:1.35}
+  .rt-tab-cards{display:flex;gap:5px;margin:0 0 12px;overflow-x:auto;touch-action:pan-x;padding-bottom:2px}.rt-tab-card{flex:0 0 23.5%}.rt-tab-card{background:#17130d;border:1px solid #3a3222;border-radius:8px;color:#fff;padding:9px 2px;text-align:center}.rt-tab-card.on{border-color:#c9a86a;background:#2a2113}.rt-tab-card b{display:block;font-size:14.5px;white-space:nowrap}.rt-tab-card .v{display:block;font-size:16.5px;font-weight:900;margin:3px 0;white-space:nowrap}.rt-tab-card .c{font-size:11px;font-weight:800;white-space:nowrap}.rt-tab-card .d{display:block;font-size:10.5px;color:#9a8f74;margin-top:1px}.rt-tab-panel{background:#0d0b07;border:1px solid #3a3222;border-radius:10px;padding:10px;margin-bottom:12px}.rt-tab-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}.rt-tab-head b{font-size:18px}.rt-tab-cats{display:flex;gap:4px;overflow-x:auto;padding:4px 0 8px;touch-action:pan-x}.rt-tab-cats button{flex:0 0 auto;background:#17130d;border:1px solid #3a3222;color:#cbbd97;border-radius:8px;padding:7px 10px;font-size:15px}.rt-tab-cats button.on{background:linear-gradient(145deg,#e3c88f,#c9a86a);color:#1c160c;font-weight:900}.rt-hot-row{display:grid;grid-template-columns:28px 1.35fr .75fr .85fr 1.1fr;gap:6px;align-items:center;padding:9px 2px;border-bottom:1px solid #2a2416}.rt-hot-rank{color:#ffd400;font-size:20px;font-weight:900}.rt-hot-name{font-size:18px;font-weight:800;color:#fff}.rt-hot-sub{font-size:12.5px;color:#9a8f74}.rt-hot-ind{font-size:12.5px;color:#c9a86a}.rt-hot-price{font-size:18px;font-weight:900;text-align:right}.limit-up{background:#e5484d!important;color:#fff!important;border-radius:6px;padding:2px 4px}.limit-down{background:#1ea05a!important;color:#fff!important;border-radius:6px;padding:2px 4px}.rt-hot-chg{font-size:14px;font-weight:800;text-align:right;line-height:1.35}
   .rt-stock-box{background:#0d0b07;border:1px solid #3a3222;border-radius:10px;padding:10px;margin-bottom:10px}
   .rt-five-row{display:grid;grid-template-columns:58px 1fr 58px 58px 1fr 58px;gap:5px;align-items:center;padding:6px 0;border-bottom:1px solid #241d12;font-size:16px}
   .rt-five-bar{height:18px;border-radius:3px}.rt-pv-row{display:grid;grid-template-columns:76px 76px 1fr 64px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #241d12;font-size:16px}
@@ -1995,11 +1995,9 @@ let rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:
 const RT_TAB_CATS=[["volRatio","出量股"],["fiveMin","5分強勢"],["newHigh","創新高"],["maBreak","均線突破"],["strong","強勢股"],["limitUp","漲停股"]];
 let rtTabSnapshots=[];
 function rtTabBase(key){
-  if(key==="nq")return{name:"小那斯達克",close:null,prev:null,chg:null,date:null};
-  if(key==="ym")return{name:"小道瓊",close:null,prev:null,chg:null,date:null};
-  if(key==="es")return{name:"小S&P500",close:null,prev:null,chg:null,date:null};
-  if(["nikkei","kospi","sse","szse","hsi"].includes(key)){const g=GLOBAL?.instruments?.find(i=>i.key===key),_m=new Map();(g?.rows||[]).forEach(x=>_m.set(x[0],x));(LEADING?.idxBars?.[key]||[]).forEach(x=>_m.set(x[0],x));const r=[..._m.values()].sort((a,b)=>a[0]<b[0]?-1:1),l=r[r.length-1],pv=r[r.length-2];
-    const names={nikkei:"日經指數",kospi:"韓股綜合",sse:"上海綜合",szse:"深圳綜合",hsi:"恆生指數"};
+  /* v856：美期休市用日資料最後一筆墊底（上一盤）標日期，開盤即時報價在 rtTabIndexData 蓋上 */
+  if(["nq","ym","es","nikkei","kospi","sse","szse","hsi"].includes(key)){const g=GLOBAL?.instruments?.find(i=>i.key===key),_m=new Map();(g?.rows||[]).forEach(x=>_m.set(x[0],x));(LEADING?.idxBars?.[key]||[]).forEach(x=>_m.set(x[0],x));const r=[..._m.values()].sort((a,b)=>a[0]<b[0]?-1:1),l=r[r.length-1],pv=r[r.length-2];
+    const names={nq:"小那斯達克",ym:"小道瓊",es:"小S&P500",nikkei:"日經指數",kospi:"韓股綜合",sse:"上海綜合",szse:"深圳綜合",hsi:"恆生指數"};
     if(!l)return{name:names[key],close:null,prev:null,chg:null,date:null};
     return{name:names[key],close:l[4],prev:pv?.[4]??l[4],chg:+(l[4]-(pv?.[4]??l[4])).toFixed(2),open:l[1],high:l[2],low:l[3],vol:l[5],prevVol:pv?.[5],date:l[0]};}
   if(key==="taiex"){const r=(MARKET?.rows||[]).filter(x=>x.close!=null),l=r[r.length-1],pv=r[r.length-2];if(!l)return null;
@@ -2219,7 +2217,7 @@ function rtCardsTrack(el){
 }
 function rtTabCardsHTML(){
   return ["taiex","otc","tx","nq","ym","es","nikkei","kospi","sse","szse","hsi"].map(k=>{const d=rtTabIndexData(k);if(!d)return"";const pct=rtTabPct(d),c=cls(pct);
-    return `<button type="button" class="rt-tab-card${rtTabIndex===k?" on":""}" data-rt-tab-index="${k}"><b>${d.name}</b><span class="v ${c}">${d.close==null?"--":Number(d.close).toLocaleString("en-US",{maximumFractionDigits:2})}</span><span class="c ${c}">${d.chg==null?"--":`${d.chg>0?"▲ +":d.chg<0?"▼ ":""}${d.chg} (${pct>0?"+":""}${pct}%)`}</span></button>`;}).join("");
+    return `<button type="button" class="rt-tab-card${rtTabIndex===k?" on":""}" data-rt-tab-index="${k}"><b>${d.name}</b><span class="v ${c}">${d.close==null?"--":Number(d.close).toLocaleString("en-US",{maximumFractionDigits:2})}</span><span class="c ${c}">${d.chg==null?"--":`${d.chg>0?"▲ +":d.chg<0?"▼ ":""}${d.chg} (${pct>0?"+":""}${pct}%)`}</span><span class="d">${d.date?String(d.date).slice(5).replace("-","/"):"&nbsp;"}</span></button>` /* v856：海外/美期卡片標資料日期 */;}).join("");
 }
 function rtTabChartHTML(){
   rtFetchIndexHist(rtTabIndex); // 預覽658
@@ -2281,7 +2279,7 @@ function rtTabChartHTML(){
     return (_gap?"M":"L")+X(p.mins).toFixed(1)+" "+Y(a).toFixed(1);}).join(" ");
   const col=pct>=0?"#e5484d":"#1ea05a",fill=pct>=0?"rgba(229,72,77,.16)":"rgba(30,160,90,.16)";
   /* 預覽687：平盤以上紅、以下綠，跨平盤處切段，填色跟著分 */
-  const _segs=[];{let cur=[pts[0]];
+  const _segs=[];{let cur=[pts[0]]; /* v856：午休不壓縮軸，午休前最後真實點到午休後第一真實點直線連（價格/白線/填色同），不補假點 */
     for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];
       if((a.price-effPrev)*(b.price-effPrev)<0) /* v855：跨缺分鐘斜線連真實點，不補假點；跨平盤仍切段 */{const t=(effPrev-a.price)/(b.price-a.price);
         const cross={mins:a.mins+(b.mins-a.mins)*t,price:effPrev};cur.push(cross);_segs.push(cur);cur=[cross,b];}
