@@ -2018,7 +2018,7 @@ function rtTabIndexData(key){
   return{...b,live:false};
 }
 /* 預覽659：分時歷史補齊＋時間解析（全部指數/公司共用）。
-   v855 不做假資料：取消 forward fill——缺分鐘不沿用前價補橫線，圖上斷線；
+   v855 不做假資料：取消 forward fill——缺分鐘不沿用前價補橫線，只斜線連真實成交點；
    rtForwardFill 只做依分鐘去重排序（名稱保留供既有呼叫），不補點、不延長到現在時刻。 */
 const RT_SESSIONS={taiex:[540,810],otc:[540,810],tx:[525,825],nq:[420,1800],ym:[420,1800],es:[420,1800] /* 預覽688：美期7:00-隔天6:00 */,nikkei:[480,870],kospi:[480,870],sse:[570,900],szse:[570,900],hsi:[570,970]};
 function rtUsDst(){try{const f=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",timeZoneName:"shortOffset"});return /GMT-4/.test(f.format(new Date()));}catch(e){return false;}}
@@ -2035,7 +2035,7 @@ function rtTaipeiParts(ts){
   if(!Number.isFinite(mins))return null;
   return{date:parts.year+"-"+parts.month+"-"+parts.day,mins,ms};
 }
-function rtForwardFill(pts,sess,nowMins){ /* v855：只去重排序，缺分鐘留空斷線，不補假點、不延長尾端 */
+function rtForwardFill(pts,sess,nowMins){ /* v855：只去重排序，缺分鐘不補假點、不延長尾端，畫線時斜線連真實點 */
   const clean=(pts||[]).filter(x=>x&&x.price>0&&Number.isFinite(x.mins)).slice().sort((a,b)=>a.mins-b.mins);
   const byMin=new Map();
   for(const x of clean){const m=Math.floor(x.mins); if(sess&&(m<sess[0]||m>sess[1]))continue;
@@ -2277,14 +2277,13 @@ function rtTabChartHTML(){
     if(dv>0&&_cv===0&&_lastA!=null&&isFinite(_cap)){_cv=_cap;_cpv=_lastA*_cap;} /* 預覽795 AS：前段無量補基底權重 */
     _cv+=dv;_cpv+=p.price*dv;_as+=p.price;_an++;
     const a=_cv>0?_cpv/_cv:_as/_an;_lastA=a;
-    const _gap=_avgPrevMins==null||p.mins-_avgPrevMins>1.5; _avgPrevMins=p.mins; /* v855：缺分鐘白線斷線 */
+    const _gap=_avgPrevMins==null; _avgPrevMins=p.mins; /* v855：白線連真實點，跨缺分鐘斜線連、不補假點 */
     return (_gap?"M":"L")+X(p.mins).toFixed(1)+" "+Y(a).toFixed(1);}).join(" ");
   const col=pct>=0?"#e5484d":"#1ea05a",fill=pct>=0?"rgba(229,72,77,.16)":"rgba(30,160,90,.16)";
   /* 預覽687：平盤以上紅、以下綠，跨平盤處切段，填色跟著分 */
   const _segs=[];{let cur=[pts[0]];
     for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];
-      if(b.mins-a.mins>1.5){_segs.push(cur);cur=[b];} /* v855：缺分鐘斷線，不連假線 */
-      else if((a.price-effPrev)*(b.price-effPrev)<0){const t=(effPrev-a.price)/(b.price-a.price);
+      if((a.price-effPrev)*(b.price-effPrev)<0) /* v855：跨缺分鐘斜線連真實點，不補假點；跨平盤仍切段 */{const t=(effPrev-a.price)/(b.price-a.price);
         const cross={mins:a.mins+(b.mins-a.mins)*t,price:effPrev};cur.push(cross);_segs.push(cur);cur=[cross,b];}
       else cur.push(b);}
     _segs.push(cur);}
@@ -2406,13 +2405,11 @@ function rtSparkPts(pts){ // 預覽661：小圖降採樣至多約120點，100列
   if(out[out.length-1]!==pts[pts.length-1])out.push(pts[pts.length-1]);
   return out;
 }
-function rtSegLine(pts,prev,X,Y,width,maxGap){ /* 預覽691：平盤上紅下綠，跨平盤切段；v855：缺分鐘（間隔>maxGap，預設1.5分）斷線，孤點畫點不連假線 */
+function rtSegLine(pts,prev,X,Y,width,maxGap){ /* 預覽691：平盤上紅下綠，跨平盤切段；v855：真實成交點全連線，跨缺分鐘斜線連、不補假點不前值填（maxGap保留相容不再斷線） */
   if(!pts||!pts.length)return"";
-  const gap=maxGap>0?maxGap:1.5;
   const segs=[];let cur=[pts[0]];
   for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];
-    if(b.mins-a.mins>gap){segs.push(cur);cur=[b];}
-    else if((a.price-prev)*(b.price-prev)<0){const t=(prev-a.price)/(b.price-a.price);
+    if((a.price-prev)*(b.price-prev)<0){const t=(prev-a.price)/(b.price-a.price);
       const cross={mins:a.mins+(b.mins-a.mins)*t,price:prev};cur.push(cross);segs.push(cur);cur=[cross,b];}
     else cur.push(b);}
   segs.push(cur);
@@ -2448,7 +2445,7 @@ function rtHotHTML(){
 
 let rtJkData=null,rtJkSeries={},rtJkTimer=null,rtJkAt="";
 /* 預覽662：海外期貨/指數歷史分時補齊——Worker回Yahoo 1分K series[[ts,close,vol]...]，
-   前端依台北今日+交易時段過濾、缺分鐘斷線不補假點、與10秒即時點合併不覆寫。
+   前端依台北今日+交易時段過濾、缺分鐘不補假點只連真實點、與10秒即時點合併不覆寫。
    小那/小道/小S&P/上海/深圳/日經鉅亨無同標的分時（實測0筆），走此路；來源延遲10~15分。 */
 function rtMergeYahooSeries(key,series){
   if(!Array.isArray(series)||series.length<2)return;
@@ -3964,7 +3961,7 @@ function rtStockIntradayHTML(st){
     else{const pad=Math.max((hi-lo)*.12,price*.002,.01);hi+=pad;lo-=pad;}
     const X=m=>padL+(Math.min(810,Math.max(540,m))-540)/270*(W-padL-padR);
     const Y=v=>top+(hi-v)/((hi-lo)||1)*ph;
-    const line=key=>pts.map((p,i)=>(i&&p.mins-pts[i-1].mins<=1.5?"L":"M")+X(p.mins).toFixed(1)+" "+Y(p[key]).toFixed(1)).join(" "); /* v855：缺分鐘斷線 */
+    const line=key=>pts.map((p,i)=>(i?"L":"M")+X(p.mins).toFixed(1)+" "+Y(p[key]).toFixed(1)).join(" "); /* v855：真實點連線，跨缺分鐘斜線連、不補假點 */
     /* 預覽682：量柱=每5分鐘成交量（volInc加總），不是累積量重複相加 */
     const _bincs=pts.map(p=>Math.max(0,p.volInc??0)),_bp=_bincs.filter(v=>v>0).sort((a,b)=>a-b),_bmed=_bp.length?_bp[Math.floor(_bp.length/2)]:0,_bcap=Infinity /* 預覽800：個股藍柱取消封頂削平 */;
     const buckets={};pts.forEach((p,i)=>{const inc=Math.min(_bincs[i],_bcap);if(inc>0){const b=Math.floor(p.mins-540);buckets[b]=Math.max(buckets[b]||0,inc);}}); /* 預覽795 AS：個股量柱封頂 */
@@ -3976,8 +3973,7 @@ function rtStockIntradayHTML(st){
     /* 預覽692：即平盤上紅下綠，填色跟著分 */
     const _segFill=prev?(()=>{const segs=[];let cur=[pts[0]];
       for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];
-        if(b.mins-a.mins>1.5){segs.push(cur);cur=[b];} /* v855：缺分鐘斷線，填色不跨缺口 */
-        else if((a.price-prev)*(b.price-prev)<0){const t=(prev-a.price)/(b.price-a.price);
+        if((a.price-prev)*(b.price-prev)<0) /* v855：填色隨真實點連線跨缺口，跨平盤切段 */{const t=(prev-a.price)/(b.price-a.price);
           const cross={mins:a.mins+(b.mins-a.mins)*t,price:prev};cur.push(cross);segs.push(cur);cur=[cross,b];}
         else cur.push(b);}
       segs.push(cur);
