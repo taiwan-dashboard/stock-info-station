@@ -450,7 +450,7 @@
       linear-gradient(180deg,#332b1c 0%,#1d1912 58%,#17130d 100%)}
   .card,.panel{background:rgba(42,36,24,.9); border-color:rgba(201,168,106,.26)}
   nav.tabs{background:rgba(30,25,16,.96);box-shadow:0 -10px 28px rgba(0,0,0,.38)}
-  .rt-tab-cards{display:flex;gap:5px;margin:0 0 12px;overflow-x:auto;touch-action:pan-x;padding-bottom:2px}.rt-tab-card{flex:0 0 23.5%}.rt-tab-card{background:#17130d;border:1px solid #3a3222;border-radius:8px;color:#fff;padding:9px 2px;text-align:center}.rt-tab-card.on{border-color:#c9a86a;background:#2a2113}.rt-tab-card b{display:block;font-size:14.5px;white-space:nowrap}.rt-tab-card .v{display:block;font-size:16.5px;font-weight:900;margin:3px 0;white-space:nowrap}.rt-tab-card .c{font-size:11px;font-weight:800;white-space:nowrap}.rt-tab-card .d{display:block;font-size:10.5px;color:#9a8f74;margin-top:1px}.rt-tab-panel{background:#0d0b07;border:1px solid #3a3222;border-radius:10px;padding:10px;margin-bottom:12px}.rt-tab-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}.rt-tab-head b{font-size:18px}.rt-tab-cats{display:flex;gap:4px;overflow-x:auto;padding:4px 0 8px;touch-action:pan-x}.rt-tab-cats button{flex:0 0 auto;background:#17130d;border:1px solid #3a3222;color:#cbbd97;border-radius:8px;padding:7px 10px;font-size:15px}.rt-tab-cats button.on{background:linear-gradient(145deg,#e3c88f,#c9a86a);color:#1c160c;font-weight:900}.rt-hot-row{display:grid;grid-template-columns:28px 1.35fr .75fr .85fr 1.1fr;gap:6px;align-items:center;padding:9px 2px;border-bottom:1px solid #2a2416}.rt-hot-rank{color:#ffd400;font-size:20px;font-weight:900}.rt-hot-name{font-size:18px;font-weight:800;color:#fff}.rt-hot-sub{font-size:12.5px;color:#9a8f74}.rt-hot-ind{font-size:12.5px;color:#c9a86a}.rt-hot-price{font-size:18px;font-weight:900;text-align:right}.limit-up{background:#e5484d!important;color:#fff!important;border-radius:6px;padding:2px 4px}.limit-down{background:#1ea05a!important;color:#fff!important;border-radius:6px;padding:2px 4px}.rt-hot-chg{font-size:14px;font-weight:800;text-align:right;line-height:1.35}
+  .rt-tab-cards{display:flex;gap:5px;margin:0 0 12px;overflow-x:auto;touch-action:pan-x;padding-bottom:2px}.rt-tab-card{flex:0 0 23.5%}.rt-tab-card{background:#17130d;border:1px solid #3a3222;border-radius:8px;color:#fff;padding:9px 2px;text-align:center}.rt-tab-card.on{border-color:#c9a86a;background:#2a2113}.rt-tab-card b{display:block;font-size:14.5px;white-space:nowrap}.rt-tab-card .v{display:block;font-size:16.5px;font-weight:900;margin:3px 0;white-space:nowrap}.rt-tab-card .c{font-size:11px;font-weight:800;white-space:nowrap}.rt-tab-panel{background:#0d0b07;border:1px solid #3a3222;border-radius:10px;padding:10px;margin-bottom:12px}.rt-tab-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}.rt-tab-head b{font-size:18px}.rt-tab-cats{display:flex;gap:4px;overflow-x:auto;padding:4px 0 8px;touch-action:pan-x}.rt-tab-cats button{flex:0 0 auto;background:#17130d;border:1px solid #3a3222;color:#cbbd97;border-radius:8px;padding:7px 10px;font-size:15px}.rt-tab-cats button.on{background:linear-gradient(145deg,#e3c88f,#c9a86a);color:#1c160c;font-weight:900}.rt-hot-row{display:grid;grid-template-columns:28px 1.35fr .75fr .85fr 1.1fr;gap:6px;align-items:center;padding:9px 2px;border-bottom:1px solid #2a2416}.rt-hot-rank{color:#ffd400;font-size:20px;font-weight:900}.rt-hot-name{font-size:18px;font-weight:800;color:#fff}.rt-hot-sub{font-size:12.5px;color:#9a8f74}.rt-hot-ind{font-size:12.5px;color:#c9a86a}.rt-hot-price{font-size:18px;font-weight:900;text-align:right}.limit-up{background:#e5484d!important;color:#fff!important;border-radius:6px;padding:2px 4px}.limit-down{background:#1ea05a!important;color:#fff!important;border-radius:6px;padding:2px 4px}.rt-hot-chg{font-size:14px;font-weight:800;text-align:right;line-height:1.35}
   .rt-stock-box{background:#0d0b07;border:1px solid #3a3222;border-radius:10px;padding:10px;margin-bottom:10px}
   .rt-five-row{display:grid;grid-template-columns:58px 1fr 58px 58px 1fr 58px;gap:5px;align-items:center;padding:6px 0;border-bottom:1px solid #241d12;font-size:16px}
   .rt-five-bar{height:18px;border-radius:3px}.rt-pv-row{display:grid;grid-template-columns:76px 76px 1fr 64px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #241d12;font-size:16px}
@@ -2016,13 +2016,20 @@ function rtTabIndexData(key){
   if(!res)res={...b,live:false};
   /* v857：台指期盤後顯示夜盤走勢時卡片對齊夜盤收盤（較日盤漲跌、標夜盤日期），不與日盤收盤對不上；
      夜盤進行中即時報價優先，不覆蓋 */
-  if(key==="tx"&&!res.live&&typeof rtTabSeriesSess!=="undefined"&&rtTabSeriesSess.tx?.[0]===900){
-    const pts=rtTabSeries.tx||[],sd=rtTabSeriesDate.tx;
+  if(key==="tx"&&typeof rtTabSeriesSess!=="undefined"){
+    /* v858：截圖仍38870主因是v857剛上傳手機還在v856；另補強：走勢未抓回先用快取夜盤對齊，
+       且夜盤已結束時舊日盤報價不得擋對齊（進行中夜盤即時報價優先） */
+    let pts=rtTabSeries.tx||[],sd=rtTabSeriesDate.tx,sessTx=rtTabSeriesSess.tx;
+    if(pts.length<2&&typeof rtSavedSeries==="function"){const sv=rtSavedSeries("tx");if(sv?.pts?.length>=2){pts=sv.pts;sd=sv.date;sessTx=sv.sess;}}
+    const _nowAbs=rtDateOrd(win.today)*1440+rtNowMinsF();
+    const _nightLive=sd&&sessTx?.[0]===900&&_nowAbs>=rtDateOrd(sd)*1440+900&&_nowAbs<=rtSessEndAbs(sd,sessTx);
+    if(sessTx?.[0]===900&&!_nightLive){
     if(pts.length>=2&&sd&&(!b.date||sd>=b.date)){
       const dayRow=(INDICES?.tx?.rows||[]).find(r=>r[0]===sd);
       const pv=dayRow?dayRow[4]:(b.date===sd?b.close:res.prev);
       const close=pts[pts.length-1].price;
       if(close>0&&pv>0)return{...res,close,prev:pv,chg:+(close-pv).toFixed(2),date:sd,live:false,night:true};
+    }
     }
   }
   return res;
@@ -2267,7 +2274,7 @@ function rtCardsTrack(el){
 }
 function rtTabCardsHTML(){
   return ["taiex","otc","tx","nq","ym","es","nikkei","kospi","sse","szse","hsi"].map(k=>{const d=rtTabIndexData(k);if(!d)return"";const pct=rtTabPct(d),c=cls(pct);
-    return `<button type="button" class="rt-tab-card${rtTabIndex===k?" on":""}" data-rt-tab-index="${k}"><b>${d.name}</b><span class="v ${c}">${d.close==null?"--":Number(d.close).toLocaleString("en-US",{maximumFractionDigits:2})}</span><span class="c ${c}">${d.chg==null?"--":`${d.chg>0?"▲ +":d.chg<0?"▼ ":""}${d.chg} (${pct>0?"+":""}${pct}%)`}</span><span class="d">${d.date?String(d.date).slice(5).replace("-","/"):"&nbsp;"}</span></button>` /* v856：海外/美期卡片標資料日期 */;}).join("");
+    return `<button type="button" class="rt-tab-card${rtTabIndex===k?" on":""}" data-rt-tab-index="${k}"><b>${d.name}</b><span class="v ${c}">${d.close==null?"--":Number(d.close).toLocaleString("en-US",{maximumFractionDigits:2})}</span><span class="c ${c}">${d.chg==null?"--":`${d.chg>0?"▲ +":d.chg<0?"▼ ":""}${d.chg} (${pct>0?"+":""}${pct}%)`}</span></button>` /* v858：卡片還原原高度不顯示日期，日期改圖上方金色 */;}).join("");
 }
 function rtTabChartHTML(){
   rtFetchIndexHist(rtTabIndex); // 預覽658
@@ -2290,8 +2297,8 @@ function rtTabChartHTML(){
     if(_pv>0&&(!_liveSess||(rtTabIndex==="tx"&&ptsSess[0]===900)))effPrev=_pv; /* 上一盤/夜盤平盤對齊該盤，進行中盤用報價昨收 */
     if(effPrev>0)pct=Math.round((pts[pts.length-1].price/effPrev-1)*10000)/100;
     const md=String(ptsDate).slice(5).replace("-","/");
-    chartLabel=_liveSess?(isIntl?"今日盤中":""):((rtTabIndex==="tx"&&ptsSess[0]===900?"夜盤 ":"盤後 ")+md); /* v857：盤後/假日標上一盤日期 */
-  }else if(isIntl&&pts.length>=2)chartLabel="盤後";
+    chartLabel=((rtTabIndex==="tx"&&ptsSess[0]===900)?"夜盤 ":(_liveSess?"盤中 ":"盤後 "))+md; /* v858：圖上方金色盤中/盤後(夜盤)+該盤日期 */
+  }else if(d.date)chartLabel=(d.live?"盤中 ":"盤後 ")+String(d.date).slice(5).replace("-","/");
   const sess=pts.length>=2?ptsSess:rtSession(rtTabIndex); /* v857：顯示該盤時段（週日白天台指夜盤不被日盤時段濾掉） */
   if(!(effPrev>0)&&pts.length)effPrev=pts[0].price; // 預覽665：報價未到先有分時也不壞圖
   if(!is30)pts=pts.filter(p=>p.mins>=sess[0]&&p.mins<=sess[1]); /* 預覽709：日夜盤切換清舊盤走勢 */
@@ -2306,7 +2313,7 @@ function rtTabChartHTML(){
       return{mins:Math.round(sess[0]+(endM-sess[0])*t),price:+price.toFixed(2),avg:+(basePrev+(price-basePrev)*.55).toFixed(2),vol:Math.round(cum)};});}
   let volText=""; /* 預覽650：量增隱藏 */
   if(rtTabIndex==="taiex"){{let amt=d.vol>0?d.vol:0;while(amt>20000)amt/=1000;if(!amt&&pts.length){const _cv=Math.max(...pts.map(p=>p.cumVol||p.vol||0));if(_cv>20000)amt=_cv/1000;}if(amt>0){const m=rtNowMinsF(),prog=Math.min(1,Math.max(.05,(m-540)/270));const est=Math.round(amt/prog);const _mr=(MARKET?.rows||[]).filter(x=>x.amountYi>0),_ml=_mr[_mr.length-1],_mp=_mr[_mr.length-2],_yAmt=_ml?(_ml.date===win.today?_mp?.amountYi:_ml.amountYi):0;if(_yAmt>0){const _vp=Math.round((est/_yAmt-1)*1000)/10;volText=`<span class="meta" style="color:${_vp>=0?"#ff5a5f":"#2ecc71"};align-self:flex-end;line-height:1;transform:translateY(9px)">預估量${_vp>=0?"增":"縮"} ${_vp>=0?"+":""}${_vp}%</span>`;}}}} // 預覽811
-  const head=`<div class="rt-tab-head" style="margin-bottom:2px;align-items:flex-end"><b style="font-size:15px;line-height:1">${d.name}</b>${chartLabel?`<span class="meta">${chartLabel}</span>`:""}${volText}<span style="flex:1"></span><button type="button" data-rt-kpage style="background:#17130d;border:1px solid #c9a86a;color:#e8d5a8;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:800">K線</button></div>`;
+  const head=`<div class="rt-tab-head" style="margin-bottom:2px;align-items:flex-end"><b style="font-size:15px;line-height:1">${d.name}</b>${chartLabel?`<span style="color:#e3c88f;font-size:13px;font-weight:800">${chartLabel}</span>`:""}${volText}<span style="flex:1"></span><button type="button" data-rt-kpage style="background:#17130d;border:1px solid #c9a86a;color:#e8d5a8;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:800">K線</button></div>`;
   if(d.close==null&&pts.length<2&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無${esc(d.name)}資料<br><span class="meta">更新後顯示延遲報價，不補假資料。</span></div>`;
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">無分時資料<br><span class="meta">來源未給分時，不畫假線；有資料後自動顯示。</span></div>`;
   const _noVol=["nikkei","kospi","sse","szse","hsi"] /* 預覽735：刪成交量 */.includes(rtTabIndex); /* 預覽708：日經韓股不做盤中成交量，走勢放大 */
