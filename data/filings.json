@@ -1,13 +1,13 @@
 {
  "meta": {
-  "updated_at": "2026-12-31T22:26:44+08:00",
+  "updated_at": "2027-01-01T22:25:08+08:00",
   "latest_quarter": "3Q26",
   "source": "TWSE / TPEx OpenAPI 財務報表彙總（t187ap06）每日比對＋MOPS 電子文件上傳日期",
   "date_note": "filing_date 為 MOPS 電子文件（t57sb01）中文版（AI1/AI2）財報上傳日期，即季報申報日；英文版（AIA/AIB，12 月上傳）與出表日期都不是申報日，不採用；抓不到者為 null",
-  "total_count": 2037,
+  "total_count": 2036,
   "market_counts": {
    "興櫃": 46,
-   "上市": 1092,
+   "上市": 1091,
    "上櫃": 899
   },
   "new_today_count": 0,
@@ -9039,15 +9039,6 @@
    "name": "復盛應用",
    "market": "上市",
    "industry": "運動休閒",
-   "quarter": "3Q26",
-   "filing_date": "2026-11-12",
-   "first_seen": "2026-12-19"
-  },
-  {
-   "code": "6674",
-   "name": "鋐寶科技",
-   "market": "上市",
-   "industry": "通信網路業",
    "quarter": "3Q26",
    "filing_date": "2026-11-12",
    "first_seen": "2026-12-19"
