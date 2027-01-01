@@ -31,7 +31,6 @@ import requests
 ROOT = pathlib.Path(__file__).resolve().parent
 S = requests.Session()
 S.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
-INTERVAL = [0.4]
 
 
 def num(x):
@@ -88,12 +87,12 @@ def _ok_tpex(j, day):
     return bool(j) and str(j.get("date")) == f"{day:%Y%m%d}" and _flat(j)
 
 
-def inst_day(day, codes):
+def inst_day(day, codes, interval=0.4):
     """三大法人買賣超（張）：{code:[總,外資,投信,自營]}，回傳 (dict, 成功市場數)"""
     out, ok = {}, 0
     j = get_json(f"https://www.twse.com.tw/rwd/zh/fund/T86?date={day:%Y%m%d}"
                  "&selectType=ALLBUT0999&response=json")
-    time.sleep(INTERVAL[0])
+    time.sleep(interval)
     if _ok_twse(j, day):
         ok += 1
         for r in _flat(j):
@@ -102,7 +101,7 @@ def inst_day(day, codes):
                 out[code] = [round((num(r[i]) or 0) / 1000) for i in (18, 4, 10, 11)]
     j = get_json(f"https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?date={day:%Y/%m/%d}"
                  "&type=Daily&sect=AL&response=json")
-    time.sleep(INTERVAL[0])
+    time.sleep(interval)
     if _ok_tpex(j, day):
         ok += 1
         for r in _flat(j):
@@ -112,12 +111,12 @@ def inst_day(day, codes):
     return out, ok
 
 
-def sbl_day(day, codes):
+def sbl_day(day, codes, interval=0.4):
     """借券賣出餘額（張）：{code:張}"""
     out, ok = {}, 0
     j = get_json(f"https://www.twse.com.tw/rwd/zh/marginTrading/TWT93U?date={day:%Y%m%d}"
                  "&response=json")
-    time.sleep(INTERVAL[0])
+    time.sleep(interval)
     if _ok_twse(j, day):
         ok += 1
         for r in _flat(j):
@@ -126,7 +125,7 @@ def sbl_day(day, codes):
                 out[code] = round((num(r[12]) or 0) / 1000)
     j = get_json(f"https://www.tpex.org.tw/www/zh-tw/margin/sbl?date={day:%Y/%m/%d}"
                  "&response=json")
-    time.sleep(INTERVAL[0])
+    time.sleep(interval)
     if _ok_tpex(j, day):
         ok += 1
         for r in _flat(j):
@@ -136,12 +135,12 @@ def sbl_day(day, codes):
     return out, ok
 
 
-def margin_day(day, codes):
+def margin_day(day, codes, interval=0.4):
     """融資餘額（張）：{code:張}"""
     out, ok = {}, 0
     j = get_json(f"https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?date={day:%Y%m%d}"
                  "&selectType=ALL&response=json")
-    time.sleep(INTERVAL[0])
+    time.sleep(interval)
     if _ok_twse(j, day):
         ok += 1
         for t, data in _rows(j):
@@ -153,7 +152,7 @@ def margin_day(day, codes):
                         out[code] = round(num(r[6]) or 0)
     j = get_json(f"https://www.tpex.org.tw/www/zh-tw/margin/balance?date={day:%Y/%m/%d}"
                  "&response=json")
-    time.sleep(INTERVAL[0])
+    time.sleep(interval)
     if _ok_tpex(j, day):
         ok += 1
         for t, data in _rows(j):
@@ -166,7 +165,7 @@ def margin_day(day, codes):
     return out, ok
 
 
-def daytrade_day(day, codes):
+def daytrade_day(day, codes, interval=0.4):
     """當沖成交量（張）：{code:張}；非當沖標的不在表內維持 None，不填 0。"""
     out, ok = {}, 0
     for url, check in (
@@ -175,7 +174,7 @@ def daytrade_day(day, codes):
             (f"https://www.tpex.org.tw/www/zh-tw/intraday/stat?type=Daily"
              f"&date={day:%Y/%m/%d}&response=json", _ok_tpex)):
         j = get_json(url)
-        time.sleep(INTERVAL[0])
+        time.sleep(interval)
         if check(j, day):
             ok += 1
             for t, data in _rows(j):
@@ -192,12 +191,12 @@ def daytrade_day(day, codes):
     return out, ok
 
 
-def fetch_day(day, codes):
+def fetch_day(day, codes, interval=0.4):
     """回傳 ({code:[inst,sbl,margin,daytrade]}, 成功端點數/8)"""
-    inst, a = inst_day(day, codes)
-    sbl, b = sbl_day(day, codes)
-    margin, c = margin_day(day, codes)
-    daytrade, d = daytrade_day(day, codes)
+    inst, a = inst_day(day, codes, interval)
+    sbl, b = sbl_day(day, codes, interval)
+    margin, c = margin_day(day, codes, interval)
+    daytrade, d = daytrade_day(day, codes, interval)
     values = {code: [inst.get(code), sbl.get(code), margin.get(code),
                      daytrade.get(code)]
               for code in codes
@@ -252,7 +251,6 @@ def main():
     ap.add_argument("--etf-out", help="輸出 etf.json（預設同輸入）")
     ap.add_argument("--state", help="state 路徑（預設 data/etf_chip_state.json）")
     args = ap.parse_args()
-    INTERVAL[0] = args.interval
 
     in_path = pathlib.Path(args.etf_in) if args.etf_in else ROOT / "data" / "etf.json"
     out_path = pathlib.Path(args.etf_out) if args.etf_out else in_path
@@ -281,7 +279,7 @@ def main():
     ok = fail = 0
     for day_iso in todo[:args.batch]:
         day = dt.date.fromisoformat(day_iso)
-        values, endpoints = fetch_day(day, codes)
+        values, endpoints = fetch_day(day, codes, args.interval)
         filled = apply_day(rows_by_code, bar_dates, day_iso, values)
         atomic_write(out_path, data)  # 先寫 etf（fill-only，重跑不覆蓋）
         if endpoints == 8 and values:

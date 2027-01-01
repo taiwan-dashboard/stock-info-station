@@ -772,11 +772,17 @@ def backfill_daytrade(args):
             return 0
         filled = 0
         for s in stocks:
-            arr = s.get("daytradeHist")
-            if not arr or idx >= len(arr) or arr[idx] is not None:
-                continue
             v = values.get(s["code"])
-            if v is not None:
+            if v is None:
+                continue
+            arr = s.get("daytradeHist")
+            if arr is None:
+                arr = s["daytradeHist"] = [None] * len(chart_days)
+            elif len(arr) < len(chart_days):
+                # 先補長再填（右對齊左補 None，同 backfill_chip）
+                arr = s["daytradeHist"] = \
+                    [None] * (len(chart_days) - len(arr)) + arr
+            if arr[idx] is None:
                 arr[idx] = v
                 filled += 1
         return filled
@@ -809,9 +815,14 @@ def backfill_daytrade(args):
         filled = apply_day(day_iso, values)
         _atomic_write_json(out_path, screen)    # 再寫 screen（原子取代）
         ok += 1
-        otc = sum(1 for s in stocks if s.get("market") == "上櫃"
-                  and s.get("daytradeHist")
-                  and s["daytradeHist"][day_index[day_iso]] is not None)
+        _idx = day_index[day_iso]
+        otc = 0
+        for s in stocks:
+            arr = s.get("daytradeHist") or []
+            pos = _idx - (len(chart_days) - len(arr))  # 短陣列右對齊
+            if s.get("market") == "上櫃" and 0 <= pos < len(arr) \
+                    and arr[pos] is not None:
+                otc += 1
         print(day_iso, f"上市{len(tw)} 上櫃{len(tp)} 補入{filled}格 "
               f"上櫃有值{otc}家", flush=True)
     remain = len(todo) - ok
@@ -893,9 +904,13 @@ def backfill_chip(args):
                 cov = [0] * len(chart_days)
                 for s in grp:
                     arr = s.get(field) or []
-                    for i, v in enumerate(arr[:len(chart_days)]):
-                        if v is not None:
-                            cov[i] += 1
+                    # 短陣列右對齊（尾端對齊最新日，同 incremental_screen
+                    # 左補 None 的對齊方式），覆蓋率位置才不會算錯日
+                    off = len(chart_days) - len(arr)
+                    for i, v in enumerate(arr):
+                        j = i + off
+                        if v is not None and 0 <= j < len(chart_days):
+                            cov[j] += 1
                 cover[field][m] = [c / len(grp) if grp else 1.0 for c in cov]
 
     def needed_datasets(idx):
@@ -916,7 +931,12 @@ def backfill_chip(args):
                 arr = s.get(field)
                 if arr is None:
                     arr = s[field] = [None] * len(chart_days)
-                if idx < len(arr) and arr[idx] is None:
+                elif len(arr) < len(chart_days):
+                    # 先補長再填：短陣列右對齊（尾端對齊最新日，同
+                    # incremental_screen），左邊補 None 到全窗長，
+                    # 否則最舊段 idx 超出長度被跳過、永遠補不進去
+                    arr = s[field] = [None] * (len(chart_days) - len(arr)) + arr
+                if arr[idx] is None:
                     arr[idx] = pick(raw)
                     filled += 1
         return filled
