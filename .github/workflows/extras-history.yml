@@ -20,7 +20,8 @@ jobs:
       - run: pip install requests
       - run: |
           gunzip -kf data/extras.json.gz || true
-          python3 fetch_retail_history.py --limit 4000 || true
+          # 散戶舊週補到與大戶同長（約20萬任務分批，checkpoint續跑）
+          python3 fetch_retail_history.py --limit 6000 --workers 3 --interval 0.5 || true
           python3 fetch_insider_history.py --limit 4000 || true
           # 大戶/散戶只有1期（興櫃+新上市櫃）週歷史回補，TDCC官方逐週
           python3 fetch_holders_history.py --limit 3000 || true
