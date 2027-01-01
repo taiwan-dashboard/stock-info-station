@@ -4486,6 +4486,16 @@ function sanitizeJumpRows(rows,idx,limit){ /* v849：只查尾端10筆；偏離�
   }
   return out; /* 尾端擱置筆=未確認異常，丟棄用最後正常值 */
 }
+function jumpPollConfirmed(key,date,value,limit){ /* v853：真跳動連續確認——即時價偏離門檻先擋，同一水準（±limit內）連續3次輪詢（間隔>=45秒、跨>=90秒）仍維持才放行；單筆尖峰/轉倉瞬跳下一筆回到正常即重置，不放行 */
+  try{
+    const now=Date.now(), store=JSON.parse(localStorage.getItem("jumpConfirm")||"{}");
+    let c=store[key];
+    if(!c||c.date!==date||!(c.value>0)||Math.abs(value/c.value-1)>limit) c={date,value,first:now,last:now,count:1};
+    else if(now-c.last>=45000){ c.count++; c.last=now; c.value=value; }
+    store[key]=c; localStorage.setItem("jumpConfirm",JSON.stringify(store));
+    return c.count>=3&&now-c.first>=90000;
+  }catch(e){ return false; }
+}
 function intlSanitize(rows,key){ /* v848：資料列開高低為0或偏離收盤過大（原油/銅/黃金12/30開高低0）時以收盤代替，避免K線尾端掉到0；null保留（殖利率線）。v849：尾端收盤異常跳動（銅12/31來源跳+11%）丟棄 */
   const fixed=rows.map(r=>{
     if(!(r[4]>0)) return r;
@@ -4502,9 +4512,18 @@ function intlRows(inst){
   if(!q?.price||!q.dateStr) return rows;
   const last=rows[rows.length-1];
   if(q.dateStr<last[0]) return rows;
-  /* v849：即時價0或偏離前收盤超過合理範圍（銅/金5%、指數8%、油10%、BTC/個股15%、VIX30%）不補當天點，用最後正常值 */
+  /* v849：即時價0或偏離前收盤超過合理範圍（銅/金5%、指數8%、油10%、BTC/個股15%、VIX30%）不補當天點，用最後正常值。
+     v853：真跳動放行——後端日線尾端已有同日/更新日期且水準接近的擱置筆（日線與即時交叉確認，如12/31銅關稅真跳+10%），
+     或即時價同一水準連續3次輪詢確認，才接受；單筆異常仍擋。 */
   const prevClose=(q.dateStr>last[0]?last[4]:(rows[rows.length-2]?.[4]||last[4]));
-  if(!(q.price>0)||(prevClose>0&&Math.abs(q.price/prevClose-1)>intlJumpLimit(inst.key))) return rows;
+  const _lim=intlJumpLimit(inst.key);
+  if(!(q.price>0)) return rows;
+  if(prevClose>0&&Math.abs(q.price/prevClose-1)>_lim){
+    const rawTail=(inst.rows||[]).filter(r=>r[0]>=q.dateStr&&r[4]>0).pop();
+    const crossOk=rawTail&&Math.abs(q.price/rawTail[4]-1)<=_lim;
+    if(!crossOk&&!jumpPollConfirmed(inst.key,q.dateStr,q.price,_lim)) return rows;
+    if(rawTail&&rawTail[0]>last[0]&&q.dateStr===rawTail[0]) return [...rows,rawTail]; /* 補回被擱置的真跳動日線點 */
+  }
   const okOHL=v=>(v>0&&v>=q.price*0.5&&v<=q.price*2)?v:q.price;
   const bar=[q.dateStr,okOHL(q.open),Math.max(okOHL(q.high),q.price),Math.min(okOHL(q.low),q.price),q.price,q.vol||0];
   if(q.dateStr>last[0]) return [...rows,bar];
@@ -4660,10 +4679,18 @@ function mergeLeadRow(rows,row){ /* 預覽741：領先指標當天點 */
 function leadTodayRows(key,rows){
   const q=_intlRtData||{};
   if(key==="copperGold"){
-    rows=sanitizeJumpRows(rows||[],1,0.05); /* v849：後端已寫入的尾端異常點（12/31銅6.1245、比值+11%）也丟棄 */
+    const raw=rows||[];
+    rows=sanitizeJumpRows(raw,1,0.05); /* v849：後端尾端異常點先擱置 */
     if(q.copper?.price>0&&q.gold?.price>0&&q.copper.dateStr===q.gold.dateStr){
       const v=Math.round(q.copper.price*1000/q.gold.price*1000)/1000, lv=rows[rows.length-1]?.[1];
-      if(!(lv>0)||Math.abs(v/lv-1)<=0.05) return mergeLeadRow(rows,[q.copper.dateStr,v,q.copper.price,q.gold.price]); /* 偏離>5%不補 */
+      if(!(lv>0)||Math.abs(v/lv-1)<=0.05) return mergeLeadRow(rows,[q.copper.dateStr,v,q.copper.price,q.gold.price]);
+      /* v853：偏離>5%真跳動放行——後端日線擱置筆與即時比值水準接近（交叉確認，如12/31銅關稅跳漲），
+         或即時比值同一水準連續3次輪詢確認，才補點；單筆轉倉/尖峰仍擋、停前值 */
+      const pending=raw.filter(r=>r[0]<=q.copper.dateStr&&r[1]>0).pop();
+      if(pending&&pending[0]>rows[rows.length-1][0]&&Math.abs(v/pending[1]-1)<=0.05)
+        return mergeLeadRow(rows,pending); /* 補回12/31真跳動點（用後端日線銅/金收盤） */
+      if(jumpPollConfirmed("copperGold",q.copper.dateStr,v,0.05))
+        return mergeLeadRow(rows,[q.copper.dateStr,v,q.copper.price,q.gold.price]);
     }
     return rows;
   }
