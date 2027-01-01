@@ -19,6 +19,8 @@ concurrency:
 jobs:
   leading:
     runs-on: ubuntu-latest
+    env:
+      FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
     timeout-minutes: 30
     steps:
       - name: 取出程式碼
