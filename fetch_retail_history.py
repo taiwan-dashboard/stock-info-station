@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """散戶持股（50張以下）週歷史回補：集保結算所 TDCC 集保戶股權分散表（官方，逐公司逐週）。
 來源：https://www.tdcc.com.tw/portal/zh/smWeb/qryStock（表單 POST，需 SYNCHRONIZER_TOKEN）
-表單下拉只列近52週，本腳本只補下拉範圍內的散戶%（近51週）；
-但 scaDate 直接帶更舊週日期仍查得到（實測 2026-12-25 可回溯至
-2023-12-29、2022-12-30 查無，官方約保留3年），更早散戶%的回補
-見 fetch_holders_history.py（大戶/散戶一起補）。之後每週由 fetch_extras.py 累積。
+表單下拉只列近52週，但 scaDate 直接帶更舊週日期仍查得到
+（實測 2026-12-25 可回溯至 2023-12-29、2022-12-30 查無，
+官方約保留3年）。2027-01-01 起不再以表單下拉範圍過濾任務，
+extras h 既有週（與大戶約155週同長）散戶%為空/異常者全補；
+缺列的漏週（如 2026-12-24）由 fetch_holders_history.py 的
+gap 回補建列。之後每週由 fetch_extras.py 累積。
 散戶% = 分級1-8股數合計 / 合計股數 * 100（用股數算，與 agdstock/TDCC 最新值一致；
 用各級%相加會因四捨五入差 0.03）。只填 extras.json h 第三欄為 None 的日期，不覆蓋。
 checkpoint 存 data/retail_history_state.json（done 為 "code:date"），可中斷續跑、分批跑。
@@ -76,8 +78,17 @@ def fetch_one(task):
                     "method": "submit", "firDate": _local.fir, "scaDate": sca,
                     "sqlMethod": "StockNo", "stockNo": code, "stockName": ""}
             r = s.post(URL, data=data, timeout=60)
+            if r.status_code in (403, 429):  # 被擋/限流：長退避再換 token
+                last = f"HTTP {r.status_code}"
+                _local.token = None
+                time.sleep(30 * (i + 1))
+                continue
             if r.status_code == 200:
-                pct = parse_retail(r.content.decode("utf-8", "ignore"))
+                text = r.content.decode("utf-8", "ignore")
+                m = re.search(r'name="SYNCHRONIZER_TOKEN" value="([^"]+)"', text)
+                if m:
+                    _local.token = m.group(1)  # token 每次回應輪替，沿用新值
+                pct = parse_retail(text)
                 if pct is not None:
                     return code, date, pct
                 # 查無資料或 token 失效：換 token 重試一次，仍無則視為無資料
@@ -116,21 +127,22 @@ def main():
     state = json.loads(state_path.read_text()) if state_path.exists() else {"done": []}
     done = set(state["done"])
 
-    dates = refresh_form()  # TDCC 目前可查的週日期（近一年）
+    dates = refresh_form()  # 先取 token；下拉僅近52週，不作任務過濾
     avail = {f"{d[:4]}-{d[4:6]}-{d[6:]}" for d in dates}
-    print(f"TDCC 可查 {len(dates)} 週：{min(avail)}..{max(avail)}", flush=True)
+    print(f"TDCC 下拉 {len(dates)} 週：{min(avail)}..{max(avail)}"
+          "（scaDate 可查更舊週，任務不限下拉範圍）", flush=True)
 
     codes = args.codes.split(",") if args.codes else list(extras.keys())
     tasks = []
     for code in codes:
         for row in extras.get(code, {}).get("h", []):
             date = row[0]
-            if date not in avail:
-                continue  # 超出 TDCC 保存期間，補不到
-            if len(row) > 2 and row[2] is not None:
+            # 有效既有值不覆蓋；空值與 0~100 外異常值才補
+            if len(row) > 2 and row[2] is not None and 0 <= row[2] <= 100:
                 continue
-            if f"{code}:{date}" in done:
-                continue
+            is_bad = len(row) > 2 and row[2] is not None and not 0 <= row[2] <= 100
+            if f"{code}:{date}" in done and not is_bad:
+                continue  # 異常值繞過 checkpoint 重查
             tasks.append((code, date))
     tasks.sort(key=lambda t: (t[1], t[0]))  # 最舊週先抓：TDCC 保存窗每週往後滑，舊週會先過期
     if args.limit:
@@ -150,13 +162,14 @@ def main():
                 nodata += 1
             else:
                 for row in extras[code]["h"]:
-                    if row[0] == date and (len(row) <= 2 or row[2] is None):
+                    if row[0] == date and (len(row) <= 2 or row[2] is None
+                                           or not 0 <= row[2] <= 100):
                         while len(row) < 3:
                             row.append(None)
                         row[2] = pct
                 ok += 1
             n = ok + nodata + err
-            if n % 200 == 0:
+            if n % 500 == 0:  # checkpoint：中斷可續跑
                 print(f"progress {n}/{len(tasks)} ok={ok} nodata={nodata} err={err} "
                       f"{time.time()-t0:.0f}s", flush=True)
                 if not args.dry_run:

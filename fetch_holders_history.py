@@ -107,6 +107,11 @@ def fetch_one(task):
                     "scaDate": date.replace("-", ""),
                     "sqlMethod": "StockNo", "stockNo": code, "stockName": ""}
             r = s.post(URL, data=data, timeout=60)
+            if r.status_code in (403, 429):  # 被擋/限流：長退避再換 token
+                last = f"HTTP {r.status_code}"
+                _local.token = None
+                time.sleep(30 * (i + 1))
+                continue
             if r.status_code == 200:
                 text = r.content.decode("utf-8", "ignore")
                 m = re.search(r'name="SYNCHRONIZER_TOKEN" value="([^"]+)"', text)
@@ -246,7 +251,15 @@ def main():
             else:
                 e = extras.setdefault(code, {})
                 rows = {row[0]: row for row in e.get("h", [])}
-                rows[date] = [date, got[0], got[1]]
+                old = rows.get(date) or [date, None, None]
+                # 不覆蓋有效既有值，只填空值/異常值（口徑校正列除外：
+                # 原本只有1期者 old 值為舊口徑，仍以 TDCC 值校正）
+                keep = len(e.get("h", [])) > 1
+                big = old[1] if keep and len(old) > 1 and old[1] is not None \
+                    and 0 <= old[1] <= 100 else got[0]
+                retail = old[2] if keep and len(old) > 2 and old[2] is not None \
+                    and 0 <= old[2] <= 100 else got[1]
+                rows[date] = [date, big, retail]
                 e["h"] = [rows[d] for d in sorted(rows)][-156:]
                 ok += 1
             n = ok + nodata + err
