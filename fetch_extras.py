@@ -105,8 +105,20 @@ def main():
         print("holders 資料日期", dates, flush=True)
     for code, e in h.items():
         arr = data.setdefault(code, {}).setdefault("h", [])
+        # 異常值守衛：0~100 外不寫入（清成 None 待 TDCC 補抓），
+        # 且不覆蓋同期既有有效值（曾有散戶負天文數字 491 列）
+        big = e["big"] if 0 <= e["big"] <= 100 else None
+        retail = e["retail"] if 0 <= e["retail"] <= 100 else None
+        old = next((x for x in arr if x[0] == e["date"]), None)
+        if old:
+            if big is None and len(old) > 1 and old[1] is not None \
+                    and 0 <= old[1] <= 100:
+                big = old[1]
+            if retail is None and len(old) > 2 and old[2] is not None \
+                    and 0 <= old[2] <= 100:
+                retail = old[2]
         arr[:] = [x for x in arr if x[0] != e["date"]]  # 同期去重（新值覆蓋）
-        arr.append([e["date"], e["big"], e["retail"]])
+        arr.append([e["date"], big, retail])
         arr.sort(key=lambda x: x[0])
     for code, e in r.items():
         arr = data.setdefault(code, {}).setdefault("rev", [])

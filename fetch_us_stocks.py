@@ -36,10 +36,13 @@ def fetch(item):
         res = d["chart"]["result"][0]
         q = res["indicators"]["quote"][0]
         ts = res["timestamp"]
+        # 開高低缺值/0寫None不用收盤冒充，量缺值/0寫None（不做假資料）
         bars = [[dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%d"),
-                 round(o,2), round(h,2), round(l,2), round(c,2), int(v or 0)]
+                 round(o,2) if o else None, round(h,2) if h else None,
+                 round(l,2) if l else None, round(c,2),
+                 int(v) if v else None]
                 for t,o,h,l,c,v in zip(ts,q["open"],q["high"],q["low"],q["close"],q["volume"])
-                if None not in (o,h,l,c)]
+                if c]
         closes = [b[4] for b in bars]
         if len(closes) < 2:
             return None

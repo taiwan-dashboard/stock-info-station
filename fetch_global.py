@@ -10,7 +10,7 @@
   美國 VIX／美元指數／新台幣／黃金／原油／銅：Yahoo Finance chart 日線
       ^VIX、DX-Y.NYB、TWD=X、GC=F、CL=F、HG=F，首次抓近 20 年，
       之後每天抓近 2 年合併（週線／月線與 MA240 需要長歷史）。
-      指數與匯率無成交量，volume 記 0，前端不畫假量。
+      指數與匯率無成交量，volume 記 null，前端不畫假量（不做假資料）。
   台灣 VIX：期交所臺指選擇權波動率指數
       每月收盤檔 log2data/{yyyymm}new.txt 自 2026-09 起累積收盤；
       盤中檔 getVixData 僅保留當月（跨月即下架，2026-12-19 實測
@@ -94,6 +94,15 @@ ORDER = ["nikkei", "kospi", "sse", "szse", "hsi",
          "dji", "ixic", "gspc", "sox", "rut",
          "nvda", "aapl", "msft", "googl", "amzn", "meta", "tsla",
          "e0050", "e0056", "e00878", "e00919", "e00929", "e006208", "spy", "qqq", "voo", "vti", "soxx", "smh"]
+# 亞洲收盤後補抓（global.yml 台北17:40/21:10 --asia-only）：
+# 原排程只有台北05:40（美股收盤後），Yahoo 亞洲當日K此時常未定版，
+# 上海/深圳/恆生/台股ETF因此停在前一日；亞洲收盤後再跑一班補齊。
+ASIA_KEYS = {"nikkei", "kospi", "sse", "szse", "hsi", "twVix",
+             "e0050", "e0056", "e00878", "e00919", "e00929", "e006208"}
+# Yahoo 無真實成交量的指數/匯率：^RUT 量與 ^GSPC 完全相同（Yahoo 錯誤）、
+# ^SOX/^N225/^VIX 量為 0，一律寫 None 不冒充（不做假資料）
+NO_VOLUME_KEYS = {"usVix", "twVix", "dxy", "twd", "nikkei", "sox", "rut", "us2y"}
+FUTURES_KEYS = {"gold", "oil", "copper"}  # Yahoo =F 最新一根量複製前一日，見 sanitize_rows
 META = {
     "usVix": ("美國 VIX", "S&P 500 VIX", "", 2, "Yahoo Finance ^VIX 日線"),
     "twVix": ("台灣 VIX", "臺指選擇權波動率指數", "", 2,
@@ -177,12 +186,14 @@ def fetch_yahoo(symbol, full):
     rows = {}
     for i, ts in enumerate(res.get("timestamp") or []):
         close = q["close"][i]
-        if close is None:
-            continue
+        if not close:
+            continue  # 無真實收盤不造假點
         dt = datetime.fromtimestamp(ts, offset).strftime("%Y-%m-%d")
         vol = (q.get("volume") or [None] * len(res["timestamp"]))[i]
-        rows[dt] = [dt, r4(q["open"][i]), r4(q["high"][i]), r4(q["low"][i]),
-                    r4(close), int(vol) if vol else 0]
+        # 開高低缺值/0 寫 None，不用收盤冒充；量缺值/0 寫 None
+        ohl = lambda v: r4(v) if v else None  # noqa: E731
+        rows[dt] = [dt, ohl(q["open"][i]), ohl(q["high"][i]), ohl(q["low"][i]),
+                    r4(close), int(vol) if vol else None]
     if not rows:
         raise ValueError(f"Yahoo {symbol} 無資料")
     return [rows[d] for d in sorted(rows)]
@@ -268,16 +279,37 @@ def estimate_tw_vix():
     回傳 (日期, 估算值)；失敗 raise，由呼叫端保留舊值。
     2026-12-24 實測估算 37.82，官方最後 2026-12-22 為 37.42。
     """
-    import requests
-    resp = requests.get(
-        "https://openapi.taifex.com.tw/v1/DailyMarketReportOpt", timeout=60)
-    resp.raise_for_status()
-    data = resp.json()
-    txo = [x for x in data if x.get("Contract") == "TXO"
-           and x.get("TradingSession") == "一般"
-           and re.fullmatch(r"\d{6}", x.get("ContractMonth(Week)", ""))]
+    txo = []
+    try:
+        import requests
+        resp = requests.get(
+            "https://openapi.taifex.com.tw/v1/DailyMarketReportOpt", timeout=60)
+        resp.raise_for_status()
+        data = resp.json()
+        txo = [x for x in data if x.get("Contract") == "TXO"
+               and x.get("TradingSession") == "一般"
+               and re.fullmatch(r"\d{6}", x.get("ContractMonth(Week)", ""))]
+    except Exception:
+        txo = []
     if not txo:
-        raise ValueError("OpenAPI 無臺指選擇權月選資料")
+        # 期交所 403 備援：FinMind 選擇權日資料結算價（仍為估算，呼叫端標 est）
+        import finmind_fallback as fm
+        today = datetime.now(TAIPEI).date()
+        raw = fm.finmind("TaiwanOptionDaily", "TXO",
+                         today - timedelta(days=7), today, chunk_days=8)
+        latest = max((r["date"] for r in raw), default=None)
+        txo = [{"Date": r["date"].replace("-", ""),
+                "ContractMonth(Week)": str(r.get("contract_date", "")),
+                "CallPut": "買權" if r.get("call_put") == "call" else "賣權",
+                "StrikePrice": r.get("strike_price"),
+                "SettlementPrice": r.get("settlement_price")}
+               for r in raw
+               if r.get("date") == latest
+               and r.get("trading_session") == "position"
+               and re.fullmatch(r"\d{6}", str(r.get("contract_date", "")))
+               and r.get("settlement_price")]
+    if not txo:
+        raise ValueError("OpenAPI/FinMind 無臺指選擇權月選資料")
     asof_raw = max(x["Date"] for x in txo)
     asof = date(int(asof_raw[:4]), int(asof_raw[4:6]), int(asof_raw[6:]))
     months = sorted({x["ContractMonth(Week)"] for x in txo
@@ -375,7 +407,7 @@ def fetch_tw_vix(existing_rows):
                     old[4] = close  # 已有盤中開高低，只校正收盤
                     del old[6:]  # 官方值覆蓋估算標記
                 else:
-                    rows[dt] = [dt, None, None, None, close, 0]
+                    rows[dt] = [dt, None, None, None, close, None]
     if not rows:
         raise ValueError("期交所台灣 VIX 無資料")
     # 當月盤中檔：補齊尚無開高低的日期（每日更新只抓缺的與最新兩日校正）
@@ -402,12 +434,12 @@ def fetch_tw_vix(existing_rows):
             except Exception:  # noqa: BLE001 - 單日失敗保留收盤
                 continue
             if vals:
-                rows[dt] = [dt, vals[0], max(vals), min(vals), vals[-1], 0]
+                rows[dt] = [dt, vals[0], max(vals), min(vals), vals[-1], None]
     try:
         est_date, est_val = estimate_tw_vix()
         official = [d for d in rows if len(rows[d]) < 7]
         if not official or est_date > max(official):
-            rows[est_date] = [est_date, None, None, None, est_val, 0, 1]
+            rows[est_date] = [est_date, None, None, None, est_val, None, 1]
     except Exception as e:  # noqa: BLE001 - 估算失敗保留舊值
         print(f"台灣 VIX 估算失敗，保留舊值：{e}", file=sys.stderr)
     return [rows[d] for d in sorted(rows) if d >= "2026-09-01"]
@@ -437,7 +469,7 @@ def fetch_us2y(existing_rows, full):
                 if old_row is not None and len(old_row) > 6:
                     old_row[4] = y  # 保留既有第7~9欄（實質利率/目標利率）
                 else:
-                    rows[dm.group(1)] = [dm.group(1), None, None, None, y, 0]
+                    rows[dm.group(1)] = [dm.group(1), None, None, None, y, None]
                 found += 1
         # 單年無資料（年初尚未公布等）跳過，保留舊值
     if not rows:
@@ -489,6 +521,27 @@ def fetch_us2y(existing_rows, full):
     return [rows[d] for d in sorted(rows)]
 
 
+def sanitize_rows(key, rows):
+    """寫入前淨化（含已存舊列）：開高低 0->None（不用收盤冒充）、
+    收盤 0/None 整列移除、無真實量標的與量 0/缺值 -> None。
+    期貨（GC/CL/HG=F）Yahoo 最新一根量複製前一日（2026-12-31 實測），
+    與前一根相同就寫 None，下一班真實量合併覆蓋。us2y 殖利率線
+    開高低本來就 None、額外欄位保留。"""
+    out = []
+    for r in rows or []:
+        if len(r) < 6 or not r[4]:
+            continue
+        row = [r[0]] + [v if v else None for v in r[1:4]] + [r[4]]
+        vol = r[5]
+        row.append(None if key in NO_VOLUME_KEYS or not vol else int(vol))
+        row.extend(r[6:])  # twVix 估算標記 / us2y 實質利率等
+        out.append(row)
+    if key in FUTURES_KEYS and len(out) >= 2 and out[-1][5] is not None \
+            and out[-1][5] == out[-2][5]:
+        out[-1][5] = None
+    return out
+
+
 def merge_rows(old, new):
     by_date = {r[0]: list(r) for r in old}
     for r in new:
@@ -500,6 +553,8 @@ def merge_rows(old, new):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true", help="強制重抓完整歷史（首次建置）")
+    ap.add_argument("--asia-only", action="store_true",
+                    help="只補抓亞洲/台股ETF（亞洲收盤後排程），其餘保留既有")
     args = ap.parse_args()
 
     existing = {}
@@ -519,11 +574,13 @@ def main():
         full = args.full or len(existing.get(key, [])) < 1000
         return key, fetch_yahoo(symbol, full)
 
+    yahoo_items = [i for i in YAHOO if not args.asia_only or i[0] in ASIA_KEYS]
     with ThreadPoolExecutor(max_workers=4) as ex:
-        futs = {ex.submit(job_yahoo, item): item[0] for item in YAHOO}
+        futs = {ex.submit(job_yahoo, item): item[0] for item in yahoo_items}
         futs[ex.submit(lambda: ("twVix", fetch_tw_vix(existing.get("twVix", []))))] = "twVix"
-        futs[ex.submit(lambda: ("us2y", fetch_us2y(
-            existing.get("us2y", []), args.full)))] = "us2y"
+        if not args.asia_only:
+            futs[ex.submit(lambda: ("us2y", fetch_us2y(
+                existing.get("us2y", []), args.full)))] = "us2y"
         for fut, key in futs.items():
             try:
                 k, rows = fut.result()
@@ -535,7 +592,7 @@ def main():
     instruments = []
     for key in ORDER:
         name, sub, unit, decimals, source = META[key]
-        rows = fresh.get(key, [])
+        rows = sanitize_rows(key, fresh.get(key, existing.get(key, [])))
         inst = {
             "key": key, "name": name, "sub": sub, "unit": unit,
             "decimals": decimals, "source": source, "rows": rows,

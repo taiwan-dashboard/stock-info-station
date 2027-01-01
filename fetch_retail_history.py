@@ -111,6 +111,25 @@ def atomic_write(path, obj):
     tmp.replace(path)
 
 
+def is_bad_pct(v):
+    """% 欄位異常：非空但不是 0~100 的數字（含負天文數字、NaN、字串）。"""
+    return v is not None and not (isinstance(v, (int, float)) and 0 <= v <= 100)
+
+
+def sanitize_bad(extras):
+    """既有 h 大戶/散戶異常值先清成 None（顯示無資料、不畫假值），
+    待本腳本/大戶腳本向 TDCC 重查補回；有效值不動。回傳清除列數。
+    須在任務清單算好後呼叫，否則異常列繞過 done 的判斷會失效。"""
+    cleared = 0
+    for e in extras.values():
+        for row in e.get("h", []):
+            for i in (1, 2):
+                if len(row) > i and is_bad_pct(row[i]):
+                    row[i] = None
+                    cleared += 1
+    return cleared
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--codes", help="逗號分隔代號；預設 extras 中 h 有缺散戶%者")
@@ -138,9 +157,9 @@ def main():
         for row in extras.get(code, {}).get("h", []):
             date = row[0]
             # 有效既有值不覆蓋；空值與 0~100 外異常值才補
-            if len(row) > 2 and row[2] is not None and 0 <= row[2] <= 100:
+            if len(row) > 2 and row[2] is not None and not is_bad_pct(row[2]):
                 continue
-            is_bad = len(row) > 2 and row[2] is not None and not 0 <= row[2] <= 100
+            is_bad = len(row) > 2 and is_bad_pct(row[2])
             if f"{code}:{date}" in done and not is_bad:
                 continue  # 異常值繞過 checkpoint 重查
             tasks.append((code, date))
@@ -148,6 +167,11 @@ def main():
     if args.limit:
         tasks = tasks[:args.limit]
     print(f"待抓 {len(tasks)} 個任務（公司x週）", flush=True)
+    # 異常值先清成 None：本批沒排到/查無資料時也不再顯示負天文數字，
+    # 之後排程仍會重查（任務已算好，清除不影響本批清單）
+    cleared = sanitize_bad(extras)
+    if cleared:
+        print(f"異常值清除 {cleared} 格（清成空值待補抓）", flush=True)
 
     ok = nodata = err = 0
     t0 = time.time()
@@ -163,7 +187,7 @@ def main():
             else:
                 for row in extras[code]["h"]:
                     if row[0] == date and (len(row) <= 2 or row[2] is None
-                                           or not 0 <= row[2] <= 100):
+                                           or is_bad_pct(row[2])):
                         while len(row) < 3:
                             row.append(None)
                         row[2] = pct

@@ -37,6 +37,11 @@ TAIPEI = timezone(timedelta(hours=8))
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) stock-info-station/1.0"}
 KEEP_DAYS = 365 * 3 + 45
 
+try:
+    import finmind_fallback as fm  # 期交所 403 備援（免金鑰，見該檔實測註記）
+except ImportError:
+    fm = None
+
 
 def fetch_bytes(url, timeout=60, tries=3):
     # requests 對期交所較穩（urllib 常被中斷連線），無則退回 urllib
@@ -163,13 +168,21 @@ def fetch_tx_openapi(start, end):
 
 def fetch_tx(start, end):
     """臺股期貨 TX 近月連續：OpenAPI 最新一日優先，失敗退回 futDataDown 分段。"""
+    out = {}
     try:
         out = fetch_tx_openapi(start, end)
-        if out:
-            return out
-        raise ValueError("DailyMarketReportFut 無 TX 資料")
-    except Exception as e:  # noqa: BLE001 - 退回舊抓法，失敗由呼叫端保留舊資料
-        print(f"台股期貨 OpenAPI 失敗，退回 futDataDown：{e}")
+    except Exception as e:  # noqa: BLE001 - 退 FinMind 再退舊抓法
+        print(f"台股期貨 OpenAPI 失敗：{e}")
+    if fm is not None:
+        try:
+            for dt, row in fm.futures_near_bars("TX", start, end).items():
+                out.setdefault(dt, row)  # 官方有值不覆蓋；FinMind 補區間缺口
+        except Exception as e:  # noqa: BLE001
+            print(f"台股期貨 FinMind 失敗：{e}")
+    if out and max(out) >= (end - timedelta(days=3)).isoformat():
+        return out
+    if out:
+        print(f"台股期貨僅到 {max(out)}，再試 futDataDown 補 {end}")
     segs = []
     cur = start
     while cur <= end:
@@ -219,7 +232,9 @@ def fetch_tx(start, end):
                 if prev is None or month < prev[0]:  # 近月＝到期月份最小
                     by_date[dt] = (month, [dt, o, h, l, close,
                                            int(vol) if vol is not None else None])
-    return {dt: r for dt, (_, r) in by_date.items()}
+    for dt, (_, r) in by_date.items():
+        out.setdefault(dt, r)
+    return out
 
 
 def main():

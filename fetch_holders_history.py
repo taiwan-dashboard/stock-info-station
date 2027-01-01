@@ -24,6 +24,8 @@ extras 既有大戶% 完全一致，2022-12-30 查無，官方約保留 3 年）
 天文數字（323 家、2025-12-26~2026-02，舊解析誤抓合計列所致），
 列存在且非空故原本永遠不會重抓；本腳本把 0~100 外的值視為待修，
 繞過 done checkpoint 逐列向 TDCC 重查覆寫，parse 也加範圍守衛防再犯。
+任務算好後先把異常格清成 None（本批沒排到/查無也不顯示假值），
+有效值不覆蓋；fetch_retail_history 同步處理。
 
 漏週回補（2027-01-01 新增）：fetch_extras 每週只 append 集保開放資料的
 最新一週，某週漏跑/晚公布時，h 已有 155 期的上市櫃不在本腳本原本
@@ -140,6 +142,25 @@ def atomic_write(path, obj):
     tmp.replace(path)
 
 
+def is_bad_pct(v):
+    """% 欄位異常：非空但不是 0~100 的數字（含負天文數字、NaN、字串）。"""
+    return v is not None and not (isinstance(v, (int, float)) and 0 <= v <= 100)
+
+
+def sanitize_bad(extras):
+    """既有 h 大戶/散戶異常值先清成 None（顯示無資料、不畫假值），
+    待向 TDCC 重查補回；有效值不動。回傳清除格數。
+    須在任務清單算好後呼叫，否則異常列繞過 done 的判斷會失效。"""
+    cleared = 0
+    for e in extras.values():
+        for row in e.get("h", []):
+            for i in (1, 2):
+                if len(row) > i and is_bad_pct(row[i]):
+                    row[i] = None
+                    cleared += 1
+    return cleared
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--codes", help="逗號分隔代號；預設 stocks.json 中 h 期數 < --min-weeks 者")
@@ -183,14 +204,9 @@ def main():
     gap_codes = {c for c in extras if missing_gap(c)}
     print(f"漏週檢查 {gap_dates}：缺漏公司 {len(gap_codes)} 家", flush=True)
     def bad_dates(code):
-        rows = {row[0]: row for row in extras.get(code, {}).get("h", [])}
-        out = []
-        for d in target_dates:
-            row = rows.get(d)
-            if row and any(len(row) > i and row[i] is not None
-                           and not (0 <= row[i] <= 100) for i in (1, 2)):
-                out.append(d)
-        return out
+        # 掃 h 全部列（不限目標週）：非 canonical 週的異常列也要修
+        return [row[0] for row in extras.get(code, {}).get("h", [])
+                if any(len(row) > i and is_bad_pct(row[i]) for i in (1, 2))]
     bad_map = {c: bad_dates(c) for c in extras}
     bad_map = {c: v for c, v in bad_map.items() if v}
     print(f"異常值修復：{len(bad_map)} 家共 "
@@ -234,6 +250,11 @@ def main():
     if args.limit:
         tasks = tasks[:args.limit]
     print(f"待抓 {len(tasks)} 個任務（公司x週）", flush=True)
+    # 異常值先清成 None：本批沒排到/查無資料時也不再顯示負天文數字，
+    # 之後排程仍會重查（任務已算好，清除不影響本批清單；dry-run 不寫檔）
+    cleared = sanitize_bad(extras)
+    if cleared:
+        print(f"異常值清除 {cleared} 格（清成空值待補抓）", flush=True)
     if args.dry_run:
         return
 
@@ -256,9 +277,9 @@ def main():
                 # 原本只有1期者 old 值為舊口徑，仍以 TDCC 值校正）
                 keep = len(e.get("h", [])) > 1
                 big = old[1] if keep and len(old) > 1 and old[1] is not None \
-                    and 0 <= old[1] <= 100 else got[0]
+                    and not is_bad_pct(old[1]) else got[0]
                 retail = old[2] if keep and len(old) > 2 and old[2] is not None \
-                    and 0 <= old[2] <= 100 else got[1]
+                    and not is_bad_pct(old[2]) else got[1]
                 rows[date] = [date, big, retail]
                 e["h"] = [rows[d] for d in sorted(rows)][-156:]
                 ok += 1

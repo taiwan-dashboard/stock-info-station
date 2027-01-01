@@ -91,10 +91,12 @@ def fetch_one(etf):
             jd = get_json(f"https://query2.finance.yahoo.com/v8/finance/chart/{sym}?range=5y&interval=1d")
             rd = jd["chart"]["result"][0]; q = rd["indicators"]["quote"][0]
             for t, o, h, l, c, v in zip(rd["timestamp"], q["open"], q["high"], q["low"], q["close"], q["volume"]):
-                if None in (o, h, l, c):
-                    continue
+                if not c:
+                    continue  # 無真實收盤不造假點；開高低/量缺值寫None不用收盤/0冒充
                 bars.append([dt.datetime.fromtimestamp(t, dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d"),
-                             round(o, 2), round(h, 2), round(l, 2), round(c, 2), int((v or 0) / 1000)])
+                             round(o, 2) if o else None, round(h, 2) if h else None,
+                             round(l, 2) if l else None, round(c, 2),
+                             int(v / 1000) if v else None])
             bars = bars[-750:]
         except Exception:
             bars = []
@@ -385,9 +387,12 @@ def _prices_on(day):
 
 def _nav_on(day):
     """SITCA 境內基金每日淨值匯出，回傳 {證券代號: 淨值}（僅 ETF 類型 AH/AL）。
-    匯出偶發 IncompleteRead/截斷：解析出 ETF 不足200檔視為失敗，
-    重試3次再放棄，避免部分列被當完整、缺的檔永遠補不回。"""
-    out = {}
+    投信淨值陸續公布，SITCA 當晚常只有部分檔（實測 2026-12-31 隔日
+    晚間僅 121 檔、12-30 有 360 檔）：已公布的列是真實淨值照收，
+    不因不足 200 檔整批丟棄（舊門檻使 230 檔晚一天且已公布的也沒更新）；
+    缺的檔由 enrich_nav 涵蓋率 <90% 判斷下一班自動重抓補齊。
+    匯出截斷會在 sitca_export 拋錯走重試，解析到的完整列才會進 out。"""
+    best = {}
     for i in range(3):
         try:
             rows = sitca_export("IN2106.aspx", "IN2221_01", {
@@ -402,11 +407,13 @@ def _nav_on(day):
                 v = _num(r[7])
                 if v:
                     out[r[3]] = v
-        if len(out) >= 200:
-            return out
+        if len(out) > len(best):
+            best = out
+        if len(best) >= 200:
+            return best
         if i < 2:
             time.sleep(2 * (i + 1))
-    return out if len(out) >= 200 else {}
+    return best
 
 
 def enrich_nav(rows, old):
@@ -451,18 +458,13 @@ def enrich_nav(rows, old):
                 if nv:
                     navs[d] = nv
     codes = {r["code"] for r in rows}
-    # 無成交日官方收盤欄為「---」（櫃買）/「--」（上市），_prices_on 撈不到，
-    # 有淨值也會被交集丟掉（00870B 多日零成交、navHist 因此停在最後成交日）。
-    # 這種日子股價退回該檔 bars 當日收盤（Yahoo 無成交日沿用前收盤，與K線一致），
-    # bars 也沒有該日才退回 navHist 最近一筆股價；有官方收盤時仍以官方為準。
-    bar_close = {r["code"]: {b[0]: b[4] for b in r.get("bars") or []} for r in rows}
+    # 不做假資料：淨值缺不退回前值、股價缺不退回 bars/navHist 前值。
+    # 無成交日官方收盤為「---」撈不到時，該日不寫 navHist（停在最後真實日，
+    # 下一班重抓；如 00870B 零成交日），不用前收盤冒充當日股價算折溢價。
     for d in trading:
         iso = d.isoformat()
         for code in codes & set(navs.get(d, {})):
-            px = prices[d].get(code) or bar_close[code].get(iso)
-            if px is None and have[code]:
-                past = [k for k in have[code] if k < iso]
-                px = have[code][max(past)][1] if past else None
+            px = prices[d].get(code)
             if px:
                 have[code][iso] = [iso, px, navs[d][code]]
     for r in rows:
@@ -471,7 +473,13 @@ def enrich_nav(rows, old):
             r["navHist"] = hist
     cov = sum(1 for r in rows if r.get("navHist"))
     full = sum(1 for r in rows if len(r.get("navHist") or []) >= 60)
+    latest = max((r["navHist"][-1][0] for r in rows if r.get("navHist")),
+                 default=None)
+    at_latest = sum(1 for r in rows
+                    if r.get("navHist") and r["navHist"][-1][0] == latest)
     print(f"折溢價 navHist 涵蓋 {cov}/{len(rows)} 檔（≥60筆 {full} 檔），"
+          f"最新淨值日 {latest} 已到 {at_latest} 檔、晚於該日 "
+          f"{cov - at_latest} 檔（SITCA 未公布者下一班自動重抓），"
           f"本次補 {len(trading)} 個交易日")
 
 

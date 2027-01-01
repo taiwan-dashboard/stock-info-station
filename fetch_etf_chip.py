@@ -121,8 +121,8 @@ def sbl_day(day, codes, interval=0.4):
         ok += 1
         for r in _flat(j):
             code = str(r[0]).strip()
-            if code in codes and len(r) > 12:
-                out[code] = round((num(r[12]) or 0) / 1000)
+            if code in codes and len(r) > 12 and num(r[12]) is not None:
+                out[code] = round(num(r[12]) / 1000)  # 空欄缺資料=null斷柱，不寫0
     j = get_json(f"https://www.tpex.org.tw/www/zh-tw/margin/sbl?date={day:%Y/%m/%d}"
                  "&response=json")
     time.sleep(interval)
@@ -130,8 +130,8 @@ def sbl_day(day, codes, interval=0.4):
         ok += 1
         for r in _flat(j):
             code = str(r[0]).strip()
-            if code in codes and len(r) > 12:
-                out[code] = round((num(r[12]) or 0) / 1000)
+            if code in codes and len(r) > 12 and num(r[12]) is not None:
+                out[code] = round(num(r[12]) / 1000)  # 空欄缺資料=null斷柱，不寫0
     return out, ok
 
 

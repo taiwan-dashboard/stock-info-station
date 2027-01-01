@@ -595,6 +595,12 @@ def update_prices_daily(data, now):
     日期仍是上月最後交易日，須能回頭校正上月列；且來源日期比既有
     last_day 舊時不覆蓋，避免月收盤倒退。"""
     prices = bulk_latest_prices()
+    # 來源日期分布印出：上市 STOCK_DAY_ALL 晚間/清晨可能仍停前一交易日
+    # （2026-12-31 22:30 上市12/30、隔晨06:10才12/31），log 直接看得出
+    # 是來源未翻還是程式沒補；隔晨06:40/07:40補跑班自動校正。
+    from collections import Counter
+    print("  批量來源日期分布", Counter(d for d, _ in prices.values()).most_common(4),
+          flush=True)
     updated = skipped_stale = 0
     for code, company in data["companies"].items():
         if code not in prices:
@@ -620,8 +626,14 @@ def update_prices_daily(data, now):
             continue
         updated += 1
     save(data)
+    last_days = Counter()
+    for company in data["companies"].values():
+        monthly = company.get("monthly") or []
+        if monthly:
+            last_days[_last_day_iso(monthly[-1].get("last_day"))] += 1
     print(f"批量股價完成：更新 {updated}／已覆蓋 {len(data['companies'])} 家"
-          f"（來源較舊跳過 {skipped_stale}）")
+          f"（來源較舊跳過 {skipped_stale}）；月收盤最後日分布 "
+          f"{last_days.most_common(4)}")
     return updated
 
 

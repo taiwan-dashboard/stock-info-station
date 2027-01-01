@@ -31,6 +31,11 @@ OUT = os.path.join(BASE, "data", "leading.json")
 TAIPEI = timezone(timedelta(hours=8))
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) stock-info-station/1.0"}
 
+try:
+    import finmind_fallback as fm  # 期交所 403 備援（免金鑰，見該檔實測註記）
+except ImportError:
+    fm = None
+
 # ADR代號, 名稱, 台股代號(None=無台股對照), 換股率(1 ADR = 幾股台股)
 ADR = [
     ("APWC", "亞太電線電纜", None, None),
@@ -238,13 +243,22 @@ def fetch_night(old, full):
                                 "vol": int(vol) if vol is not None else None})
         if best and best[1]["date"]:
             merged[best[1]["date"]] = best[1]
-            cutoff = (today - timedelta(days=400)).isoformat()
-            out = [merged[d] for d in sorted(merged) if d >= cutoff]
-            print(f"夜盤(OpenAPI) {len(out)} 筆，最新 {out[-1]['date']} 收 {out[-1]['close']}")
-            return out
-        raise ValueError("DailyMarketReportFut 無盤後 TX 資料")
-    except Exception as e:  # noqa: BLE001 - 退回舊分段抓法
-        print(f"夜盤 OpenAPI 失敗，退回 futDataDown：{e}")
+        else:
+            raise ValueError("DailyMarketReportFut 無盤後 TX 資料")
+    except Exception as e:  # noqa: BLE001 - 退 FinMind 再退舊分段抓法
+        print(f"夜盤 OpenAPI 失敗：{e}")
+    if fm is not None:
+        try:
+            for dt, row in fm.futures_night("TX", start, today).items():
+                merged.setdefault(dt, row)  # 官方有值不覆蓋，補區間缺口
+        except Exception as e:  # noqa: BLE001
+            print(f"夜盤 FinMind 失敗：{e}")
+    if merged and max(merged) >= (today - timedelta(days=3)).isoformat():
+        cutoff = (today - timedelta(days=400)).isoformat()
+        out = [merged[d] for d in sorted(merged) if d >= cutoff]
+        print(f"夜盤 {len(out)} 筆，最新 {out[-1]['date']} 收 {out[-1]['close']}")
+        return out
+    print("夜盤官方/FinMind 未到最新，退回 futDataDown")
     for cur, seg_end in reversed(segs):  # 最近一段先抓，確保最新夜盤先到手
         try:
             rows = taifex_csv("futDataDown", cur, seg_end, "TX")
@@ -333,11 +347,27 @@ def fetch_options(old):
                               "strikes": [[x, calls.get(x, 0), puts.get(x, 0)]
                                           for x in strikes]}
                 print(f"選擇權(OpenAPI) {day_s} {month} 買權最大 {max_call} 賣權最大 {max_put}")
-                cutoff = (today - timedelta(days=400)).isoformat()
-                return latest, [hist[d] for d in sorted(hist) if d >= cutoff]
-        raise ValueError("DailyMarketReportOpt 無 TXO 月選資料")
-    except Exception as e:  # noqa: BLE001 - 退回舊逐日抓法，失敗保留舊值
-        print(f"選擇權 OpenAPI 失敗，退回 optDataDown：{e}")
+        else:
+            raise ValueError("DailyMarketReportOpt 無 TXO 月選資料")
+    except Exception as e:  # noqa: BLE001 - 退 FinMind 再退舊逐日抓法
+        print(f"選擇權 OpenAPI 失敗：{e}")
+    if fm is not None:
+        try:
+            fm_start = today - timedelta(days=21)
+            if hist:
+                fm_start = min(fm_start,
+                               date.fromisoformat(max(hist)) - timedelta(days=3))
+            fm_latest, fm_hist = fm.options_max_oi(fm_start, today)
+            for dt, row in fm_hist.items():
+                hist.setdefault(dt, row)  # 官方有值不覆蓋，補缺口日
+            if latest is None or fm_latest["date"] > latest["date"]:
+                latest = fm_latest
+        except Exception as e:  # noqa: BLE001
+            print(f"選擇權 FinMind 失敗：{e}")
+    if latest and latest["date"] >= (today - timedelta(days=3)).isoformat():
+        cutoff = (today - timedelta(days=400)).isoformat()
+        return latest, [hist[d] for d in sorted(hist) if d >= cutoff]
+    print("選擇權官方/FinMind 未到最新，退回 optDataDown")
     for back in range(0, 8):
         day = today - timedelta(days=back)
         if day.weekday() >= 5:
@@ -437,16 +467,34 @@ def yahoo_bars(symbol, rng="5y"):
         o, h, l, c = q["open"][i], q["high"][i], q["low"][i], q["close"][i]
         if c is None and i == len(res["timestamp"]) - 1:
             c = (res.get("meta") or {}).get("regularMarketPrice")  # Yahoo最後一根收盤空值，用即時價補
-        if c is not None:
-            o = o or c; h = h or c; l = l or c  # 韓股最後一根開高低空值，用收盤補
-        if None in (o, h, l, c):
-            continue
+        if c is None or c == 0:
+            continue  # 無真實收盤不造假點
+        # 開高低缺值/0 寫 None，不用收盤冒充（不做假資料）；量缺值/0 寫 None
+        clean = lambda v: round(v, 2) if v else None  # noqa: E731
+        vol = q["volume"][i]
         dt = datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d")
-        rows.append([dt, round(o, 2), round(h, 2), round(l, 2), round(c, 2),
-                     int(q["volume"][i] or 0)])
+        rows.append([dt, clean(o), clean(h), clean(l), round(c, 2),
+                     int(vol) if vol else None])
     if not rows:
         raise ValueError(f"Yahoo {symbol} 無K線")
     return rows[-750:]
+
+
+def sanitize_bars(rows, futures=False):
+    """清掉已存假值：開高低 0->None、量 0->None、收盤 0/None 整列移除。
+    Yahoo 期貨（=F）最新一根量常直接複製前一日（2026-12-31 NQ/YM/ES 實測
+    與 12-30 完全相同），偵測到與前一根相同就寫 None，不複製不估算；
+    下一班 Yahoo 給真實量後合併覆蓋。"""
+    out = []
+    for r in rows or []:
+        if len(r) < 6 or not r[4]:
+            continue
+        out.append([r[0]] + [v if v else None for v in r[1:4]]
+                   + [r[4], int(r[5]) if r[5] else None])
+    if futures and len(out) >= 2 and out[-1][5] is not None \
+            and out[-1][5] == out[-2][5]:
+        out[-1][5] = None
+    return out
 
 
 def fetch_idx_bars(old):
@@ -459,6 +507,7 @@ def fetch_idx_bars(old):
             print(f"K線 {key} {len(out[key])} 筆 最新 {out[key][-1][0]}")
         except Exception as e:  # noqa: BLE001 - 單項失敗保留舊資料
             print(f"K線 {key} 失敗保留舊資料：{e}")
+        out[key] = sanitize_bars(out.get(key), futures=sym.endswith("=F"))
     return out
 
 

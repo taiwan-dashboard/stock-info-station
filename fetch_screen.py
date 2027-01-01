@@ -338,15 +338,15 @@ def sbl_day_parts(d):
     if j and j.get("data") and j.get("date")==f"{d:%Y%m%d}":
         for r in j["data"]:
             code=r[0].strip()
-            if re.fullmatch(r"[1-9]\d{3}",code) and len(r)>12:
-                tw[code]=round((num(r[12]) or 0)/1000)
+            if re.fullmatch(r"[1-9]\d{3}",code) and len(r)>12 and num(r[12]) is not None:
+                tw[code]=round(num(r[12])/1000)  # 欄位空=缺資料寫null斷柱，不寫0不沿用前值
     tp={}
     j=get_json(f"https://www.tpex.org.tw/www/zh-tw/margin/sbl?date={d:%Y/%m/%d}&response=json")
     if j and j.get("tables") and j.get("date")==f"{d:%Y%m%d}":
         for r in j["tables"][0].get("data") or []:
             code=str(r[0]).strip()
-            if re.fullmatch(r"[1-9]\d{3}",code) and len(r)>12:
-                tp[code]=round((num(r[12]) or 0)/1000)
+            if re.fullmatch(r"[1-9]\d{3}",code) and len(r)>12 and num(r[12]) is not None:
+                tp[code]=round(num(r[12])/1000)
     return tw,tp
 
 def sbl_day(d):

@@ -24,8 +24,16 @@
       # 慢速分批補 14 季：自動挑下一批未滿 14 季的公司（上市→上櫃→興櫃），
       # 已試過無申報的季別記在 data/backfill_state.json 不重抓；GitHub Actions 每 6 小時跑一批
   python3 fetch_mops.py --force         # 最新一季重抓
+  python3 fetch_mops.py --prices-only   # 只更新 stocks.json 股價欄（早班補抓）
+
+股價停更根因（2026-12-31）：companies 排程台北21:00 跑時 TWSE/TPEx OpenAPI
+每日股價常還停在前一交易日（隔天早上才更新到當日），stocks.json 股價
+因此慢一天。修法：記錄各來源價格日期寫入 meta.price_date；screen.json.gz
+（fetch_screen 盤後16:30 已更新當日收盤）日期較新時同步其收盤價；
+companies.yml 另加台北07:10 --prices-only 早班補齊。
 """
 import argparse
+import gzip
 import http.client
 import json
 import os
@@ -232,11 +240,26 @@ def fetch_bs_summary():
     return latest_idx, capital
 
 
+def _roc_date(s):
+    """民國日期 1151231 / 115/12/31 -> 2026-12-31，解析失敗回 None。"""
+    digits = re.sub(r"\D", "", str(s or ""))
+    if len(digits) == 7:
+        return f"{int(digits[:3]) + 1911}-{digits[3:5]}-{digits[5:]}"
+    if len(digits) == 8:
+        return f"{digits[:4]}-{digits[4:6]}-{digits[6:]}"
+    return None
+
+
 def fetch_prices():
-    """回傳 {code: (price, change, change_pct)}，抓不到的欄位為 None"""
+    """回傳 ({code: (price, change, change_pct)}, 價格日期或 None)。
+    OpenAPI 每日股價在晚間常仍為前一交易日，日期必須一起回報不可假裝當日。"""
     prices = {}
+    dates = []
     try:
         for r in http_get_json(f"{TWSE}/exchangeReport/STOCK_DAY_ALL"):
+            d = _roc_date(r.get("Date"))
+            if d:
+                dates.append(d)
             code, close, chg = str(r.get("Code", "")).strip(), to_float(r.get("ClosingPrice")), to_float(r.get("Change"))
             if code and close:
                 prev = close - chg if chg is not None else None
@@ -245,6 +268,9 @@ def fetch_prices():
         print(f"  [警告] 上市股價抓取失敗: {e}", file=sys.stderr)
     try:
         for r in http_get_json(f"{TPEX}/tpex_mainboard_quotes"):
+            d = _roc_date(r.get("Date"))
+            if d:
+                dates.append(d)
             code, close = str(r.get("SecuritiesCompanyCode", "")).strip(), to_float(r.get("Close"))
             chg_raw = str(r.get("Change", "")).replace("+", "").strip()
             chg = to_float(chg_raw)
@@ -263,7 +289,37 @@ def fetch_prices():
                 prices[code] = (close, chg, round(chg / prev * 100, 2) if prev and chg is not None else None)
     except Exception as e:  # noqa: BLE001
         print(f"  [警告] 興櫃股價抓取失敗: {e}", file=sys.stderr)
-    return prices
+    return prices, (max(dates) if dates else None)
+
+
+def screen_prices():
+    """screen.json.gz 當日收盤（fetch_screen 盤後更新）-> (prices, 日期)。
+    僅在日期比 OpenAPI 股價新時由呼叫端採用，補晚間 OpenAPI 慢一天。"""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "data", "screen.json.gz")
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception as e:  # noqa: BLE001
+        print(f"  [警告] screen.json.gz 讀取失敗: {e}", file=sys.stderr)
+        return {}, None
+    prices = {}
+    for st in d.get("stocks", []):
+        if st.get("code") and st.get("close"):
+            prices[st["code"]] = (st["close"], st.get("chg"), st.get("chgPct"))
+    return prices, (d.get("meta") or {}).get("date")
+
+
+def latest_prices():
+    """OpenAPI 股價 + screen 同步（取日期較新者）-> (prices, price_date)。"""
+    prices, price_date = fetch_prices()
+    print(f"  OpenAPI 股價 {len(prices)} 家，價格日期 {price_date}")
+    scr, scr_date = screen_prices()
+    if scr and scr_date and (price_date is None or scr_date > price_date):
+        prices.update(scr)
+        price_date = scr_date
+        print(f"  screen 收盤較新（{scr_date}），同步 {len(scr)} 家股價")
+    return prices, price_date
 
 
 # ---------------------------------------------------------------- MOPS 解析
@@ -426,7 +482,7 @@ def save_backfill_state(output, state):
     os.replace(tmp, path)
 
 
-def save(path, companies, histories, prices, latest_idx):
+def save(path, companies, histories, prices, latest_idx, price_date=None):
     stocks = [build_stock(code, companies[code], histories.get(code, {}), prices.get(code))
               for code in sorted(companies)]
     # 只輸出有最新一季資料或至少有歷史的公司？規格：涵蓋所有公司 -> 全輸出，缺資料欄位 null
@@ -437,6 +493,7 @@ def save(path, companies, histories, prices, latest_idx):
     out = {
         "meta": {
             "updated_at": datetime.now(TAIPEI).isoformat(timespec="seconds"),
+            "price_date": price_date,
             "latest_quarter": q_label(y, s),
             "source": "MOPS / TWSE / TPEx OpenAPI",
             "total_count": len(stocks),
@@ -463,7 +520,32 @@ def main():
     ap.add_argument("--with-prev", action="store_true", help="連上一季一起抓（補季增率 QoQ）")
     ap.add_argument("--force", action="store_true", help="最新一季已抓過也重抓")
     ap.add_argument("--interval", type=float, default=0.6, help="MOPS 請求間隔秒數")
+    ap.add_argument("--prices-only", action="store_true",
+                    help="只更新既有 stocks.json 的股價欄與 meta.price_date")
     args = ap.parse_args()
+
+    if args.prices_only:
+        with open(args.output, encoding="utf-8") as f:
+            data = json.load(f)
+        prices, price_date = latest_prices()
+        if not prices:
+            print("股價抓取全失敗，保留舊檔", file=sys.stderr)
+            return 1
+        updated = 0
+        for st in data.get("stocks", []):
+            p = prices.get(st.get("code"))
+            if p and p[0] is not None:
+                st["price"], st["change"], st["change_pct"] = p
+                updated += 1
+        data.setdefault("meta", {})["updated_at"] = \
+            datetime.now(TAIPEI).isoformat(timespec="seconds")
+        data["meta"]["price_date"] = price_date
+        tmp = args.output + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, args.output)
+        print(f"股價更新 {updated} 家，價格日期 {price_date}")
+        return 0
 
     print("抓取公司基本資料（上市/上櫃/興櫃）…")
     companies = fetch_companies()
@@ -490,8 +572,9 @@ def main():
                         prices[st["code"]] = (st["price"], st.get("change"), st.get("change_pct"))
         except Exception:  # noqa: BLE001
             pass
-    prices.update(fetch_prices())
-    print(f"  股價 {len(prices)} 家")
+    fresh_prices, price_date = latest_prices()
+    prices.update(fresh_prices)
+    print(f"  股價 {len(prices)} 家，價格日期 {price_date}")
 
     histories = load_existing(args.output)
     print(f"  既有歷史：{len(histories)} 家")
@@ -577,14 +660,14 @@ def main():
             print(f"  [{n}/{len(codes)}] {code} {companies[code]['name']} 失敗：{e}",
                   file=sys.stderr)
         if n % 20 == 0:
-            save(args.output, companies, histories, prices, latest_idx)
+            save(args.output, companies, histories, prices, latest_idx, price_date)
             if args.backfill:
                 save_backfill_state(args.output, backfill_state)
             print(f"  進度 {n}/{len(codes)}（完成 {done}、跳過 {skipped}、失敗 {failed}）已存檔")
 
     if args.backfill:
         save_backfill_state(args.output, backfill_state)
-    out = save(args.output, companies, histories, prices, latest_idx)
+    out = save(args.output, companies, histories, prices, latest_idx, price_date)
     with_cl = sum(1 for st in out["stocks"] if st["latest"]["cl"] is not None)
     with_qoq = sum(1 for st in out["stocks"] if st["latest"]["cl_qoq"] is not None)
     print(f"完成：輸出 {args.output}")

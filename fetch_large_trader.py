@@ -6,6 +6,10 @@
 前十大交易人買方/賣方口數，淨額 = 買方 - 賣方（紅多綠空）。
 增量模式（預設）：讀現有 data/large_trader.json，只抓最後日期往前 7 天
 重疊區間到今天；--full 回抓近 200 天。失敗保留舊檔不覆寫。
+備援查證（2027-01-01）：期交所 OpenAPI/www 皆 403；FinMind
+TaiwanFuturesOpenInterestLargeTraders 為 Backer 付費資料集（免金鑰回 400），
+鉅亨/Yahoo 無十大交易人資料。無免費備援時停在最後真實日期並標 stale，
+下一班自動重試並補抓缺口段，不補假點。
 """
 import csv
 import http.client
@@ -56,14 +60,14 @@ def fetch_openapi():
     raise last
 
 
-def fetch_chunk(start, end):
+def fetch_chunk(start, end, tries=6):
     data = urllib.parse.urlencode({
         "queryStartDate": start.strftime("%Y/%m/%d"),
         "queryEndDate": end.strftime("%Y/%m/%d"),
     }).encode()
     best = {}
     last = None
-    for i in range(6):
+    for i in range(tries):
         try:
             req = urllib.request.Request(URL, data=data, headers=UA)
             with urllib.request.urlopen(req, timeout=90) as r:
@@ -104,6 +108,9 @@ def save(merged, today):
         return rows
     out = {"updated": datetime.now(TAIPEI).isoformat(timespec="seconds"),
            "source": "期交所大額交易人未沖銷部位（臺股期貨所有契約）",
+           "last_date": rows[-1]["date"],
+           # 超過 4 天沒新資料視為停更（假日連假除外由前端依日期判斷），不補假點
+           "stale": rows[-1]["date"] < (today - timedelta(days=4)).isoformat(),
            "rows": rows}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
@@ -141,12 +148,23 @@ def main():
     except Exception as e:  # noqa: BLE001 - 退回舊下載
         print(f"十大交易人 OpenAPI 失敗，退回 largeTraderFutDown：{e}")
     if oa_ok and not full and old:
-        chunks = []  # 每日增量 OpenAPI 最新一日已足，歷史靠舊檔保留
+        # OpenAPI 只回最新一日：與舊檔之間有缺口（403 停更後恢復）時，
+        # 仍逐段試舊下載補缺口（少重試避免 hammer 403），補不到保留缺口下一班再試
+        gap_start = date.fromisoformat(max(old)) + timedelta(days=1)
+        gap_end = date.fromisoformat(max(merged)) - timedelta(days=1)
+        chunks = []
+        s = gap_start
+        while s <= gap_end:
+            e = min(s + timedelta(days=6), gap_end)
+            chunks.append((s, e))
+            s = e + timedelta(days=1)
+        if chunks:
+            print(f"十大交易人缺口 {gap_start}~{gap_end}，試舊下載補洞")
     for c in chunks:  # 期交所平行抓取易斷線，逐段抓、單段失敗保留舊資料續跑
         try:
             rows = {}
             for _ in range(5):
-                rows = fetch_chunk(*c)
+                rows = fetch_chunk(*c, tries=2 if oa_ok else 6)
                 # 截斷時 TX 列（檔尾）會缺段尾日期，重抓
                 if rows and max(rows) >= (c[1] - timedelta(days=3)).isoformat():
                     break
