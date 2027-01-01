@@ -32,31 +32,72 @@ OPENAPI = "https://openapi.taifex.com.tw/v1/OpenInterestOfLargeTradersFutures"
 KEEP_DAYS = 365 * 3 + 45
 
 
+CSV_FIELDS = {
+    "日期": "Date", "商品(契約)": "Contract", "商品（契約）": "Contract",
+    "契約": "Contract", "到期月份(週別)": "SettlementMonth",
+    "到期月份（週別）": "SettlementMonth", "交易人類別": "TypeOfTraders",
+    "前五大交易人買方數量": "Top5Buy", "前五大交易人買方": "Top5Buy",
+    "前五大交易人賣方數量": "Top5Sell", "前五大交易人賣方": "Top5Sell",
+    "前十大交易人買方數量": "Top10Buy", "前十大交易人買方": "Top10Buy",
+    "前十大交易人賣方數量": "Top10Sell", "前十大交易人賣方": "Top10Sell",
+    "全市場未沖銷部位數": "OIOfMarket", "全市場未沖銷部位": "OIOfMarket",
+}
+
+
+def parse_openapi_payload(raw):
+    """2026-07起Futures可能回CSV而非JSON：雙格式解析成dict列。"""
+    text = raw.decode("utf-8-sig", errors="replace").strip()
+    if text.startswith("[") or text.startswith("{"):
+        data = json.loads(text)
+        return data if isinstance(data, list) else [data]
+    rows = list(csv.reader(io.StringIO(text)))
+    if len(rows) < 2:
+        raise ValueError("OpenAPI 回應非 JSON/CSV 資料（可能403頁）")
+    header = [CSV_FIELDS.get(h.strip(), h.strip()) for h in rows[0]]
+    return [dict(zip(header, r)) for r in rows[1:] if len(r) == len(header)]
+
+
 def fetch_openapi():
-    """OpenAPI 最新一日：TX、SettlementMonth 999912（所有契約）、TypeOfTraders 0。"""
+    """OpenAPI 最新一日：TX所有契約全部交易人淨額＋特定法人近月淨額核對欄。"""
     last = None
-    for i in range(3):
+    for i in range(4):
         try:
             import requests  # urllib 對 OpenAPI chunked 回應會讀到 0 bytes
-            r = requests.get(OPENAPI, headers=UA, timeout=90)
+            r = requests.get(OPENAPI, headers={**UA, "Accept": "application/json, text/csv"},
+                             timeout=90)
+            if r.status_code in (403, 429):
+                raise RuntimeError(f"OpenAPI HTTP {r.status_code}（Cloudflare擋）")
             r.raise_for_status()
-            raw = r.content
-            rows = {}
-            for c in json.loads(raw.decode("utf-8", errors="replace")):
-                if (c.get("Contract") != "TX" or str(c.get("SettlementMonth")) != "999912"
-                        or str(c.get("TypeOfTraders")) != "0"):
+            recs = parse_openapi_payload(r.content)
+            rows, spec_near = {}, {}
+            for c in recs:
+                if str(c.get("Contract", "")).strip() != "TX":
                     continue
-                d = str(c.get("Date", ""))
+                d = str(c.get("Date", "")).strip().replace("/", "").replace("-", "")
                 dt = f"{d[:4]}-{d[4:6]}-{d[6:8]}" if len(d) == 8 else d
-                buy, sell = int(c["Top10Buy"]), int(c["Top10Sell"])
-                rows[dt] = {"date": dt, "long": buy, "short": sell,
-                            "net": buy - sell, "oi": int(c["OIOfMarket"])}
+                month = str(c.get("SettlementMonth", "")).strip()
+                typ = str(c.get("TypeOfTraders", "")).strip()
+                try:
+                    buy = int(str(c["Top10Buy"]).replace(",", ""))
+                    sell = int(str(c["Top10Sell"]).replace(",", ""))
+                except (KeyError, ValueError):
+                    continue
+                if month == "999912" and typ == "0":
+                    rows[dt] = {"date": dt, "long": buy, "short": sell,
+                                "net": buy - sell,
+                                "oi": int(str(c["OIOfMarket"]).replace(",", ""))}
+                elif typ == "1" and month.isdigit() and month != "999912":
+                    if dt not in spec_near or month < spec_near[dt][0]:
+                        spec_near[dt] = (month, buy - sell)
+            for dt, (_, net) in spec_near.items():
+                if dt in rows:
+                    rows[dt]["spec_net_near"] = net
             if rows:
                 return rows
             raise ValueError("OpenInterestOfLargeTradersFutures 無 TX 所有契約資料")
-        except Exception as e:  # noqa: BLE001 - 截斷 JSON 重試
+        except Exception as e:  # noqa: BLE001 - 403/截斷長退避重試
             last = e
-            time.sleep(1.5 * (i + 1))
+            time.sleep((30, 60, 90, 120)[i])
     raise last
 
 
