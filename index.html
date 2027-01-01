@@ -2008,12 +2008,24 @@ function rtTabBase(key){
 const RT_INTL_KEYS=["nq","ym","es","nikkei","kospi","sse","szse","hsi"]; // 預覽665：國際股市/期貨一律今日盤中走勢，不顯示近30日收盤
 function rtTabIndexData(key){
   const b=rtTabBase(key);if(!b)return null;const win=realtimeWindow();
-  const jq=rtJkData?.[key];
+  const jq=rtJkData?.[key];let res=null;
   // 預覽658/665：海外以報價交易日為準，假日舊報價不標live、不推假今日棒；但有報價就顯示，不變「--」
-  if(jq&&jq.close>0&&!(jq.date&&b.date&&jq.date<b.date)){const _pv=(jq.date&&b.date&&jq.date<=b.date)?b.prev:(jq.prev_close||b.close);return{...b,close:jq.close,prev:_pv>0?_pv:null,chg:_pv>0?+(jq.close-_pv).toFixed(2):null,vol:null,live:jq.date===win.today,date:jq.date,delayed:(key==="ym"||key==="es")?10:15,quoteTime:jq.time?.slice(0,5)};}
-  const q=rtTabIndexQuotes[key];
-  if(q&&q.close>0&&!(q.date&&b.date&&q.date<b.date)){const _pv=(q.date&&b.date&&q.date<=b.date)?b.prev:(q.prev_close||b.close);return{...b,...q,name:b.name,prev:_pv>0?_pv:null,chg:_pv>0?+(q.close-_pv).toFixed(2):null,vol:q.volume?Math.round(q.volume/1000):b.vol,live:q.date===win.today,date:q.date};}
-  return{...b,live:false};
+  if(jq&&jq.close>0&&!(jq.date&&b.date&&jq.date<b.date)){const _pv=(jq.date&&b.date&&jq.date<=b.date)?b.prev:(jq.prev_close||b.close);res={...b,close:jq.close,prev:_pv>0?_pv:null,chg:_pv>0?+(jq.close-_pv).toFixed(2):null,vol:null,live:jq.date===win.today,date:jq.date,delayed:(key==="ym"||key==="es")?10:15,quoteTime:jq.time?.slice(0,5)};}
+  if(!res){const q=rtTabIndexQuotes[key];
+  if(q&&q.close>0&&!(q.date&&b.date&&q.date<b.date)){const _pv=(q.date&&b.date&&q.date<=b.date)?b.prev:(q.prev_close||b.close);res={...b,...q,name:b.name,prev:_pv>0?_pv:null,chg:_pv>0?+(q.close-_pv).toFixed(2):null,vol:q.volume?Math.round(q.volume/1000):b.vol,live:q.date===win.today,date:q.date};}}
+  if(!res)res={...b,live:false};
+  /* v857：台指期盤後顯示夜盤走勢時卡片對齊夜盤收盤（較日盤漲跌、標夜盤日期），不與日盤收盤對不上；
+     夜盤進行中即時報價優先，不覆蓋 */
+  if(key==="tx"&&!res.live&&typeof rtTabSeriesSess!=="undefined"&&rtTabSeriesSess.tx?.[0]===900){
+    const pts=rtTabSeries.tx||[],sd=rtTabSeriesDate.tx;
+    if(pts.length>=2&&sd&&(!b.date||sd>=b.date)){
+      const dayRow=(INDICES?.tx?.rows||[]).find(r=>r[0]===sd);
+      const pv=dayRow?dayRow[4]:(b.date===sd?b.close:res.prev);
+      const close=pts[pts.length-1].price;
+      if(close>0&&pv>0)return{...res,close,prev:pv,chg:+(close-pv).toFixed(2),date:sd,live:false,night:true};
+    }
+  }
+  return res;
 }
 /* 預覽659：分時歷史補齊＋時間解析（全部指數/公司共用）。
    v855 不做假資料：取消 forward fill——缺分鐘不沿用前價補橫線，只斜線連真實成交點；
@@ -2024,6 +2036,34 @@ function rtSession(key){ /* 預覽683：台指日夜盤依台北時間動態切�
   if(["nq","ym","es"].includes(key))return rtUsDst()?[360,1740]:[420,1800]; /* 夏令6:00-隔天5:00，冬令7:00-隔天6:00 */
   if(key==="tx"){const m=taipeiClock().mins;return (m>=900||m<525)?[900,1740]:[525,825];} /* 預覽698：夜盤收盤到日盤開盤前顯示夜盤走勢 */
   return RT_SESSIONS[key]||[540,810];}
+/* v857 全部盤後上一盤：以「盤別」為單位往前找7天最近一盤整段（台指日盤/夜盤分開、美期跨午夜盤、
+   其他指數單盤），盤後/假日/週末顯示上一盤標日期到下次開盤，來源真無才無分時不畫假線 */
+function rtDateAdd(ds,days){const d=new Date(ds+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
+function rtDateOrd(ds){return Math.floor(Date.parse(ds+"T00:00:00Z")/86400000);}
+function rtSessEndAbs(date,sess){return rtDateOrd(date)*1440+sess[1];}
+function rtSessionCandidates(key,today,nowMins){
+  const sessList=key==="tx"?[[525,825],[900,1740]]:[rtSession(key)];
+  const nowAbs=rtDateOrd(today)*1440+nowMins,out=[];
+  for(let off=0;off<=7;off++){const ds=rtDateAdd(today,-off);
+    for(const sess of sessList){const startAbs=rtDateOrd(ds)*1440+sess[0],endAbs=rtSessEndAbs(ds,sess);
+      if(startAbs<=nowAbs)out.push({date:ds,sess,startAbs,endAbs,live:nowAbs>=startAbs&&nowAbs<=endAbs});}}
+  return out.sort((a,b)=>b.endAbs-a.endAbs||b.startAbs-a.startAbs);
+}
+function rtDailyRows(key){ /* [[date,close]...] 日資料，供上一盤平盤基準 */
+  let rows=[];
+  if(key==="taiex")rows=(MARKET?.rows||[]).filter(x=>x.close!=null).map(x=>[x.date,x.close]);
+  else if(key==="otc"||key==="tx")rows=(INDICES?.[key]?.rows||[]).map(r=>[r[0],r[4]]);
+  else{const m=new Map();(GLOBAL?.instruments?.find(i=>i.key===key)?.rows||[]).forEach(r=>m.set(r[0],r[4]));
+    (LEADING?.idxBars?.[key]||[]).forEach(r=>m.set(r[0],r[4]));rows=[...m.entries()];}
+  return rows.filter(r=>r[0]&&r[1]>0).sort((a,b)=>a[0]<b[0]?-1:1);
+}
+function rtPrevForSession(key,ptsDate,sess){
+  if(!ptsDate)return null;const rows=rtDailyRows(key);if(!rows.length)return null;
+  if(key==="tx"&&sess?.[0]===900){const r=rows.find(x=>x[0]===ptsDate);return r?r[1]:null;} /* 夜盤平盤=當日日盤收盤 */
+  const before=rows.filter(x=>x[0]<ptsDate),last=rows[rows.length-1];
+  if(ptsDate>last[0])return last[1]; /* 今日盤中日資料未更新，平盤=最後日收盤 */
+  return before.length?before[before.length-1][1]:null;
+}
 const _rtTpFmt=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 function rtTaipeiParts(ts){
   const n=Number(ts); if(!Number.isFinite(n)||n<=0)return null;
@@ -2042,21 +2082,19 @@ function rtForwardFill(pts,sess,nowMins){ /* v855：只去重排序，缺分鐘�
       vol:prev?Math.max(prev.vol||0,x.vol||0):(x.vol||0),cumVol:Math.max(prev?.cumVol||0,x.cumVol||x.vol||0),volInc:(prev?.volInc||0)+(x.volInc||0),n:x.n||prev?.n||1});} /* 預覽682：volInc=該分鐘量，vol/cumVol=累積量，分開存 */
   return [...byMin.values()].sort((a,b)=>a.mins-b.mins);
 }
-function rtParseHist(d,today,sess,nowMins,minPts){
+function rtParseHist(d,startDate,sess,nowMins,minPts){ /* v857：startDate=該盤開盤日（跨午夜盤為前一晚日期），舊盤整段解析不被今天日期濾掉 */
   if(!d||!Array.isArray(d.t))return[];
   const rows=[];
-  const _prevDate=(()=>{const d0=new Date(today+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-1);return d0.toISOString().slice(0,10);})();
+  const _nextDate=rtDateAdd(startDate,1);
   for(let i=0;i<d.t.length;i++){
     const tp=rtTaipeiParts(d.t[i]),price=Number(d.c?.[i]);
     if(!tp||!(price>0))continue;
     let mins=tp.mins;
-    if(sess[1]>1440){ /* v847：跨午夜時段，開盤日在午夜前是今天、午夜後是昨天；v851：清晨收盤後（nowMins<開盤，如台指5:07）仍屬昨晚那盤，先+1440再判斷，否則整段被濾掉 */
-      const _effNow=(nowMins??sess[1])<sess[0]?(nowMins??sess[1])+1440:(nowMins??sess[1]);
-      const _start=_effNow>=1440?_prevDate:today;
-      if(tp.date===_start&&mins>=sess[0]){}
-      else if(_start===_prevDate&&tp.date===today&&mins<=sess[1]-1440)mins+=1440;
+    if(sess[1]>1440){
+      if(tp.date===startDate&&mins>=sess[0]){}
+      else if(tp.date===_nextDate&&mins<=sess[1]-1440)mins+=1440;
       else continue;
-    }else if(tp.date!==today)continue;
+    }else if(tp.date!==startDate)continue;
     if(mins<sess[0]||mins>sess[1])continue;
     rows.push({mins,price,avg:Number(d.vwap?.[i])>0?Number(d.vwap[i]):null,vol:Math.max(0,Number(d.v?.[i])||0),ms:tp.ms});
   }
@@ -2125,56 +2163,65 @@ function rtEastmoneyHist(key,sess,nowAdj){
   });
 }
 const RT_IDX_HIST={taiex:"TWS:TSE01:INDEX",otc:"TWS:OTC01:INDEX",tx:"TWF:TXF:FUTURES",nikkei:"GI:NKY:INDEX",kospi:"GI:KOSPI:INDEX",sse:"GI:SSEC:INDEX",szse:"GI:SZI:INDEX",hsi:"GI:HSI:INDEX"}; // 預覽664：上海/深圳鉅亨分時實測通
-const _rtIdxHistAt={},_rtIdxHistLoading={},rtTabSeriesDate={}; /* 預覽689：各指數走勢是哪一天的 */
+const _rtIdxHistAt={},_rtIdxHistLoading={},rtTabSeriesDate={},rtTabSeriesSess={},rtTabSeriesEnd={}; /* 預覽689/v857：各指數走勢是哪一盤（開盤日/時段/結束時刻） */
 async function rtFetchIndexHist(key){
   const sym=RT_IDX_HIST[key]; if(_rtIdxHistLoading[key])return;
   const win=realtimeWindow(); /* 預覽669：盤後也補今日分時 */
   if(Date.now()-(_rtIdxHistAt[key]||0)<30000)return; // 預覽662：歷史30秒校正，即時點10秒接續
   _rtIdxHistLoading[key]=true;
-  const sess=rtSession(key),_nowAdj=(()=>{const m=rtNowMinsF();return sess[1]>1440&&m<sess[0]?m+1440:m;})(); /* v851：跨午夜盤清晨收盤後（如台指5:00-8:45）仍接昨晚時段，不只收到收盤時刻為止 */
+  const sess=rtSession(key),nowMins=rtNowMinsF(),_nowAdj=sess[1]>1440&&nowMins<sess[0]?nowMins+1440:nowMins;
   try{
     const now=Math.floor(Date.now()/1000),ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
     let _data=null;
-    if(sym){const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol="+encodeURIComponent(sym)+"&from="+(now-172800)+"&to="+now,{cache:"no-store",signal:ctrl.signal});
+    if(sym){const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol="+encodeURIComponent(sym)+"&from="+(now-8*86400)+"&to="+now,{cache:"no-store",signal:ctrl.signal}); /* v857：往前7天找上一盤，抓取窗8天含跨午夜尾段（舊2天週一開盤前抓不到上週五） */
     clearTimeout(to);
     if(r.ok)_data=(await r.json())?.data;}
-    /* 預覽689：盤後到下次開盤前顯示最後一盤當日走勢（加權/櫃買/日經/韓股/上海/深圳/恆生），往前找7天 */
-    const _fallback=["taiex","otc","nikkei","kospi","sse","szse","hsi"].includes(key);
-    let pts=[],ptsDate=win.today;
+    /* v857：全部11指數上一盤備援（含台指日/夜盤、美期），依盤別結束時刻由新到舊找7天 */
+    let pts=[],ptsDate=null,ptsSess=sess;
     const _free=RT_TENCENT[key]?await rtTencentHist(key,sess,_nowAdj).catch(()=>null):RT_EASTMONEY[key]?await rtEastmoneyHist(key,sess,_nowAdj):null; /* v838 */
-    if(_free?.pts?.length>=2){pts=_free.pts;ptsDate=_free.ptsDate;}
-    for(let off=0;pts.length<2&&off<=(_fallback?6:0);off++){
-      const d0=new Date(win.today+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-off);
-      const ds=d0.toISOString().slice(0,10);
-      pts=rtParseHist(_data,ds,sess,off?sess[1]:_nowAdj,10);
-      if(pts.length>=2){ptsDate=ds;break;}
+    if(_free?.pts?.length>=2&&_free.ptsDate>=rtDateAdd(win.today,-7)){pts=_free.pts;ptsDate=_free.ptsDate;ptsSess=sess;}
+    if(pts.length<2&&_data){
+      for(const cand of rtSessionCandidates(key,win.today,nowMins)){
+        const p=rtParseHist(_data,cand.date,cand.sess,cand.live?Math.min(cand.sess[1],cand.sess[1]>1440&&nowMins<cand.sess[0]?nowMins+1440:nowMins):cand.sess[1],cand.live?2:10);
+        if(p.length>=2){pts=p;ptsDate=cand.date;ptsSess=cand.sess;break;}
+      }
     }
     const _em={nq:"NQ",ym:"YM",es:"ES"}[key];
     if(_em){try{const er=await fetch(REALTIME_WORKER_URL+"/em?secid="+_em,{cache:"no-store",headers:rtAuthHeaders()});
-      const txt=await er.text();const tr=JSON.parse(txt.slice(txt.indexOf("(")+1,txt.lastIndexOf(")")))?.minLine_1d||[];const rows=[];
-      for(const a of tr){const _d=a.length>6?a[9]:a[5];if(!_d)continue;const mins=Number(_d.slice(11,13))*60+Number(_d.slice(14,16));let m=mins;if(sess[1]>1440&&mins<=sess[1]-1440)m+=1440;
-        const _pr=a.length>6?Number(a[5]):Number(a[1]);if(m<sess[0]||m>sess[1]||!(_pr>0))continue;rows.push({mins:m,price:_pr,avg:(a.length>6?Number(a[8]):Number(a[4]))||_pr,vol:0,volInc:0});}
-      const _todayRows=rows.filter(r=>r.mins<=_nowAdj);if(_todayRows.length>=2){pts=rtForwardFill(_todayRows,sess,_nowAdj);ptsDate=win.today;}
+      const txt=await er.text();const tr=JSON.parse(txt.slice(txt.indexOf("(")+1,txt.lastIndexOf(")")))?.minLine_1d||[];const bySess={};
+      for(const a of tr){const _d=a.length>6?a[9]:a[5];if(!_d||_d.length<16)continue;const ds=_d.slice(0,10),mins=Number(_d.slice(11,13))*60+Number(_d.slice(14,16));let m=mins,start=ds;
+        if(sess[1]>1440&&mins<=sess[1]-1440){m+=1440;start=rtDateAdd(ds,-1);} /* v857：依日期分盤，上一盤不冒充今天 */
+        const _pr=a.length>6?Number(a[5]):Number(a[1]);if(m<sess[0]||m>sess[1]||!(_pr>0))continue;
+        (bySess[start]=bySess[start]||[]).push({mins:m,price:_pr,avg:(a.length>6?Number(a[8]):Number(a[4]))||_pr,vol:0,volInc:0});}
+      for(const ds of Object.keys(bySess).sort().reverse()){
+        if(ds<rtDateAdd(win.today,-7)||bySess[ds].length<2)continue;
+        if(pts.length<2||ds>ptsDate){pts=rtForwardFill(bySess[ds],sess,sess[1]);ptsDate=ds;ptsSess=sess;}
+        break;}
     }catch(e){}}
     const _ySym={taiex:"^TWII",otc:"^TWOII",nikkei:"^N225",kospi:"^KS11",sse:"000001.SS",szse:"399001.SZ",hsi:"^HSI",nq:"NQ=F",ym:"YM=F",es:"ES=F"}[key];
     if(_ySym){try{ /* 預覽699：指數分時改抓Yahoo 1分K，高低跟參考圖一致 */
-      let yr=await fetch(REALTIME_WORKER_URL+"/hist?sym="+encodeURIComponent(_ySym),{cache:"no-store",headers:rtAuthHeaders()});if(!yr.ok&&(window.StockInfoApp||IS_PREVIEW))yr=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(_ySym)+"?range=5d&interval=1m",{cache:"no-store"});
+      let yr=await fetch(REALTIME_WORKER_URL+"/hist?sym="+encodeURIComponent(_ySym),{cache:"no-store",headers:rtAuthHeaders()});if(!yr.ok&&(window.StockInfoApp||IS_PREVIEW))yr=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(_ySym)+"?range=10d&interval=1m",{cache:"no-store"}); /* v857：10天含長假上一盤 */
       const res=(await yr.json())?.chart?.result?.[0];
       if(res?.timestamp){const cl=res.indicators?.quote?.[0]?.close||[],vo=res.indicators?.quote?.[0]?.volume||[],byDate={};
         res.timestamp.forEach((t,i)=>{if(!(cl[i]>0))return;const tp=rtTaipeiParts(t*1000);
-          let _m=tp.mins,_d=tp.date;if(sess[1]>1440&&_m<=sess[1]-1440){_m+=1440;const _x=new Date(tp.date+"T12:00:00Z");_x.setUTCDate(_x.getUTCDate()-1);_d=_x.toISOString().slice(0,10);}
+          let _m=tp.mins,_d=tp.date;if(sess[1]>1440&&_m<=sess[1]-1440){_m+=1440;_d=rtDateAdd(tp.date,-1);}
           if(_m<sess[0]||_m>sess[1])return;(byDate[_d]=byDate[_d]||[]).push({mins:_m,price:cl[i],avg:cl[i],vol:0,volInc:vo[i]||0});});
+        /* v857：台指Yahoo只有日盤口徑，夜盤已抓到不被日盤覆蓋；其餘取7天內最新一盤 */
         for(const ds of Object.keys(byDate).sort().reverse()){
-          if(byDate[ds].length>=10&&pts.length<10){pts=rtForwardFill(byDate[ds],sess,ds===win.today?_nowAdj:sess[1]);ptsDate=ds;break;}}}
+          if(ds<rtDateAdd(win.today,-7))continue;
+          const yEnd=rtSessEndAbs(ds,sess);
+          if(byDate[ds].length>=10&&(pts.length<10||yEnd>rtSessEndAbs(ptsDate,ptsSess))){pts=rtForwardFill(byDate[ds],sess,sess[1]);ptsDate=ds;ptsSess=sess;}
+          break;}}
     }catch(e){}}
-    if(pts.length<2)throw new Error("分時不足");
-    if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};}
-    rtTabSeriesDate[key]=ptsDate;
-    if(pts.length>=(rtTabSeries[key]?.length||0)||pts[0].mins<(rtTabSeries[key]?.[0]?.mins??Infinity))rtTabSeries[key]=(ptsDate===win.today||sess[1]>1440)?rtMergeSeries(pts,rtTabSeries[key],sess,_nowAdj):pts; /* v847：歷史補到更前面時也要換上，不被舊的缺段序列擋住 */
+    if(pts.length<2||!ptsDate)throw new Error("分時不足");
+    const newEnd=rtSessEndAbs(ptsDate,ptsSess),oldEnd=rtTabSeriesEnd[key]||0;
+    if(newEnd>=oldEnd){ /* v857：舊盤不覆蓋新盤；新盤整段換上；同一盤合併即時尾段 */
+      rtTabSeries[key]=newEnd>oldEnd?pts:rtMergeSeries(pts,rtTabSeries[key],ptsSess,ptsSess[1]);
+      rtTabSeriesDate[key]=ptsDate;rtTabSeriesSess[key]=ptsSess;rtTabSeriesEnd[key]=newEnd;
+    }
     _rtIdxHistAt[key]=Date.now();
     if(ptsDate===win.today)REALTIME_CONFIRMED_DATE=win.today; renderDataStatus(); updateIntradayTabDOM();
-  }catch(e){ _rtIdxHistAt[key]=Date.now()-20000; /* 預覽710：分時失敗10秒重試，不退30日等5分鐘 */
-    /* 預覽683：假日/無今日分時5分鐘後再試，不每10秒打；連線錯誤仍10秒重試 */ }
+  }catch(e){ _rtIdxHistAt[key]=Date.now()-20000; /* 預覽710：分時失敗10秒重試，不退30日等5分鐘 */ }
   finally{ _rtIdxHistLoading[key]=false; }
 }
 function rtFetchAllIndexHist(){ for(const k of [...Object.keys(RT_IDX_HIST),"nq","ym","es"])rtFetchIndexHist(k); } // 進App全部指數一起補，不只選中那張
@@ -2183,17 +2230,20 @@ let rtSaveAt=0,rtSavedCache=undefined;
 function rtSaveSeries(){
   if(Date.now()-rtSaveAt<10000)return;rtSaveAt=Date.now();
   try{
-    const series={},prevs={},dates={};let any=false;
-    for(const k in rtTabSeries){const a=rtTabSeries[k]||[];if(a.length>=2){series[k]=a.slice(-1500);any=true;prevs[k]=rtTabIndexData(k)?.prev??null;dates[k]=rtTabSeriesDate[k]||realtimeWindow().today;}} /* v852：台指夜盤841分、美期1381分，快取只存400點會截掉15:00-22:30 */
+    const series={},prevs={},dates={},sessMap={},ends={};let any=false;
+    for(const k in rtTabSeries){const a=rtTabSeries[k]||[];if(a.length>=2){series[k]=a.slice(-1500);any=true;prevs[k]=rtPrevForSession(k,rtTabSeriesDate[k],rtTabSeriesSess[k])??rtTabIndexData(k)?.prev??null;dates[k]=rtTabSeriesDate[k]||realtimeWindow().today;sessMap[k]=rtTabSeriesSess[k]||rtSession(k);ends[k]=rtTabSeriesEnd[k]||rtSessEndAbs(dates[k],sessMap[k]);}} /* v852/v857：快取存盤別，換日不清空上一盤 */
     if(!any)return;
-    localStorage.setItem("stockDnaRtSeries",JSON.stringify({date:realtimeWindow().today,series,prevs,dates}));
+    localStorage.setItem("stockDnaRtSeries",JSON.stringify({date:realtimeWindow().today,series,prevs,dates,sess:sessMap,ends}));
     rtSavedCache=undefined;
   }catch(e){}
 }
 function rtSavedSeries(key){
   if(rtSavedCache===undefined){try{rtSavedCache=JSON.parse(localStorage.getItem("stockDnaRtSeries")||"null");}catch(e){rtSavedCache=null;}}
   const a=(rtSavedCache?.series?.[key]||[]).filter(p=>p&&!p.filled); /* v855：舊版forward fill假點不畫 */
-  return a.length>=2?{pts:a,date:rtSavedCache.dates?.[key]||rtSavedCache.date,prev:rtSavedCache.prevs?.[key]??null}:null;
+  if(a.length<2)return null;
+  const date=rtSavedCache.dates?.[key]||rtSavedCache.date;
+  const sess=rtSavedCache.sess?.[key]||(key==="tx"?(Math.max(...a.map(p=>p.mins))>900?[900,1740]:[525,825]):rtSession(key)); /* v857：舊快取推斷盤別 */
+  return{pts:a,date,prev:rtSavedCache.prevs?.[key]??null,sess,end:rtSavedCache.ends?.[key]||(date?rtSessEndAbs(date,sess):0)};
 }
 function rtClose30(key){
   let rows=[];
@@ -2223,20 +2273,26 @@ function rtTabChartHTML(){
   rtFetchIndexHist(rtTabIndex); // 預覽658
   const d=rtTabIndexData(rtTabIndex);if(!d)return `<div class="empty">指數資料載入中…</div>`;
   let pts=rtTabSeries[rtTabIndex]||[];const win=realtimeWindow();let pct=rtTabPct(d),effPrev=d.prev,chartLabel="",is30=false;
-  const isIntl=RT_INTL_KEYS.includes(rtTabIndex);const _inSess=(()=>{const m=rtNowMinsF(),s=rtSession(rtTabIndex);return m>=s[0]&&m<=Math.min(s[1],1439);})();
-  if((pts.length<2||rtNowMinsF()<rtSession(rtTabIndex)[0])&&(win.mode!=="intraday"||isIntl)){
+  const isIntl=RT_INTL_KEYS.includes(rtTabIndex);
+  let ptsDate=rtTabSeriesDate[rtTabIndex]||null,ptsSess=rtTabSeriesSess[rtTabIndex]||rtSession(rtTabIndex);
+  /* v857：快取上一盤只在不舊於現有走勢時補位，舊快取不得覆蓋新抓整段/今日盤 */
+  if(pts.length<2){
     const saved=rtSavedSeries(rtTabIndex);
-    const _savedBetter=saved&&saved.pts.length>=10&&(pts.length<2||saved.pts[0].mins<pts[0].mins-1||(saved.pts[saved.pts.length-1].mins-saved.pts[0].mins)>(pts[pts.length-1].mins-pts[0].mins)+1); /* v852：清晨盤後舊快取（只剩22:30後）不得覆蓋新抓整段15:00-05:00 */
-    if(_savedBetter){pts=saved.pts;effPrev=saved.prev||pts[0].price;chartLabel=saved.date===win.today?(isIntl?(_inSess?"今日盤中":"盤後"):""):"盤後 "+String(saved.date||"").slice(5).replace("-","/");} /* 預覽689 */
-    else if(!isIntl&&!["taiex","otc","tx"].includes(rtTabIndex) /* 預覽731：台指期今日走勢 */){const c30=rtClose30(rtTabIndex);if(c30){pts=c30.pts;effPrev=c30.prev;is30=true;chartLabel="近30日收盤";}} /* 預覽710：加權櫃買等盤後走勢不退30日 */
-    // 國際8檔不退近30日：等今日分時補齊（fetchRtJk/rtFetchIndexHist每10秒同步觸發）
-    if(pts.length>=2&&effPrev>0)pct=Math.round((pts[pts.length-1].price/effPrev-1)*10000)/100;
+    if(saved&&saved.pts.length>=2&&saved.end>=(rtTabSeriesEnd[rtTabIndex]||0)){
+      pts=saved.pts;ptsDate=saved.date;ptsSess=saved.sess;
+      effPrev=rtPrevForSession(rtTabIndex,ptsDate,ptsSess)||saved.prev||pts[0].price;
+    }
   }
-  if(pts.length>=2&&rtTabSeriesDate[rtTabIndex]&&rtTabSeriesDate[rtTabIndex]!==win.today){
-    
-    chartLabel=_inSess&&rtTabSeriesDate[rtTabIndex]===win.today&&!["taiex","otc","tx"].includes(rtTabIndex)?"今日盤中（延遲）":"盤後 "+rtTabSeriesDate[rtTabIndex].slice(5).replace("-","/");} /* v839 休市顯示盤後日期 */
-  else if(isIntl&&pts.length>=2&&!chartLabel)chartLabel=_inSess?"今日盤中":"盤後";
-  const sess=rtSession(rtTabIndex);
+  if(pts.length>=2&&ptsDate){
+    const nowAbs=rtDateOrd(win.today)*1440+rtNowMinsF();
+    const _liveSess=nowAbs>=rtDateOrd(ptsDate)*1440+ptsSess[0]&&nowAbs<=rtSessEndAbs(ptsDate,ptsSess);
+    const _pv=rtPrevForSession(rtTabIndex,ptsDate,ptsSess);
+    if(_pv>0&&(!_liveSess||(rtTabIndex==="tx"&&ptsSess[0]===900)))effPrev=_pv; /* 上一盤/夜盤平盤對齊該盤，進行中盤用報價昨收 */
+    if(effPrev>0)pct=Math.round((pts[pts.length-1].price/effPrev-1)*10000)/100;
+    const md=String(ptsDate).slice(5).replace("-","/");
+    chartLabel=_liveSess?(isIntl?"今日盤中":""):((rtTabIndex==="tx"&&ptsSess[0]===900?"夜盤 ":"盤後 ")+md); /* v857：盤後/假日標上一盤日期 */
+  }else if(isIntl&&pts.length>=2)chartLabel="盤後";
+  const sess=pts.length>=2?ptsSess:rtSession(rtTabIndex); /* v857：顯示該盤時段（週日白天台指夜盤不被日盤時段濾掉） */
   if(!(effPrev>0)&&pts.length)effPrev=pts[0].price; // 預覽665：報價未到先有分時也不壞圖
   if(!is30)pts=pts.filter(p=>p.mins>=sess[0]&&p.mins<=sess[1]); /* 預覽709：日夜盤切換清舊盤走勢 */
   /* v855 不做假資料：無分時不畫開盤-現價兩點假線，下方顯示無分時 */
@@ -2447,30 +2503,33 @@ let rtJkData=null,rtJkSeries={},rtJkTimer=null,rtJkAt="";
    小那/小道/小S&P/上海/深圳/日經鉅亨無同標的分時（實測0筆），走此路；來源延遲10~15分。 */
 function rtMergeYahooSeries(key,series){
   if(!Array.isArray(series)||series.length<2)return;
-  const win=realtimeWindow(),sess=rtSession(key),rows=[];
-  const _prevDate=(()=>{const d0=new Date(win.today+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-1);return d0.toISOString().slice(0,10);})();
-  const _nowM=rtNowMinsF(),_start=sess[1]>1440&&_nowM<sess[0]?_prevDate:win.today; /* 預覽688；v851清晨收盤後仍屬昨晚那盤 */
+  const win=realtimeWindow(),sess=rtSession(key),bySess={};
   for(const x of series){const tp=rtTaipeiParts(x?.[0]),price=Number(x?.[1]);
     if(!tp||!(price>0))continue;
-    let mins=tp.mins;
-    if(sess[1]>1440){
-      if(tp.date===_start&&mins>=sess[0]){}
-      else if(_start===_prevDate&&tp.date===win.today&&mins<=sess[1]-1440)mins+=1440;
-      else continue;
-    }else if(tp.date!==win.today)continue;
+    let mins=tp.mins,start=tp.date;
+    if(sess[1]>1440&&mins<=sess[1]-1440){mins+=1440;start=rtDateAdd(tp.date,-1);} /* v857：依盤別分組，週末上一盤整段保留 */
     if(mins<sess[0]||mins>sess[1])continue;
-    rows.push({mins,price,avg:price,vol:Math.max(0,Number(x?.[2])||0)});}
-  if(rows.length<2)return;
-  rows.sort((a,b)=>a.mins-b.mins);
-  let cum=0,cumPV=0;for(const r of rows){cum+=r.vol;cumPV+=r.price*r.vol;r.avg=cum>0?cumPV/cum:r.price;r.vol=cum;r.cumVol=cum;} // 預覽665：均價線累積均價，不與價格線重疊
-  if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};}
-  rtTabSeries[key]=rtMergeSeries(rtForwardFill(rows,sess,rows.length?rows[rows.length-1].mins:rtNowMinsF()),rtTabSeries[key],sess,rows.length?rows[rows.length-1].mins:rtNowMinsF()); /* 預覽726：橫線縮最短 */
+    (bySess[start]=bySess[start]||[]).push({mins,price,avg:price,vol:Math.max(0,Number(x?.[2])||0)});}
+  for(const ds of Object.keys(bySess).sort().reverse()){
+    const rows=bySess[ds].sort((a,b)=>a.mins-b.mins);
+    if(ds<rtDateAdd(win.today,-7)||rows.length<2)continue;
+    let cum=0,cumPV=0;for(const r of rows){cum+=r.vol;cumPV+=r.price*r.vol;r.avg=cum>0?cumPV/cum:r.price;r.vol=cum;r.cumVol=cum;}
+    const newEnd=rtSessEndAbs(ds,sess),oldEnd=rtTabSeriesEnd[key]||0;
+    if(newEnd<oldEnd)return; /* 舊盤不覆蓋新盤 */
+    const filled=rtForwardFill(rows,sess,sess[1]);
+    rtTabSeries[key]=newEnd>oldEnd?filled:rtMergeSeries(filled,rtTabSeries[key],sess,sess[1]);
+    rtTabSeriesDate[key]=ds;rtTabSeriesSess[key]=sess;rtTabSeriesEnd[key]=newEnd;
+    return;
+  }
 }
 let _rtJkBusy=false;
 async function fetchRtJk(){
   if(document.hidden||currentTab!=="intraday"||_rtJkBusy)return; /* 預覽683：防重入，慢網路不堆疊請求 */
   const _ck=taipeiClock();
-  if((_ck.weekday===6&&_ck.mins>=300)||(_ck.weekday===0&&_ck.mins<1080))return; /* 週末休市不輪詢 */
+  if((_ck.weekday===6&&_ck.mins>=300)||(_ck.weekday===0&&_ck.mins<1080)){
+    if(Date.now()-(window.__rtJkWeekendAt||0)<300000)return; /* v857：週末改5分鐘查一次上一盤，不完全停抓 */
+    window.__rtJkWeekendAt=Date.now();
+  }
   _rtJkBusy=true;
   const today=realtimeWindow().today;
   rtFetchAllIndexHist(); // 預覽665：台股收盤後國際分時歷史仍30秒校正補齊
@@ -2691,10 +2750,16 @@ function rtPushStock(code,price,open){
   if(arr.length>600)arr.splice(1,arr.length-600);
 }
 function rtTabPushSeries(){
-  const win=realtimeWindow();if(rtTabDate!==win.today){rtTabDate=win.today;rtTabSeries={taiex:[],otc:[],tx:[],nq:[],ym:[],es:[],nikkei:[],kospi:[],sse:[],szse:[],hsi:[]};rtTabStockSeries={};rtTabSnapshots=[];}
+  const win=realtimeWindow();if(rtTabDate!==win.today){rtTabDate=win.today;rtTabStockSeries={};rtTabSnapshots=[];} /* v857：換日不清指數上一盤，逐盤換新 */
   const minsF=rtNowMinsF();
-  for(const k of["taiex","otc","tx","nq","ym","es","nikkei","kospi","sse","szse","hsi"]){const d=rtTabIndexData(k);if(!d?.live||!(d.close>0))continue;const arr=rtTabSeries[k],last=arr[arr.length-1];
-    const mF=((k==="tx"&&minsF<300)||(["nq","ym","es"].includes(k)&&minsF<rtSession(k)[0]))?minsF+1440:minsF; /* 預覽688：跨午夜即時點接在後面 */
+  for(const k of["taiex","otc","tx","nq","ym","es","nikkei","kospi","sse","szse","hsi"]){const d=rtTabIndexData(k);if(!d?.live||!(d.close>0))continue;
+    const _sess=rtSession(k),mF=_sess[1]>1440&&minsF<_sess[0]?minsF+1440:minsF; /* 預覽688：跨午夜即時點接在後面 */
+    if(mF<_sess[0]||mF>_sess[1])continue; /* v857：盤後舊報價不推入上一盤 */
+    const _start=_sess[1]>1440&&minsF<_sess[0]?rtDateAdd(win.today,-1):win.today;
+    const _end=rtSessEndAbs(_start,_sess);
+    if(_end<(rtTabSeriesEnd[k]||0))continue;
+    if(_end>(rtTabSeriesEnd[k]||0)){rtTabSeries[k]=[];rtTabSeriesDate[k]=_start;rtTabSeriesSess[k]=_sess;rtTabSeriesEnd[k]=_end;} /* 新盤開始才換掉上一盤 */
+    const arr=rtTabSeries[k],last=arr[arr.length-1];
     if(last&&mF-last.mins<0.12&&last.price===d.close)continue;
     const vol=d.vol||last?.vol||0,dv=last?Math.max(0,vol-(last.vol||0)):0;
     const _la=last?.avg>0?last.avg:d.close;
@@ -3748,31 +3813,31 @@ async function rtFetchIntraday(code,today,fresh60){
   RT_INTRADAY[code]={date:today,pts:cur?.date===today?cur.pts:[],at:Date.now(),loading:true,nextAt:Date.now()+60000};
   try{
     const now=Math.floor(Date.now()/1000),ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
-    const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol=TWS:"+encodeURIComponent(code)+":STOCK&from="+(now-172800)+"&to="+now,{cache:"no-store",signal:ctrl.signal});
+    const r=await fetch("https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=1&symbol=TWS:"+encodeURIComponent(code)+":STOCK&from="+(now-8*86400) /* v857：往前7天找上一盤，週一開盤前顯示上週五整段 */+"&to="+now,{cache:"no-store",signal:ctrl.signal});
     clearTimeout(to);
     if(!r.ok)throw new Error("HTTP "+r.status);
     const _data=(await r.json())?.data;
     /* 預覽690：盤後到開盤前顯示最後一盤當日分時，往前找7天 */
     let pts=[],ptsDate=today;
-    for(let off=0;off<=6;off++){
-      const d0=new Date(today+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-off);
-      const ds=d0.toISOString().slice(0,10);
-      pts=rtParseHist(_data,ds,[540,810],off?810:rtNowMinsF(),1);
-      if(pts.length>=1){ptsDate=ds;break;}
+    for(let off=0;off<=7;off++){ /* v857：往前7天找上一盤整段 */
+      const ds=rtDateAdd(today,-off);
+      const p=rtParseHist(_data,ds,[540,810],off?810:rtNowMinsF(),1);
+      if(p.length>=(off?2:1)){pts=p;ptsDate=ds;break;}
+      if(off===0)pts=p;
     }
     /* 預覽661：無成交/極少成交股今日分時本來就0~1筆（如6965量1張、1525/9110無成交），
        接受並記下，5分鐘內不重抓；舊版丟棄後每10秒重抓塞住佇列，熱股後段排不到。
        有分時者尾段由即時累積接續，5分鐘後才重抓校正。 */
     if(pts.length<2){ /* 預覽697：鉅亨無分時改抓Yahoo 1分K，全部個股適用 */
       for(const suf of [".TW",".TWO"]){try{
-        const yr=(window.StockInfoApp||IS_PREVIEW)?await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(code+suf)+"?range=5d&interval=1m",{cache:"no-store"}):await fetch(REALTIME_WORKER_URL+"/hist?sym="+encodeURIComponent(code+suf),{cache:"no-store",headers:rtAuthHeaders()}); /* 預覽806 高-2 */
+        const yr=(window.StockInfoApp||IS_PREVIEW)?await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(code+suf)+"?range=10d&interval=1m" /* v857 */,{cache:"no-store"}):await fetch(REALTIME_WORKER_URL+"/hist?sym="+encodeURIComponent(code+suf),{cache:"no-store",headers:rtAuthHeaders()}); /* 預覽806 高-2 */
         const res=(await yr.json())?.chart?.result?.[0];if(!res?.timestamp)continue;
         const cl=res.indicators?.quote?.[0]?.close||[],vo=res.indicators?.quote?.[0]?.volume||[];
         const byDate={};
         res.timestamp.forEach((t,i)=>{if(!(cl[i]>0))return;const tp=rtTaipeiParts(t*1000);
           if(tp.mins<540||tp.mins>810)return;(byDate[tp.date]=byDate[tp.date]||[]).push({mins:tp.mins,price:cl[i],avg:cl[i],vol:0,volInc:Math.round((vo[i]||0)/1000)});});
         const dates=Object.keys(byDate).sort().reverse();
-        for(const ds of dates){if(byDate[ds].length>=2){pts=rtForwardFill(byDate[ds],[540,810],810);ptsDate=ds;break;}}
+        for(const ds of dates){if(ds>=rtDateAdd(today,-7)&&byDate[ds].length>=2){pts=rtForwardFill(byDate[ds],[540,810],810);ptsDate=ds;break;}} /* v857 */
         if(pts.length>=2)break;
       }catch(e){}}
     }
@@ -4012,7 +4077,7 @@ function rtStockIntradayHTML(st){
   const pvRows=pv.length?pvShow.map(([label,p,v])=>`<div class="rt-pv-row" style="grid-template-columns:120px 1fr 70px"><b class="${p>prev?"up":p<prev?"down":""}">${label}</b><span>${v.toLocaleString()} 張</span>
     <span style="text-align:right">${pvTotal?(v/pvTotal*100).toFixed(1):0}%</span></div>`).join("")
     :`<div class="empty">尚無累積價量，打開「即」後依成交量增加累積。</div>`;
-  return `<div class="rt-stock-box"><div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>即時走勢</b><span style="flex:1"></span><span class="meta">${demo?"預覽示意，非即時資料":live?"盤中 "+esc(q.time||""):"盤後"+(RT_INTRADAY[st.code]?.ptsDate&&RT_INTRADAY[st.code].ptsDate!==today?" "+RT_INTRADAY[st.code].ptsDate.slice(5).replace("-","/"):"")}</span><button data-rt-pv style="background:${rtShowPV?"linear-gradient(145deg,#e3c88f,#c9a86a)":"#17130d"};color:${rtShowPV?"#1c160c":"#e8d5a8"};border:1px solid #c9a86a;border-radius:8px;padding:6px 10px;font-size:15px;font-weight:800">分價量</button></div>
+  return `<div class="rt-stock-box"><div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>即時走勢</b><span style="flex:1"></span><span class="meta">${demo?"預覽示意，非即時資料":live?"盤中 "+esc(q.time||""):"盤後"+(RT_INTRADAY[st.code]?.ptsDate?" "+RT_INTRADAY[st.code].ptsDate.slice(5).replace("-","/"):"") /* v857：標上一盤日期 */}</span><button data-rt-pv style="background:${rtShowPV?"linear-gradient(145deg,#e3c88f,#c9a86a)":"#17130d"};color:${rtShowPV?"#1c160c":"#e8d5a8"};border:1px solid #c9a86a;border-radius:8px;padding:6px 10px;font-size:15px;font-weight:800">分價量</button></div>
   ${chart}</div>
   <div class="rt-stock-box"><div class="rt-tab-head"><span style="color:#e8a33d">▌</span><b>五檔</b><span style="flex:1"></span><span class="meta">${_bk?.time?esc(_bk.time)+"・":""}${prev?`漲停 ${rtTickRound(prev*1.1,true)}・跌停 ${rtTickRound(prev*.9,false)}`:""}</span></div>
     <div class="rt-five-row meta"><span style="text-align:right">委買量(張)</span><span></span><span style="text-align:right">買價</span><span>賣價</span><span></span><span>委賣量(張)</span></div>${fiveRows}
