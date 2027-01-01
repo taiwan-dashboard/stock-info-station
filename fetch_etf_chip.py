@@ -28,6 +28,8 @@ import time
 
 import requests
 
+import finmind_fallback
+
 ROOT = pathlib.Path(__file__).resolve().parent
 S = requests.Session()
 S.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
@@ -191,6 +193,72 @@ def daytrade_day(day, codes, interval=0.4):
     return out, ok
 
 
+def _pick(r, names):
+    for n in names:
+        if r.get(n) is not None:
+            return num(r[n])
+    return None
+
+
+def finmind_day(day, codes, values):
+    """官方端點不全時 FinMind 備援逐檔補空欄（FINMIND_TOKEN 環境變數）。
+    只補 values 內缺的欄位，抓不到留 None 不做假；額度/錯誤即停回已補部分。
+    回傳補入欄位數。"""
+    filled = 0
+    cats = [
+        (0, "TaiwanStockInstitutionalInvestorsBuySell"),
+        (1, "TaiwanDailyShortSaleBalances"),
+        (2, "TaiwanStockMarginPurchaseShortSale"),
+        (3, "TaiwanStockDayTrading"),
+    ]
+    for idx, dataset in cats:
+        for code in sorted(codes):
+            cur = values.setdefault(code, [None, None, None, None])
+            if cur[idx] is not None:
+                continue
+            try:
+                rows = finmind_fallback.finmind(dataset, code, day, day)
+            except Exception as e:  # 額度402/付費400等：停備援，保留已補真資料
+                print(f"FinMind備援停止 {dataset}: {e}", flush=True)
+                return filled
+            rows = [r for r in rows if r.get("date") == day.isoformat()]
+            if not rows:
+                continue
+            v = None
+            if idx == 0:
+                agg = {"foreign": 0, "trust": 0, "dealer": 0}
+                seen = set()
+                for r in rows:
+                    name = str(r.get("name", ""))
+                    key = ("foreign" if "Foreign" in name else
+                           "trust" if "Investment_Trust" in name else
+                           "dealer" if "Dealer" in name else None)
+                    if key:
+                        agg[key] += (num(r.get("buy")) or 0) - (num(r.get("sell")) or 0)
+                        seen.add(key)
+                if seen:
+                    f, t, d = (round(agg[k] / 1000) for k in ("foreign", "trust", "dealer"))
+                    v = [f + t + d, f, t, d]
+            elif idx == 1:
+                x = _pick(rows[0], ["SBLShortSalesCurrentDayBalance",
+                                    "SecuritiesLendingBalance", "balance"])
+                v = round(x) if x is not None else None
+            elif idx == 2:
+                x = _pick(rows[0], ["MarginPurchaseTodayBalance",
+                                    "MarginPurchaseBalance"])
+                v = round(x) if x is not None else None
+            else:
+                x = _pick(rows[0], ["Volume", "volume", "Trading_Volume"])
+                v = round(x / 1000) if x is not None else None
+            if v is not None:
+                cur[idx] = v
+                filled += 1
+    # 清掉全空列
+    for code in [c for c, v in values.items() if all(x is None for x in v)]:
+        del values[code]
+    return filled
+
+
 def fetch_day(day, codes, interval=0.4):
     """回傳 ({code:[inst,sbl,margin,daytrade]}, 成功端點數/8)"""
     inst, a = inst_day(day, codes, interval)
@@ -280,11 +348,19 @@ def main():
     for day_iso in todo[:args.batch]:
         day = dt.date.fromisoformat(day_iso)
         values, endpoints = fetch_day(day, codes, args.interval)
+        fm_filled = finmind_day(day, codes, values) if endpoints < 8 else 0
         filled = apply_day(rows_by_code, bar_dates, day_iso, values)
         atomic_write(out_path, data)  # 先寫 etf（fill-only，重跑不覆蓋）
-        if endpoints == 8 and values:
-            done[day_iso] = {"codes": len(values),
-                             "inst": sum(1 for v in values.values() if v[0] is not None)}
+        if values and (endpoints == 8 or fm_filled):
+            # 端點不全但有真資料（官方+FinMind備援）：標記完成並記錄缺項，
+            # 缺欄維持None無資料，不做假（使用者2027-01-01定版）
+            cov = [sum(1 for v in values.values() if v[i] is not None)
+                   for i in range(4)]
+            names = ["inst", "sbl", "margin", "daytrade"]
+            done[day_iso] = {"codes": len(values), "inst": cov[0],
+                             "endpoints": endpoints, "finmind_filled": fm_filled,
+                             "missing": [names[i] for i in range(4)
+                                         if cov[i] < max(1, len(codes) // 10)]}
             state["updated"] = dt.datetime.now(
                 dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")
             atomic_write(state_path, state)
