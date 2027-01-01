@@ -147,7 +147,8 @@ export default {
           const hasIndices = parsed.indices && Object.keys(parsed.indices).length > 0;
           const hasJk = parsed.jk && Object.keys(parsed.jk).length > 0;
           const hasQuotes = parsed.quotes && Object.keys(parsed.quotes).length > 0;
-          if ((!hasStocks && !hasIndices && !hasJk && !hasQuotes) || parsed.error || parsed.warnings?.length) cacheable = false; // 部分成功含warnings不快取，缺漏不被卡住
+          const hasAmounts = parsed.amounts && Object.keys(parsed.amounts).length > 0; /* v861：鉅亨金額端點快取10秒(入口ttl預設) */
+          if ((!hasStocks && !hasIndices && !hasJk && !hasQuotes && !hasAmounts) || parsed.error || parsed.warnings?.length) cacheable = false; // 部分成功含warnings不快取，缺漏不被卡住
         } catch (e) { cacheable = false; }
       }
       if (cacheable) { memCache.set(key, entry); while (memCache.size > 500) memCache.delete(memCache.keys().next().value); }
@@ -185,6 +186,7 @@ async function handleRequest(request, env) {
       try{ const r=await fetchT("https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20t=/GlobalFuturesService.getGlobalFuturesMinLine?symbol="+sec,{headers:{"User-Agent":"Mozilla/5.0","Referer":"https://finance.sina.com.cn/"}},8000);
         return new Response(await r.text(),{status:r.status,headers:{...corsHeaders,"Content-Type":"application/json"}});
       }catch(e){ return json({error:"em failed"},502,corsHeaders); } }
+    if (url.pathname === "/cnyes-amount") return cnyesAmount(corsHeaders); /* v861：鉅亨加權/櫃買金額經Worker，token已在入口驗證、快取10秒 */
     if (url.searchParams.get("index") === "1") return indexQuotes(corsHeaders);
     if (url.searchParams.get("jk") === "1") return jkQuotes(corsHeaders);
 
@@ -332,6 +334,25 @@ async function handleRequest(request, env) {
 }
 
 
+async function cnyesAmount(corsHeaders) { /* v861：只回加權/櫃買累積成交金額，800001=元→億；抓不到回502前端不顯示，不湊假數字 */
+  const todayTw = taipeiDate(new Date());
+  try {
+    const r = await fetchT("https://ws.api.cnyes.com/ws/api/v1/quote/quotes/TWS:TSE01:INDEX,TWS:OTC01:INDEX?column=ALL",
+      { headers: { "User-Agent": "Mozilla/5.0", "Origin": "https://www.cnyes.com" } });
+    if (!r.ok) return json({ error: "cnyes amount HTTP " + r.status }, 502, corsHeaders);
+    const data = await r.json();
+    const amounts = {};
+    for (const q of (Array.isArray(data?.data) ? data.data : [])) {
+      const key = { TSE01: "taiex", OTC01: "otc" }[String(q["200010"] || "").trim().toUpperCase()];
+      const amt = parsePositive(q["800001"]); // 累積成交金額(元)
+      const ts = Number(q["200007"]) ? new Date(Number(q["200007"]) * 1000) : null;
+      if (!key || amt === null || !ts) continue;
+      amounts[key] = { amountYi: amt / 1e8, date: taipeiDate(ts), time: taipeiTime(ts), source: "cnyes-worker" };
+    }
+    if (!Object.keys(amounts).length) return json({ error: "cnyes amount empty" }, 502, corsHeaders);
+    return json({ amounts, today: todayTw }, 200, corsHeaders);
+  } catch (err) { return json({ error: "cnyes amount " + String(err.message || err) }, 502, corsHeaders); }
+}
 async function indexQuotes(corsHeaders) {
   const todayTw = taipeiDate(new Date());
   const indices = {};
