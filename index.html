@@ -2312,7 +2312,15 @@ function rtTabChartHTML(){
       cum+=800+700*Math.abs(Math.sin(i*1.7));
       return{mins:Math.round(sess[0]+(endM-sess[0])*t),price:+price.toFixed(2),avg:+(basePrev+(price-basePrev)*.55).toFixed(2),vol:Math.round(cum)};});}
   let volText=""; /* 預覽650：量增隱藏 */
-  if(rtTabIndex==="taiex"){{let amt=d.vol>0?d.vol:0;while(amt>20000)amt/=1000;if(!amt&&pts.length){const _cv=Math.max(...pts.map(p=>p.cumVol||p.vol||0));if(_cv>20000)amt=_cv/1000;}if(amt>0){const m=rtNowMinsF(),prog=Math.min(1,Math.max(.05,(m-540)/270));const est=Math.round(amt/prog);const _mr=(MARKET?.rows||[]).filter(x=>x.amountYi>0),_ml=_mr[_mr.length-1],_mp=_mr[_mr.length-2],_yAmt=_ml?(_ml.date===win.today?_mp?.amountYi:_ml.amountYi):0;if(_yAmt>0){const _vp=Math.round((est/_yAmt-1)*1000)/10;volText=`<span class="meta" style="color:${_vp>=0?"#ff5a5f":"#2ecc71"};align-self:flex-end;line-height:1;transform:translateY(9px)">預估量${_vp>=0?"增":"縮"} ${_vp>=0?"+":""}${_vp}%</span>`;}}}} // 預覽811
+  if(rtTabIndex==="taiex"||rtTabIndex==="otc"){ /* v859：量增分子只用成交金額(億)不用張數，移除猜單位除法；櫃買同加權 */
+    const _rows=rtTabIndex==="taiex"?(MARKET?.rows||[]).filter(x=>x.amountYi>0).map(x=>[x.date,x.amountYi]):(INDICES?.otc?.rows||[]).filter(r=>r[5]>0).map(r=>[r[0],r[5]]);
+    const _sessDate=ptsDate||d.date,_i=_rows.findIndex(r=>r[0]===_sessDate),_cur=_i>=0?_rows[_i][1]:null,_prevAmt=_i>0?_rows[_i-1][1]:null;
+    const _liveAmt=(d.live&&d.date===win.today&&d.amountYi>0&&_sessDate===win.today)?d.amountYi:null; /* 即時金額來源未給時為null，不拿張數湊 */
+    let _vp=null,_label="";
+    if(win.mode==="intraday"&&_sessDate===win.today){ if(_liveAmt>0&&_prevAmt>0){const prog=Math.min(1,Math.max(.05,(rtNowMinsF()-540)/270));_vp=Math.round((_liveAmt/prog/_prevAmt-1)*1000)/10;_label="預估量";} }
+    else if(_cur>0&&_prevAmt>0){_vp=Math.round((_cur/_prevAmt-1)*1000)/10;_label="量";}
+    if(_vp!=null)volText=`<span class="meta" style="color:${_vp>=0?"#ff5a5f":"#2ecc71"};align-self:flex-end;line-height:1;transform:translateY(9px)">${_label}${_vp>=0?"增":"縮"} ${_vp>=0?"+":""}${_vp}%</span>`;
+  }
   const head=`<div class="rt-tab-head" style="margin-bottom:2px;align-items:flex-end"><b style="font-size:15px;line-height:1">${d.name}</b>${chartLabel?`<span style="color:#e3c88f;font-size:13px;font-weight:800">${chartLabel}</span>`:""}${volText}<span style="flex:1"></span><button type="button" data-rt-kpage style="background:#17130d;border:1px solid #c9a86a;color:#e8d5a8;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:800">K線</button></div>`;
   if(d.close==null&&pts.length<2&&!IS_PREVIEW)return head+`<div class="empty" style="padding:42px 8px">尚無${esc(d.name)}資料<br><span class="meta">更新後顯示延遲報價，不補假資料。</span></div>`;
   if(pts.length<2)return head+`<div class="empty" style="padding:42px 8px">無分時資料<br><span class="meta">來源未給分時，不畫假線；有資料後自動顯示。</span></div>`;
@@ -4109,7 +4117,7 @@ function rtStockIntradayHTML(st){
 
 function rtLiveBar(key,dates,k){
   const d=rtTabIndexData(key);if(!d?.live||!(d.close>0))return;
-  if((key==="taiex"||key==="otc")&&d.vol>20000)d.vol=Math.round(d.vol/1000); // 預覽810：即時成交金額千元換算億，與歷史amountYi同單位
+  if(key==="taiex"||key==="otc")d.vol=(d.amountYi>0&&d.date===realtimeWindow().today)?d.amountYi:null; /* v859：即時量是張數不是金額億，不猜單位換算，拿不到金額留null */
   const today=realtimeWindow().today;
   if(d.date&&d.date!==today)return; // 預覽658：假日不推假今日棒
   if(dates[dates.length-1]===today){const last=k[k.length-1];
