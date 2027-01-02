@@ -31,6 +31,10 @@ import requests
 import finmind_fallback
 
 ROOT = pathlib.Path(__file__).resolve().parent
+# 使用者2027-01-02決定：2026-10-23借券官方抓不到、FinMind備援402付費，
+# 該日借券標無資料（維持None斷柱、不補假數字），其他類別照補齊後標記完成，
+# 不再為這一天無限重試。官方若日後抓得到真資料仍會照填（fill-only）。
+KNOWN_NO_DATA = {"2026-10-23": {1}}  # 日期 -> 欄位索引（1=借券）
 S = requests.Session()
 S.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
 
@@ -211,16 +215,19 @@ def finmind_day(day, codes, values):
         (2, "TaiwanStockMarginPurchaseShortSale"),
         (3, "TaiwanStockDayTrading"),
     ]
+    skip = KNOWN_NO_DATA.get(day.isoformat(), set())
     for idx, dataset in cats:
+        if idx in skip:
+            continue  # 已知無資料欄位不打備援，避免402擋住後面類別
         for code in sorted(codes):
             cur = values.setdefault(code, [None, None, None, None])
             if cur[idx] is not None:
                 continue
             try:
                 rows = finmind_fallback.finmind(dataset, code, day, day)
-            except Exception as e:  # 額度402/付費400等：停備援，保留已補真資料
+            except Exception as e:  # 額度402/付費400等：只停這一類，續試其他類別
                 print(f"FinMind備援停止 {dataset}: {e}", flush=True)
-                return filled
+                break
             rows = [r for r in rows if r.get("date") == day.isoformat()]
             if not rows:
                 continue
@@ -351,16 +358,26 @@ def main():
         fm_filled = finmind_day(day, codes, values) if endpoints < 8 else 0
         filled = apply_day(rows_by_code, bar_dates, day_iso, values)
         atomic_write(out_path, data)  # 先寫 etf（fill-only，重跑不覆蓋）
-        if values and (endpoints == 8 or fm_filled):
+        cov = [sum(1 for v in values.values() if v[i] is not None)
+               for i in range(4)]
+        names = ["inst", "sbl", "margin", "daytrade"]
+        known = KNOWN_NO_DATA.get(day_iso, set())
+        # 已知無資料日：借券缺不擋完成，但三大法人與融資須有真資料覆蓋
+        # （當沖本來就只有可當沖標的有值，不列入門檻）
+        known_ok = bool(known) and all(
+            cov[i] >= max(1, len(codes) // 10)
+            for i in (0, 2) if i not in known)
+        if values and (endpoints == 8 or known_ok
+                       or (fm_filled and not known)):
             # 端點不全但有真資料（官方+FinMind備援）：標記完成並記錄缺項，
             # 缺欄維持None無資料，不做假（使用者2027-01-01定版）
-            cov = [sum(1 for v in values.values() if v[i] is not None)
-                   for i in range(4)]
-            names = ["inst", "sbl", "margin", "daytrade"]
             done[day_iso] = {"codes": len(values), "inst": cov[0],
                              "endpoints": endpoints, "finmind_filled": fm_filled,
                              "missing": [names[i] for i in range(4)
-                                         if cov[i] < max(1, len(codes) // 10)]}
+                                         if cov[i] < max(1, len(codes) // 10)],
+                             **({"no_data": [names[i] for i in sorted(known)
+                                             if cov[i] < max(1, len(codes) // 10)]}
+                                if known else {})}
             state["updated"] = dt.datetime.now(
                 dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")
             atomic_write(state_path, state)
