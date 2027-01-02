@@ -3084,10 +3084,9 @@ function radarChartSVG(st){
     const qOf=d=>d.slice(0,4)+"Q"+(Math.floor((+d.slice(5,7)-1)/3)+1);
     // 預覽658：財報副圖對齊K線可見季別（十字線同季），不足12季左補null
     const viewQ=view.map(x=>qOf(x.d));
-    const fin12=viewQ.slice(-12).map(q=>finByQ[q]||null);
-    while(fin12.length<12)fin12.unshift(null);
+    const fin12=viewQ.map(q=>finByQ[q]||null);
     const farr=idx=>fin12.map(r=>r?r[idx]??null:null);
-    const flabels=fin12.map((r,i)=>{const q=viewQ.slice(-12)[i]||"";return r?[r[0].slice(4),r[0].slice(2,4)]:[q.slice(4),q.slice(2,4)];});
+    const flabels=fin12.map((r,i)=>{const q=viewQ[i]||"";return r?[r[0].slice(4),r[0].slice(2,4)]:[q.slice(4),q.slice(2,4)];});
     const lastFin=fin[fin.length-1];
     const fv=(idx,unit)=>lastFin?`${lastFin[0]} ${lastFin[idx]}${unit}`:"尚無資料";
     // 合約負債（現有 stocks.json 歷史，近12季；年增率用全部歷史找去年同季）
@@ -3102,8 +3101,7 @@ function radarChartSVG(st){
         toCap:(x.cl!=null&&x.capital)?Math.round(x.cl/x.capital*10000)/100:null};
     });
     const cMap=Object.fromEntries(cSeries.map(x=>[x.quarter,x]));
-    const cAligned=viewQ.slice(-12).map(q=>cMap[q.slice(4)+"Q"+q.slice(2,4)]||{quarter:q.slice(4)+"Q"+q.slice(2,4),cl:null,yoy:null,toCap:null});
-    while(cAligned.length<12)cAligned.unshift({quarter:"",cl:null,yoy:null,toCap:null});
+    const cAligned=viewQ.map(q=>cMap[q.slice(4)+"Q"+q.slice(2,4)]||{quarter:q.slice(4)+"Q"+q.slice(2,4),cl:null,yoy:null,toCap:null});
     const lastCl=[...cAligned].reverse().find(x=>x.cl!=null);
     const contractPanel={h:200,label:"合約負債",
       fin:{labels:cAligned.map(x=>{const m=/^(\dQ)(\d{2})$/.exec(x.quarter||"");return m?[m[1],m[2]]:[x.quarter,""];}),
