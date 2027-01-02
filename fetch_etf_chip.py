@@ -267,7 +267,7 @@ def finmind_day(day, codes, values):
 
 
 def fetch_day(day, codes, interval=0.4):
-    """回傳 ({code:[inst,sbl,margin,daytrade]}, 成功端點數/8)"""
+    """回傳 ({code:[inst,sbl,margin,daytrade]}, 成功端點數/8, 各類成功市場數)"""
     inst, a = inst_day(day, codes, interval)
     sbl, b = sbl_day(day, codes, interval)
     margin, c = margin_day(day, codes, interval)
@@ -276,7 +276,7 @@ def fetch_day(day, codes, interval=0.4):
                      daytrade.get(code)]
               for code in codes
               if code in inst or code in sbl or code in margin or code in daytrade}
-    return values, a + b + c + d
+    return values, a + b + c + d, (a, b, c, d)
 
 
 def apply_day(rows_by_code, bar_dates, day_iso, values):
@@ -317,6 +317,21 @@ def atomic_write(path, obj):
     tmp.replace(path)
 
 
+def day_complete(day_iso, endpoints, cat_ok, cov, fm_filled, n_values):
+    """完成判定。已知無資料日（2026-10-23借券）：官方7/8以上、且三大法人
+    與融資兩類各至少一個市場成功並有真資料覆蓋，即可完成；借券維持None
+    標no_data，FinMind 402不擋。舊判定要求inst/margin各覆蓋>=1/10檔數，
+    缺一個市場（如上市表失敗、只剩上櫃少數ETF）就永遠不過，是run55卡住主因。
+    一般日維持：8/8，或端點不全但FinMind有補入真資料。"""
+    if not n_values:
+        return False
+    known = KNOWN_NO_DATA.get(day_iso, set())
+    if known:
+        return endpoints >= 7 and cat_ok[0] >= 1 and cat_ok[2] >= 1 \
+            and cov[0] > 0 and cov[2] > 0
+    return endpoints == 8 or bool(fm_filled)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--batch", type=int, default=20, help="本批最多補幾個交易日")
@@ -354,21 +369,21 @@ def main():
     ok = fail = 0
     for day_iso in todo[:args.batch]:
         day = dt.date.fromisoformat(day_iso)
-        values, endpoints = fetch_day(day, codes, args.interval)
-        fm_filled = finmind_day(day, codes, values) if endpoints < 8 else 0
+        values, endpoints, cat_ok = fetch_day(day, codes, args.interval)
+        cov0 = [sum(1 for v in values.values() if v[i] is not None)
+                for i in range(4)]
+        # 已知無資料日官方已達完成門檻就不再打FinMind，避免402與逐檔空轉
+        fm_filled = 0 if (endpoints == 8 or day_complete(
+            day_iso, endpoints, cat_ok, cov0, 0, len(values))) \
+            else finmind_day(day, codes, values)
         filled = apply_day(rows_by_code, bar_dates, day_iso, values)
         atomic_write(out_path, data)  # 先寫 etf（fill-only，重跑不覆蓋）
         cov = [sum(1 for v in values.values() if v[i] is not None)
                for i in range(4)]
         names = ["inst", "sbl", "margin", "daytrade"]
         known = KNOWN_NO_DATA.get(day_iso, set())
-        # 已知無資料日：借券缺不擋完成，但三大法人與融資須有真資料覆蓋
-        # （當沖本來就只有可當沖標的有值，不列入門檻）
-        known_ok = bool(known) and all(
-            cov[i] >= max(1, len(codes) // 10)
-            for i in (0, 2) if i not in known)
-        if values and (endpoints == 8 or known_ok
-                       or (fm_filled and not known)):
+        if day_complete(day_iso, endpoints, cat_ok, cov, fm_filled,
+                        len(values)):
             # 端點不全但有真資料（官方+FinMind備援）：標記完成並記錄缺項，
             # 缺欄維持None無資料，不做假（使用者2027-01-01定版）
             done[day_iso] = {"codes": len(values), "inst": cov[0],
