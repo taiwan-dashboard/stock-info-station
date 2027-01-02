@@ -178,7 +178,7 @@ async function handleRequest(request, env) {
     if (url.pathname === "/intl-quotes") return intlQuotes(corsHeaders); /* 預覽740 */
     if (url.pathname === "/hist") { const sym=(url.searchParams.get("sym")||"").trim();
       if(!/^[A-Za-z0-9.^=_-]{1,20}$/.test(sym)) return json({error:"bad sym"},400,corsHeaders);
-      try{ const r=await fetchT("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(sym)+"?range=5d&interval=1m",{headers:{"User-Agent":"Mozilla/5.0"}},8000);
+      try{ const r=await fetchT("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(sym)+"?range=7d&interval=1m",{headers:{"User-Agent":"Mozilla/5.0"}},8000);
         return new Response(await r.text(),{status:r.status,headers:{...corsHeaders,"Content-Type":"application/json"}});
       }catch(e){ return json({error:"hist failed"},502,corsHeaders); } }
     if (url.pathname === "/em") { const sec=(url.searchParams.get("secid")||"").trim();
