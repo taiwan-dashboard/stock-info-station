@@ -2209,7 +2209,7 @@ async function rtFetchIndexHist(key){
     }catch(e){}}
     const _ySym={taiex:"^TWII",otc:"^TWOII",nikkei:"^N225",kospi:"^KS11",sse:"000001.SS",szse:"399001.SZ",hsi:"^HSI",nq:"NQ=F",ym:"YM=F",es:"ES=F"}[key];
     if(_ySym){try{ /* 預覽699：指數分時改抓Yahoo 1分K，高低跟參考圖一致 */
-      let yr=await fetch(REALTIME_WORKER_URL+"/hist?sym="+encodeURIComponent(_ySym),{cache:"no-store",headers:rtAuthHeaders()});if(!yr.ok&&(window.StockInfoApp||IS_PREVIEW))yr=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(_ySym)+"?range=10d&interval=1m",{cache:"no-store"}); /* v857：10天含長假上一盤 */
+      let yr=await fetch(REALTIME_WORKER_URL+"/hist?sym="+encodeURIComponent(_ySym),{cache:"no-store",headers:rtAuthHeaders()});if(!yr.ok&&(window.StockInfoApp||IS_PREVIEW))yr=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(_ySym)+"?range=7d&interval=1m",{cache:"no-store"}); /* v857：10天含長假上一盤 */
       const res=(await yr.json())?.chart?.result?.[0];
       if(res?.timestamp){const cl=res.indicators?.quote?.[0]?.close||[],vo=res.indicators?.quote?.[0]?.volume||[],byDate={};
         res.timestamp.forEach((t,i)=>{if(!(cl[i]>0))return;const tp=rtTaipeiParts(t*1000);
@@ -3854,7 +3854,7 @@ async function rtFetchIntraday(code,today,fresh60){
        有分時者尾段由即時累積接續，5分鐘後才重抓校正。 */
     if(pts.length<2){ /* 預覽697：鉅亨無分時改抓Yahoo 1分K，全部個股適用 */
       for(const suf of [".TW",".TWO"]){try{
-        const yr=(window.StockInfoApp||IS_PREVIEW)?await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(code+suf)+"?range=10d&interval=1m" /* v857 */,{cache:"no-store"}):await fetch(REALTIME_WORKER_URL+"/hist?sym="+encodeURIComponent(code+suf),{cache:"no-store",headers:rtAuthHeaders()}); /* 預覽806 高-2 */
+        const yr=(window.StockInfoApp||IS_PREVIEW)?await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(code+suf)+"?range=7d&interval=1m" /* v857 */,{cache:"no-store"}):await fetch(REALTIME_WORKER_URL+"/hist?sym="+encodeURIComponent(code+suf),{cache:"no-store",headers:rtAuthHeaders()}); /* 預覽806 高-2 */
         const res=(await yr.json())?.chart?.result?.[0];if(!res?.timestamp)continue;
         const cl=res.indicators?.quote?.[0]?.close||[],vo=res.indicators?.quote?.[0]?.volume||[];
         const byDate={};
