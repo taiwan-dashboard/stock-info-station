@@ -3100,12 +3100,15 @@ function radarChartSVG(st){
       return {quarter:x.quarter,cl:x.cl??null,
         yoy:(x.cl!=null&&base)?Math.round((x.cl-base)/Math.abs(base)*10000)/100:null,
         toCap:(x.cl!=null&&x.capital)?Math.round(x.cl/x.capital*10000)/100:null};
-    }).slice(-12);
-    const lastCl=[...cSeries].reverse().find(x=>x.cl!=null);
+    });
+    const cMap=Object.fromEntries(cSeries.map(x=>[x.quarter,x]));
+    const cAligned=viewQ.slice(-12).map(q=>cMap[q.slice(4)+"Q"+q.slice(2,4)]||{quarter:q.slice(4)+"Q"+q.slice(2,4),cl:null,yoy:null,toCap:null});
+    while(cAligned.length<12)cAligned.unshift({quarter:"",cl:null,yoy:null,toCap:null});
+    const lastCl=[...cAligned].reverse().find(x=>x.cl!=null);
     const contractPanel={h:200,label:"合約負債",
-      fin:{labels:cSeries.map(x=>{const m=/^(\dQ)(\d{2})$/.exec(x.quarter||"");return m?[m[1],m[2]]:[x.quarter,""];}),
-        bars:[{arr:cSeries.map(x=>x.cl),color:"#6ec3f5"}],
-        lines:[{arr:cSeries.map(x=>x.yoy),color:"#e8833a"},{arr:cSeries.map(x=>x.toCap),color:"#e8c832"}]},
+      fin:{labels:cAligned.map(x=>{const m=/^(\dQ)(\d{2})$/.exec(x.quarter||"");return m?[m[1],m[2]]:[x.quarter,""];}),
+        bars:[{arr:cAligned.map(x=>x.cl),color:"#6ec3f5"}],
+        lines:[{arr:cAligned.map(x=>x.yoy),color:"#e8833a"},{arr:cAligned.map(x=>x.toCap),color:"#e8c832"}]},
       val:()=>lastCl?`<span style="color:#6ec3f5">■${lastCl.cl}億</span>　<span style="color:#e8833a">年增 ${lastCl.yoy==null?"--":(lastCl.yoy>0?"+":"")+lastCl.yoy+"%"}</span>　<span style="color:#c9a86a">佔股本 ${lastCl.toCap==null?"--":lastCl.toCap+"%"}</span>（${lastCl.quarter}）`
         :(cStock?"財報未單獨列示合約負債":"尚無資料")};
     panels=[{h:370,label:"K線",val:()=>`<span style="color:#4da3ff">MA5</span> <span style="color:#f5c518">MA10</span> <span style="color:#ff7ab6">MA20</span> <span style="color:#2ecc71">季線MA60</span>`},
