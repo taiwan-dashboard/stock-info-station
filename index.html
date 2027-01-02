@@ -3101,7 +3101,7 @@ function radarChartSVG(st){
         toCap:(x.cl!=null&&x.capital)?Math.round(x.cl/x.capital*10000)/100:null};
     });
     const cMap=Object.fromEntries(cSeries.map(x=>[x.quarter,x]));
-    const cAligned=viewQ.map(q=>cMap[q.slice(4)+"Q"+q.slice(2,4)]||{quarter:q.slice(4)+"Q"+q.slice(2,4),cl:null,yoy:null,toCap:null});
+    const cAligned=viewQ.map(q=>cMap[q[4]+"Q"+q.slice(2,4)]||{quarter:q[4]+"Q"+q.slice(2,4),cl:null,yoy:null,toCap:null});
     const lastCl=[...cAligned].reverse().find(x=>x.cl!=null);
     const contractPanel={h:200,label:"合約負債",
       fin:{labels:cAligned.map(x=>{const m=/^(\dQ)(\d{2})$/.exec(x.quarter||"");return m?[m[1],m[2]]:[x.quarter,""];}),
